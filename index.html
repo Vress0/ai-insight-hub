@@ -22,32 +22,280 @@ body:before{content:'';pointer-events:none;position:fixed;inset:0;background:rad
 @media(max-width:850px){.sidebar{display:none}.shell{display:block}.mobile-nav{display:flex;position:sticky;top:73px;z-index:17;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;padding:7px 11px;gap:5px}.mobile-nav .nav-btn{width:auto;white-space:nowrap;padding:8px 13px;font-size:12px}.main{padding:24px 18px 55px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-grid,.two-col{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.hero-actions{margin:0}}
 @media(max-width:560px){.top{min-height:63px;padding:10px 13px}.brand b{font-size:15px}.brand small{font-size:8px}.logo{width:36px;height:36px;font-size:20px}.top-actions .btn{font-size:11px;padding:8px}.top-actions .icon-btn{width:35px;height:35px}.mobile-nav{top:63px}.main{padding:21px 13px 50px}.metrics{gap:9px}.metric{padding:12px}.metric strong{font-size:26px}.metric small{font-size:10px}.cards{grid-template-columns:1fr}.news-card{min-height:205px}.toolbar{display:grid;grid-template-columns:1fr 1fr}.toolbar .search{min-width:0;grid-column:1/-1}.toolbar select{min-width:0}.panel{padding:16px}.status{align-items:flex-start;flex-direction:column}.section-head{align-items:flex-start;flex-direction:column}.hero h1{font-size:31px}dialog{padding:18px}.reader-buttons{display:grid;grid-template-columns:1fr 1fr}.reader-buttons .btn{font-size:11px;padding:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* v2.1 - rich source reading */
+.extended-reader{border:1px solid var(--line);border-radius:18px;padding:22px 23px;background:var(--panel);margin:24px 0}
+.extended-reader h3{font-size:20px;margin:0 0 9px}.extended-reader .readme-doc{font-size:14px;color:var(--text);overflow-wrap:anywhere;line-height:1.85}
+.readme-doc h3{font-size:19px;margin:27px 0 9px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.readme-doc h4{font-size:16px;margin:20px 0 7px}.readme-doc p{margin:12px 0;white-space:pre-wrap}
+.readme-doc code{font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel2);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.readme-doc pre{white-space:pre;overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.readme-doc pre code{background:none;padding:0;white-space:pre}.readme-doc a{color:var(--blue);text-decoration:underline}
+.readme-doc .readme-list{margin:4px 0 4px 12px}.readme-doc .readme-quote{border-left:3px solid var(--purple);padding-left:13px;color:var(--muted)}
+.comment-reader{border-bottom:1px solid var(--line);padding:14px 0}.comment-reader:last-child{border-bottom:0}
+.comment-reader strong{color:var(--purple)}.comment-reader p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);line-height:1.75;margin:8px 0 3px}
+.reading-source{font-size:12px;color:var(--muted);margin-bottom:15px}.reading-warn{font-size:12px;color:var(--muted);margin:8px 0 14px}
+@media(max-width:560px){.extended-reader{padding:16px 14px}}
+
+/* v2.2 — accessible, rich GitHub README rendering (using GitHub's HTML media type) */
+.readme-doc{overflow:hidden;line-height:1.75;max-width:100%}
+.readme-doc > :first-child{margin-top:0}
+.readme-doc p{white-space:normal;margin:12px 0}
+.readme-doc h1,.readme-doc h2,.readme-doc h3,.readme-doc h4,.readme-doc h5,.readme-doc h6{letter-spacing:-.015em;line-height:1.4;color:var(--text);margin:26px 0 12px}
+.readme-doc h1{font-size:27px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.readme-doc h2{font-size:22px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.readme-doc h3{font-size:18px;border:0;padding:0}
+.readme-doc h4{font-size:16px}
+.readme-doc ul,.readme-doc ol{margin:10px 0 16px;padding-left:27px}
+.readme-doc li{padding:2px 0}
+.readme-doc li > p{margin:4px 0}
+.readme-doc img{max-width:100%;height:auto;vertical-align:middle;object-fit:contain}
+.readme-doc a{color:var(--blue);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.readme-doc a:hover{color:var(--purple)}
+.readme-doc a > img{vertical-align:middle}
+.readme-doc .readme-images{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.readme-doc code{overflow-wrap:break-word}
+.readme-doc pre{line-height:1.6;max-width:100%;tab-size:2}
+.readme-doc pre code{white-space:pre}
+.readme-doc blockquote{border-left:4px solid var(--purple);margin:15px 0;padding:3px 15px;color:var(--muted);background:var(--panel2)}
+.readme-doc blockquote p{margin:8px 0}
+.readme-doc table{display:block;max-width:100%;overflow-x:auto;border-spacing:0;border-collapse:collapse;margin:15px 0}
+.readme-doc th,.readme-doc td{border:1px solid var(--line);padding:8px 11px;vertical-align:top}
+.readme-doc tr:nth-child(even){background:var(--panel2)}
+.readme-doc hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.readme-doc kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}
+.readme-doc details{border:1px solid var(--line);border-radius:10px;padding:10px 15px;margin:10px 0}
+.readme-doc summary{cursor:pointer;font-weight:700}
+.readme-doc [data-align="center"]{text-align:center}
+.readme-doc [data-align="right"]{text-align:right}
+.readme-doc .readme-plainlink{word-break:break-word}
+.readme-doc .readme-list{margin:3px 0 3px 18px}
+
+/* v2.3: Reading glossary entries are intentionally separate from raw source excerpts. */
+.glossary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:9px 0 10px}
+.glossary-entry{display:flex;flex-direction:column;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:12px;line-height:1.7}
+.glossary-entry strong{font-size:13px;color:var(--purple)}
+.glossary-entry span{color:var(--text)}
+.glossary-sub{color:var(--muted);font-size:12px;margin:5px 0 13px}
+
+/* v2.4: readable, article-specific overview before the full README */
+.summary-panel,.terms-panel{border:1px solid var(--line);border-radius:17px;background:var(--panel);padding:20px 22px;margin:22px 0}
+.summary-panel{border-color:color-mix(in srgb,var(--purple) 35%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--purple) 8%,var(--panel)),var(--panel) 55%)}
+.summary-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.summary-head h3{font-size:20px;margin:4px 0 0}
+.summary-eyebrow{font-size:10px;letter-spacing:.16em;font-weight:800;color:var(--mint)}
+.summary-flag{font-size:11px;color:var(--muted);padding:4px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.summary-meta{font-size:12px;color:var(--muted);margin:8px 0 16px}
+.summary-items{display:grid;gap:10px}.summary-item{border-left:3px solid var(--purple);background:var(--panel2);padding:10px 13px;border-radius:0 10px 10px 0}
+.summary-item strong{display:block;font-size:12px;color:var(--purple)}.summary-item p{font-size:13px;line-height:1.85;margin:5px 0 0;overflow-wrap:anywhere}
+.summary-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:15px}.summary-actions .hint{max-width:480px}
+.hn-post-body p{white-space:pre-line}.hn-discussion-label{margin:20px 0 8px;color:var(--muted);font-size:12px}.terms-panel h3{font-size:19px;margin:0 0 6px}.terms-panel .glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.glossary-entry{min-width:0}.glossary-context{border-top:1px solid var(--line);margin-top:7px;padding-top:7px;font-size:11px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}.glossary-context b{color:var(--text)}
+@media(max-width:660px){.terms-panel .glossary{grid-template-columns:1fr}.summary-panel,.terms-panel{padding:16px 14px}}
+
+/* v2.7 — source-aware 5-question reading framework */
+.five-reader{margin:24px 0;border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--panel)}
+.five-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.five-head h3{font-size:20px;margin:3px 0}.five-head p{font-size:12px;color:var(--muted);margin:4px 0}
+.five-head .five-badge{color:var(--mint);border:1px solid var(--line);padding:5px 9px;border-radius:9px;font-size:11px;white-space:nowrap}
+.five-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.five-card{border:1px solid var(--line);background:var(--panel2);border-radius:15px;padding:17px;min-width:0}
+.five-card:last-child{grid-column:1/-1;background:color-mix(in srgb,var(--purple) 8%,var(--panel2))}
+.five-card h4{margin:0 0 7px;font-size:16px;line-height:1.4;display:flex;align-items:center;gap:9px}
+.five-step{color:white;font-size:10px;line-height:1.2;font-weight:800;border-radius:8px;background:linear-gradient(120deg,#9069e6,#5277e5);padding:5px 8px;white-space:nowrap}
+.five-question{font-size:12px;color:var(--muted);margin:0 0 10px}
+.five-quote{font-size:13px;line-height:1.72;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.five-source{font-size:11px;color:var(--quiet);margin-top:10px}
+.five-missing{border-left:3px solid var(--line);padding-left:10px;color:var(--muted);font-size:13px}
+.five-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.five-steps span{font-size:11px;padding:6px 10px;border-radius:10px;background:var(--chip);color:var(--muted)}
+.five-end{margin-top:13px;color:var(--quiet);font-size:11px}
+@media(max-width:700px){.five-reader{padding:16px}.five-grid{grid-template-columns:1fr}.five-card:last-child{grid-column:auto}.five-head h3{font-size:18px}}
+
+/* v2.8 — simplified, content-first visual system */
+:root{color-scheme:light;--bg:#f8f9fc;--panel:#ffffff;--panel2:#f4f5fa;--panel3:#eceef5;--line:#e2e4ee;--text:#202238;--muted:#5e647c;--quiet:#71778b;--purple:#6354c6;--blue:#3d58b2;--mint:#246b6c;--red:#b54452;--chip:#f0effa;--shadow:0 8px 28px #2524420d}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141523;--panel:#1d1e2e;--panel2:#25263a;--panel3:#303149;--line:#38394d;--text:#f2f3fa;--muted:#b6bad0;--quiet:#969cb5;--purple:#b0a4ff;--blue:#9ab2ff;--mint:#8cdbd1;--red:#f1a1ae;--chip:#33304a;--shadow:0 8px 28px #02020b2a}
+body{background:var(--bg);font-size:15px;line-height:1.65}
+body:before{display:none}
+.top{position:sticky;min-height:67px;padding:12px max(20px,calc((100vw - 1180px)/2));background:var(--panel);backdrop-filter:none;box-shadow:none}
+.logo{width:36px;height:36px;border-radius:10px;font-size:21px;background:var(--purple);box-shadow:none;color:#fff}
+.brand b{font-size:18px;letter-spacing:-.02em}.brand small{font-weight:500;font-size:11px;letter-spacing:0;color:var(--muted)}
+.top .btn,.btn,.icon-btn{box-shadow:none;border-radius:9px;transition:background .15s,border-color .15s}
+.btn.primary{background:var(--purple);box-shadow:none;border:1px solid var(--purple);color:white}
+.btn:hover:not(:disabled),.icon-btn:hover,.link-btn:hover{transform:none;background:var(--panel3)}
+.btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--purple) 83%,var(--bg));color:white}
+.sidebar{display:none}.shell{display:block;max-width:1180px;margin:0 auto}.main{padding:26px 20px 58px}
+.mobile-nav{display:flex;position:sticky;top:67px;z-index:18;background:var(--panel);border-bottom:1px solid var(--line);gap:6px;padding:5px max(20px,calc((100vw - 1180px)/2));overflow-x:auto}
+.mobile-nav .nav-btn{width:auto;white-space:nowrap;font-size:13px;font-weight:620;padding:9px 14px;min-height:40px}
+.mobile-nav .nav-btn.active{background:var(--chip);border-color:transparent;color:var(--purple)}
+.mobile-nav .nav-btn:hover{background:var(--panel2)}
+.hero{margin:2px 0 20px;align-items:center}.hero h1{font-size:clamp(26px,3vw,36px);font-weight:770;margin:8px 0}
+h1{font-size:clamp(28px,3vw,37px);letter-spacing:-.035em;margin:0 0 9px}
+h1 em{background:none;color:var(--purple)}h2{font-size:21px}h3{font-size:16px}
+.intro{font-size:14px;color:var(--muted);max-width:790px;margin:3px 0 17px}
+.hero-actions{margin:0}.hero-actions .btn{white-space:nowrap}
+.status{padding:10px 14px;background:var(--panel);margin-bottom:22px;border-radius:10px}
+.metrics{gap:10px;margin:10px 0 20px}.metric{padding:13px 15px;border-radius:12px;box-shadow:none}
+.metric strong{font-size:27px}.panel{border-radius:12px;padding:18px;box-shadow:none}
+.dash-grid{gap:12px}.section-head{margin:24px 0 10px}
+.toolbar{margin:14px 0 12px;gap:8px}.control{border-radius:9px;padding:10px 12px;background:var(--panel)}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.news-card{border-radius:12px;min-height:190px;padding:17px;gap:8px;box-shadow:none;transition:border-color .15s}
+.news-card:hover{transform:none}.news-card h3{font-size:16px}.news-card p{font-size:13px}
+.source-title{font-size:13px;padding:8px 0 5px}
+.source-pill,.tag{font-size:11px;font-weight:650;border-radius:6px;background:var(--chip);padding:3px 7px}
+.reader{max-width:860px}.reader .title{font-size:clamp(26px,3vw,35px)}
+.reader .desc{font-size:14px;margin:16px 0;padding:15px 0}
+.reader>.eyebrow{font-size:12px;letter-spacing:0;font-weight:650}
+.notice{background:transparent;border:0;border-left:2px solid var(--line);padding:3px 11px;color:var(--quiet);font-size:12px}
+.five-reader{background:var(--panel);padding:18px 22px;margin:22px 0;border-radius:13px}
+.five-head{margin-bottom:7px}.five-head h3{font-size:21px;margin:0 0 4px}
+.five-head .summary-eyebrow{display:none}
+.five-head .five-badge{font-size:11px;padding:2px 7px;border:0;background:var(--panel2);color:var(--muted)}
+.five-head p{font-size:12px}
+.five-grid{display:block}
+.five-card,.five-card:last-child{display:grid;grid-template-columns:185px minmax(0,1fr);align-items:start;column-gap:16px;row-gap:4px;background:transparent;border:0;border-bottom:1px solid var(--line);padding:15px 0;border-radius:0}
+.five-card:last-child{border-bottom:0}
+.five-card h4{grid-row:1 / span 3;align-items:flex-start;flex-wrap:wrap;gap:6px;margin:0;font-size:15px}
+.five-card .five-step{font-size:10px;line-height:1.4;border-radius:5px;background:var(--chip);color:var(--purple);padding:3px 6px}
+.five-card .five-question{grid-column:2;grid-row:1;margin:0;font-size:12px;color:var(--quiet)}
+.five-card .five-quote,.five-card .five-missing{grid-column:2;font-size:14px;line-height:1.7;margin:0}
+.five-card .five-source{grid-column:2;margin:0;font-size:11px;color:var(--quiet)}
+.five-card [data-write-five]{grid-column:2;justify-self:start;margin-top:6px}
+.five-steps{display:none}.five-end{font-size:11px;border-top:1px solid var(--line);padding-top:10px;margin:4px 0 0}
+.summary-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0;margin:16px 0}
+.summary-panel > summary{display:list-item;cursor:pointer;padding:15px 20px;font-size:14px;font-weight:700}
+.summary-panel > .summary-head,.summary-panel > .summary-meta,.summary-panel > .summary-items,.summary-panel > .summary-actions,.summary-panel > .reading-warn{margin:12px 20px}
+.summary-panel .summary-head{display:none}
+.terms-panel,.extended-reader{border-radius:12px;padding:18px 20px;margin:17px 0;background:var(--panel)}
+.terms-panel .glossary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.glossary-entry{background:transparent;border:1px solid var(--line);padding:11px 13px;border-radius:9px}
+.reader-buttons{gap:8px}
+footer.footer{margin-top:35px}
+.extended-reader > summary{display:list-item;cursor:pointer;font-weight:750;font-size:14px;padding:1px 0;color:var(--purple)}.extended-reader[open] > summary{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.reader-buttons{padding:8px 0 12px}.reader-buttons .btn{font-size:12px}
+#readerNote{min-height:90px}
+@media(max-width:850px){.shell{display:block}.mobile-nav{top:67px}.hero{align-items:flex-start}.main{padding:22px 17px 50px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.top{padding:10px 17px}.mobile-nav{padding:5px 13px}}
+@media(max-width:640px){.top{min-height:62px;padding:9px 12px}.brand small{display:none}.brand b{font-size:14px;white-space:nowrap}.top-actions{gap:5px;flex-wrap:nowrap}#createBtn{display:none}.top-actions .btn{padding:8px 9px;font-size:12px}.mobile-nav{top:62px;padding:4px 10px}.mobile-nav .nav-btn{padding:8px 11px;font-size:12px;min-height:38px}.main{padding:18px 12px 45px}.cards{grid-template-columns:1fr}.news-card{min-height:155px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:27px}.hero-actions{flex-wrap:wrap}.toolbar{display:grid;grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.five-reader{padding:15px 14px}.five-card,.five-card:last-child{grid-template-columns:1fr;gap:5px}.five-card h4,.five-card .five-question,.five-card .five-quote,.five-card .five-missing,.five-card .five-source,.five-card [data-write-five]{grid-column:1;grid-row:auto}.five-card h4{font-size:14px}.terms-panel .glossary{grid-template-columns:1fr}.summary-panel > summary{padding:12px 14px}}
+
+/* v2.9: short, scannable, automatically suggested Value section */
+.five-card .value-list{grid-column:2;margin:0;padding-left:20px;font-size:14px;line-height:1.8}
+.five-card .value-list li{margin:0 0 5px;overflow-wrap:anywhere}
+@media(max-width:640px){.five-card .value-list{grid-column:1;padding-left:19px}}
+
+/* v3.0: simple discovery-first reading experience, keep secondary features accessible. */
+:root[data-theme=light]{--bg:#faf9fd;--panel:#fff;--panel2:#f5f2fb;--panel3:#eeeaf7;--line:#e4dfef;--text:#222036;--muted:#655f77;--quiet:#858091;--purple:#624bc6;--blue:#544dc5;--chip:#f0ebfa}
+body:before{background:none}
+.top{height:68px;min-height:68px;padding:9px max(20px,calc((100vw - 1050px)/2));background:var(--panel);box-shadow:none}
+.brand .logo{height:37px;width:37px;border-radius:10px;background:#ede8ff;box-shadow:none;color:var(--purple);font-size:21px}
+.brand b{font-size:18px}.brand small{font-size:10px;letter-spacing:.03em;font-weight:550}
+.top-actions{gap:8px}.top-actions .btn{font-size:12px}.icon-btn{background:transparent;border-color:var(--line)}
+.mobile-nav{top:68px;justify-content:flex-start;padding:5px max(20px,calc((100vw - 1050px)/2));background:var(--panel)}
+.mobile-nav .nav-btn{font-size:13px;border-radius:8px;min-height:36px;padding:6px 13px}
+.mobile-nav .nav-btn.active{background:var(--chip);color:var(--purple)}
+.shell{max-width:none;display:block}.sidebar{display:none!important}.main{max-width:1070px;margin:0 auto;padding:26px 20px 65px}
+.page h1{font-size:clamp(26px,3vw,34px);font-weight:800}.intro{font-size:14px;margin:6px 0 18px}
+.hero-simple{margin:0 0 23px}.hero-simple .eyebrow{font-size:10px;letter-spacing:.1em}
+.status{margin:0 0 18px;padding:9px 13px;background:transparent;border-color:var(--line);border-radius:9px;font-size:11px}
+.status strong{font-weight:700}.status small{font-size:10px}
+.toolbar{display:grid;grid-template-columns:minmax(200px,1fr) minmax(140px,170px) minmax(140px,175px) auto;gap:9px;margin:10px 0}
+.toolbar .search{flex:none;min-width:0}.toolbar select{min-width:0}.toolbar .control{height:44px;background:var(--panel)}
+.filter-extra{position:relative;grid-column:4;grid-row:1}
+.filter-extra > summary{cursor:pointer;display:flex;align-items:center;height:44px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:9px;font-size:12px;white-space:nowrap}
+.filter-extra[open] > .control{position:absolute;top:47px;right:0;width:220px;z-index:12;box-shadow:0 12px 28px #1112}
+#sortSelect{grid-column:3;grid-row:1}#sourceSelect{grid-column:2;grid-row:1}
+.filter-summary{font-size:11px;margin:13px 0 14px}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.news-card{min-height:172px;padding:17px 18px;border-radius:12px;box-shadow:none;gap:7px}
+.news-card h3{font-size:17px;line-height:1.4}.news-card p{line-height:1.6;font-size:12px;max-height:60px}
+.news-card .card-foot small{font-size:10px}.news-card .btn.primary{background:var(--chip);color:var(--purple);border:1px solid var(--line);box-shadow:none}
+.btn.primary{box-shadow:none;background:var(--purple);color:white}.btn{border-radius:9px}.btn:hover{transform:none}
+.reader{max-width:860px;margin:0 auto}.reader .title{font-size:clamp(25px,3.2vw,35px);letter-spacing:-.02em}.reader>.eyebrow{margin-top:21px}
+.reader .desc{margin:8px 0 13px;padding:12px 0;font-size:14px}
+.five-reader{padding:17px 23px;border-color:var(--line);background:var(--panel);margin:19px 0 20px}
+.five-head{margin-bottom:8px}.five-head h3{font-size:19px}.five-card,.five-card:last-child{grid-template-columns:143px minmax(0,1fr);padding:14px 0;row-gap:4px}
+.five-card h4{font-size:14px}.five-card .five-step{font-size:10px}.five-card .five-quote,.five-card .five-missing{font-size:13px;line-height:1.65}
+.five-card .five-question{display:none}.five-card .value-list{grid-column:2;font-size:13px;line-height:1.68}
+.reader-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.reader-buttons .btn{font-size:12px}
+.note-label{font-size:16px}#readerNote{min-height:95px}
+.terms-panel{padding:12px 16px}.terms-panel>summary{font-weight:700;cursor:pointer;font-size:13px;padding:2px 0;color:var(--text)}
+.terms-panel[open]>summary{margin-bottom:15px}.terms-panel .glossary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reader-more{position:relative}.reader-more>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:12px;user-select:none}
+.reader-more>summary::-webkit-details-marker{display:none}.reader-more-actions{display:flex;gap:8px;flex-wrap:wrap;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);margin-top:8px}
+.more-menu{position:relative}.more-menu>summary{list-style:none;cursor:pointer;user-select:none;padding:8px 11px;font-size:12px;font-weight:700;border-radius:9px;border:1px solid var(--line);white-space:nowrap}
+.more-menu>summary::-webkit-details-marker{display:none}.more-pop{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 35px #24174724;border-radius:12px;min-width:172px;z-index:50;padding:7px;display:flex;flex-direction:column;gap:2px}
+.more-pop button{background:transparent;color:var(--text);border:0;border-radius:7px;text-align:left;padding:10px;font-size:13px;cursor:pointer}.more-pop button:hover{background:var(--panel2)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+footer.footer{font-size:10px;color:var(--quiet);opacity:.75}
+@media(max-width:700px){
+.top{padding:8px 12px;height:62px;min-height:62px}.brand b{font-size:15px}.brand small{display:none}
+.mobile-nav{top:62px;padding:5px 12px;justify-content:space-around;gap:3px}.mobile-nav .nav-btn{padding:6px 9px;font-size:12px;min-height:34px}
+.main{padding:17px 13px 50px}.status{flex-wrap:wrap;gap:4px}.status small{display:none}
+.toolbar{grid-template-columns:1fr 1fr;gap:8px}.toolbar .search{grid-column:1/-1;grid-row:1}.toolbar #sourceSelect{grid-column:1;grid-row:2}.toolbar #sortSelect{grid-column:2;grid-row:2}.filter-extra{grid-column:1/-1;grid-row:3}.filter-extra>summary{height:34px;width:max-content;padding:0 9px}
+.cards{grid-template-columns:1fr}.news-card{min-height:165px}.five-reader{padding:12px 13px}
+.five-card,.five-card:last-child{grid-template-columns:1fr;gap:3px}.five-card h4,.five-card .five-quote,.five-card .five-missing,.five-card .five-source,.five-card .value-list{grid-column:1;grid-row:auto}
+.five-card .value-list{grid-column:1;padding-left:20px}.reader .title{font-size:25px}
+.more-pop{right:0;min-width:155px}.top-actions{gap:6px}
+}
 </style>
 </head>
 <body>
-<header class="top"><a href="#overview" class="brand" id="homeBrand"><div class="logo">✦</div><div><b>AI Insight Hub</b><small>DISCOVER · ANALYZE · CURATE</small></div></a><div class="top-actions"><button id="refreshBtn" class="btn sm" aria-label="更新公開資料">⟳ 更新資料</button><button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色">☀</button><button id="createBtn" class="btn primary sm">＋ 新增新知</button></div></header>
-<nav class="mobile-nav" aria-label="手機主選單"><button class="nav-btn active" data-nav="overview">⌂ 總覽</button><button class="nav-btn" data-nav="explore">⌕ 探索</button><button class="nav-btn" data-nav="library">☆ 收藏</button><button class="nav-btn" data-nav="report">▤ 精選</button><button class="nav-btn" data-nav="manage">▦ 管理</button></nav>
-<div class="shell"><aside class="sidebar"><p class="side-label">YOUR WORKSPACE</p><nav class="nav" aria-label="主選單"><button class="nav-btn active" data-nav="overview"><span class="sym">⌂</span>情報總覽</button><button class="nav-btn" data-nav="explore"><span class="sym">⌕</span>探索 AI 新知</button><button class="nav-btn" data-nav="library"><span class="sym">☆</span>個人知識庫</button><button class="nav-btn" data-nav="report"><span class="sym">▤</span>雙週精選</button><button class="nav-btn" data-nav="manage"><span class="sym">▦</span>資料管理</button><button class="nav-btn" data-nav="about"><span class="sym">ⓘ</span>系統說明</button></nav><div class="side-tip"><div style="color:var(--purple);font-size:24px">✧</div><b>從閱讀到知識整理</b><p>收藏你在乎的 AI 新知，記錄心得，編輯你的雙週報告。</p><button class="btn sm" data-nav="report">開始整理 ↗</button></div></aside>
+<header class="top"><a href="#explore" class="brand" id="homeBrand"><div class="logo">✦</div><div><b>AI Insight Hub</b><small>找新知 · 看重點 · 存筆記</small></div></a><div class="top-actions"><button id="refreshBtn" class="btn sm" aria-label="更新公開資料">⟳ 更新</button><button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色">☾</button><details class="more-menu" id="moreMenu"><summary aria-label="更多功能">更多 <span aria-hidden="true">⌄</span></summary><div class="more-pop"><button data-nav="overview">資料總覽</button><button data-nav="manage">自行新增／管理</button><button data-nav="about">系統說明</button><button id="createBtn" data-create="1">＋ 新增一則資訊</button></div></details></div></header>
+<nav class="mobile-nav" aria-label="主要功能"><button class="nav-btn active" data-nav="explore">探索新知</button><button class="nav-btn" data-nav="library">我的收藏</button><button class="nav-btn" data-nav="report">雙週精選</button></nav>
+<div class="shell"><aside class="sidebar" hidden></aside>
 <main class="main">
 <div class="status" id="status" role="status" aria-live="polite"><span>準備載入 GitHub 與 Hacker News 公開資料…</span><small>最近 14 天 · 資料樣本</small></div>
-<section class="page active" id="page-overview"><div class="hero"><div class="hero-copy"><div class="eyebrow">YOUR AI INTELLIGENCE DASHBOARD</div><h1>探索 AI 新知，<br><em>掌握下一個趨勢。</em></h1><p class="intro">整合 GitHub 開源專案與 Hacker News 技術討論，透過來源追溯、互動搜尋與學習筆記，把資訊累積成自己的知識庫。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 天收錄數量</h3><div id="dailyChart" class="chart"></div><p class="subline">GitHub 日期以最近推送時間為準；Hacker News 以貼文日期為準。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">以標題及簡介做關鍵字分類，未經 AI 語意判讀。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>分別從各來源的目前樣本選出關注度較高的項目；不是跨來源的總排行。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
-<section class="page" id="page-explore"><div class="eyebrow">DISCOVER</div><h1>探索 <em>AI 新知</em></h1><p class="intro">以關鍵字、資料來源、主題和排序方式查找近期資訊。「熱門」只在同一來源內比較。</p><div class="toolbar"><input id="searchInput" class="control search" type="search" placeholder="搜尋 agent、LLM、開源工具…" aria-label="搜尋新知"><select class="control" id="sourceSelect" aria-label="篩選資料來源"><option value="all">所有來源</option><option value="gh">GitHub</option><option value="hn">Hacker News</option><option value="manual">自行收錄</option></select><select class="control" id="categorySelect" aria-label="主題分類"><option value="all">所有主題</option><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select><select class="control" id="sortSelect" aria-label="排序方式"><option value="newest">最新優先</option><option value="popular">熱門優先（來源內）</option></select></div><div class="filter-summary"><span id="searchCount"></span><span id="sampleNotice">資料為有限查詢樣本</span></div><div class="cards" id="exploreGrid"></div><div class="load-more"><button id="moreBtn" class="btn" hidden>顯示更多 ↓</button></div></section>
+<section class="page" id="page-overview"><div class="hero"><div class="hero-copy"><h1>每天 5 分鐘，<em>掌握 AI 新知</em></h1><p class="intro">搜尋 AI 開源專案與技術消息，閱讀重點、收藏文章，留下自己的學習筆記。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 天收錄數量</h3><div id="dailyChart" class="chart"></div><p class="subline">GitHub 日期以最近推送時間為準；Hacker News 以貼文日期為準。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">以標題及簡介做關鍵字分類，未經 AI 語意判讀。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>分別從各來源的目前樣本選出關注度較高的項目；不是跨來源的總排行。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
+<section class="page active" id="page-explore"><div class="hero-simple"><span class="eyebrow">AI INSIGHT HUB</span><h1>探索 <em>AI 新知</em></h1><p class="intro">搜尋新技術，快速看懂重點，收藏值得研究的文章。</p></div><div class="toolbar"><input id="searchInput" class="control search" type="search" placeholder="搜尋 agent、LLM、開源工具…" aria-label="搜尋新知"><select class="control" id="sourceSelect" aria-label="篩選資料來源"><option value="all">所有來源</option><option value="gh">GitHub</option><option value="hn">Hacker News</option><option value="manual">自行收錄</option></select><details class="filter-extra" id="topicFilter"><summary>更多篩選</summary><select class="control" id="categorySelect" aria-label="主題分類"><option value="all">所有主題</option><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select></details><select class="control" id="sortSelect" aria-label="排序方式"><option value="newest">最新優先</option><option value="popular">熱門優先（來源內）</option></select></div><div class="filter-summary"><span id="searchCount"></span><span id="sampleNotice">僅供本次搜尋參考</span></div><div class="cards" id="exploreGrid"></div><div class="load-more"><button id="moreBtn" class="btn" hidden>顯示更多 ↓</button></div></section>
 <section class="page" id="page-reader"><button class="btn sm" id="readerBack">← 返回上一頁</button><article class="reader" id="readerContent"></article></section>
-<section class="page" id="page-library"><div class="eyebrow">PERSONAL KNOWLEDGE BASE</div><h1>我的 <em>AI 知識庫</em></h1><p class="intro">收藏與筆記保存在此瀏覽器，與雲端帳號不同步。可自行下載 Markdown、TXT 或 JSON 備份。</p><div class="buttons" style="flex-wrap:wrap;margin-bottom:20px"><button class="btn sm" data-export="md">↓ Markdown 筆記</button><button class="btn sm" data-export="txt">↓ TXT 筆記</button><button class="btn sm" id="backupBtn">↓ JSON 備份</button><button class="btn sm" id="restoreBtn">↑ 匯入 JSON 還原</button><input type="file" id="restoreInput" accept=".json,application/json" hidden></div><div class="filter-summary" id="libraryCount"></div><div class="cards" id="libraryGrid"></div></section>
-<section class="page" id="page-report"><div class="eyebrow">BIWEEKLY DIGEST BUILDER</div><h1>編輯 <em>雙週精選</em></h1><p class="intro">系統提供來源內的熱門候選文章，由你挑選、調整順序並補充個人分析。報告為模板整理，並非 LLM 自動摘要，也不會自動寄信。</p><div class="two-col"><div class="small-stack"><div class="panel"><h3>① 本期候選文章</h3><p class="hint">各來源最多推薦 3 篇近 14 天的高關注度資料；請先確認原始來源。</p><div id="suggestions" class="aside-list"></div></div><div class="panel"><h3>② 精選清單與順序</h3><div id="reportList" class="report-list" style="margin-top:13px"></div></div></div><div class="panel"><h3>③ 編輯與輸出報告</h3><div class="field"><label for="reportTitle">報告標題</label><input id="reportTitle" class="control" maxlength="120" placeholder="AI 雙週新知精選"></div><div class="field"><label for="reportIntro">前言／整體心得（人工編寫）</label><textarea id="reportIntro" class="control" maxlength="4000" placeholder="我認為這期值得注意的方向是…"></textarea></div><div class="buttons" style="flex-wrap:wrap;margin:14px 0"><button id="previewBtn" class="btn primary sm">產生預覽</button><button class="btn sm" data-report-download="md">↓ .md</button><button class="btn sm" data-report-download="txt">↓ .txt</button></div><textarea id="reportPreview" class="control digest-preview" readonly aria-label="報告預覽"></textarea><p class="hint">報告內含原始網址與「待查證」提醒；修改清單後需重新產生預覽。</p></div></div></section>
-<section class="page" id="page-manage"><div class="eyebrow">MANUAL COLLECTION</div><h1>自行收錄 <em>資訊管理</em></h1><p class="intro">手動新增的文章只存在你的瀏覽器；可以編輯或刪除，不會更動 GitHub／Hacker News 原始資料。</p><button class="btn primary" data-create="1" style="margin-bottom:19px">＋ 新增一則文章</button><div id="manualGrid" class="cards"></div></section>
-<section class="page" id="page-about"><div class="eyebrow">ABOUT THIS PROJECT</div><h1>資訊可信度與 <em>網站說明</em></h1><div class="two-col"><div class="panel"><h3>本次作業能做到什麼？</h3><p class="muted">網站在瀏覽器內直接查詢 GitHub 公開儲存庫，以及 Hacker News 的 Algolia 搜尋資料。可搜尋、依規則分類、排序、閱讀公開欄位、收藏筆記、管理手動收錄內容、編輯雙週報告與匯出備份。</p><h3 style="margin-top:18px">這不是什麼？</h3><p class="muted">不是全網 AI 新聞資料庫，也沒有呼叫 LLM 自動摘要、事實查核、自動寄送電子報或跨裝置同步。技術名詞解釋是網站內建的固定詞典。</p></div><div class="panel"><h3>資料來源與閱讀守則</h3><p class="muted">GitHub Stars 是累積量、Hacker News Points 是平台票數，彼此不可直接比較。「最新」以 GitHub 最近推送活動與 HN 貼文時間顯示；不保證是產品發布日期。所有來源都應連到原文自行查證，尤其是價格、性能、Benchmark 與廠商宣稱。</p><p class="muted">公開 API 可能有速率限制、CORS 或網路錯誤；網站會顯示部分來源成功、快取時間，或空白狀態，絕不假裝已取得未成功讀取的即時資料。</p></div></div><div class="panel" style="margin-top:17px"><h3>單檔技術與資料安全</h3><p class="muted">全部 HTML／CSS／JavaScript 寫在單一 index.html，能直接以 GitHub Pages 靜態部署。無私人 Token、無後端。筆記及自行新增文章放在 localStorage，僅供此瀏覽器使用；開啟外部來源會使用安全連結，備份資料請自行妥善保存。</p><button class="btn sm" id="helpBtn">查看操作引導</button></div></section>
+<section class="page" id="page-library"><h1>我的 <em>AI 知識庫</em></h1><p class="intro">收藏與筆記保存在此瀏覽器，與雲端帳號不同步。可自行下載 Markdown、TXT 或 JSON 備份。</p><div class="buttons" style="flex-wrap:wrap;margin-bottom:20px"><button class="btn sm" data-export="md">↓ Markdown 筆記</button><button class="btn sm" data-export="txt">↓ TXT 筆記</button><button class="btn sm" id="backupBtn">↓ JSON 備份</button><button class="btn sm" id="restoreBtn">↑ 匯入 JSON 還原</button><input type="file" id="restoreInput" accept=".json,application/json" hidden></div><div class="filter-summary" id="libraryCount"></div><div class="cards" id="libraryGrid"></div></section>
+<section class="page" id="page-report"><h1>編輯 <em>雙週精選</em></h1><p class="intro">系統提供來源內的熱門候選文章，由你挑選、調整順序並補充個人分析。報告為模板整理，並非 LLM 自動摘要，也不會自動寄信。</p><div class="two-col"><div class="small-stack"><div class="panel"><h3>① 本期候選文章</h3><p class="hint">各來源最多推薦 3 篇近 14 天的高關注度資料；請先確認原始來源。</p><div id="suggestions" class="aside-list"></div></div><div class="panel"><h3>② 精選清單與順序</h3><div id="reportList" class="report-list" style="margin-top:13px"></div></div></div><div class="panel"><h3>③ 編輯與輸出報告</h3><div class="field"><label for="reportTitle">報告標題</label><input id="reportTitle" class="control" maxlength="120" placeholder="AI 雙週新知精選"></div><div class="field"><label for="reportIntro">前言／整體心得（人工編寫）</label><textarea id="reportIntro" class="control" maxlength="4000" placeholder="我認為這期值得注意的方向是…"></textarea></div><div class="buttons" style="flex-wrap:wrap;margin:14px 0"><button id="previewBtn" class="btn primary sm">產生預覽</button><button class="btn sm" data-report-download="md">↓ .md</button><button class="btn sm" data-report-download="txt">↓ .txt</button></div><textarea id="reportPreview" class="control digest-preview" readonly aria-label="報告預覽"></textarea><p class="hint">報告內含原始網址與「待查證」提醒；修改清單後需重新產生預覽。</p></div></div></section>
+<section class="page" id="page-manage"><h1>自行收錄 <em>資訊管理</em></h1><p class="intro">手動新增的文章只存在你的瀏覽器；可以編輯或刪除，不會更動 GitHub／Hacker News 原始資料。</p><button class="btn primary" data-create="1" style="margin-bottom:19px">＋ 新增一則文章</button><div id="manualGrid" class="cards"></div></section>
+<section class="page" id="page-about"><h1>資訊可信度與 <em>網站說明</em></h1><div class="two-col"><div class="panel"><h3>本次作業能做到什麼？</h3><p class="muted">網站在瀏覽器內直接查詢 GitHub 公開儲存庫，以及 Hacker News 的 Algolia 搜尋資料。可搜尋、依規則分類、排序、讀取 GitHub 已排版 README 與 Hacker News 貼文及部分留言、收藏筆記、管理手動收錄內容、編輯雙週報告與匯出備份。</p><h3 style="margin-top:18px">這不是什麼？</h3><p class="muted">不是全網 AI 新聞資料庫，也沒有呼叫 LLM 自動摘要、事實查核、自動寄送電子報或跨裝置同步。技術名詞解釋是網站內建規則對來源內容進行選取，沒有 LLM 自動撰寫中文分析。</p></div><div class="panel"><h3>資料來源與閱讀守則</h3><p class="muted">GitHub Stars 是累積量、Hacker News Points 是平台票數，彼此不可直接比較。「最新」以 GitHub 最近推送活動與 HN 貼文時間顯示；不保證是產品發布日期。GitHub README 可能含專案宣傳資訊，Hacker News 不提供外部文章全文；所有來源仍應連到原文自行查證，尤其是價格、性能、Benchmark 與廠商宣稱。</p><p class="muted">公開 API 可能有速率限制、CORS 或網路錯誤；網站會顯示部分來源成功、快取時間，或空白狀態，絕不假裝已取得未成功讀取的即時資料。</p></div></div><div class="panel" style="margin-top:17px"><h3>單檔技術與資料安全</h3><p class="muted">全部 HTML／CSS／JavaScript 寫在單一 index.html，能直接以 GitHub Pages 靜態部署。無私人 Token、無後端。筆記及自行新增文章放在 localStorage，僅供此瀏覽器使用；開啟外部來源會使用安全連結，備份資料請自行妥善保存。</p><button class="btn sm" id="helpBtn">查看操作引導</button></div></section>
 <footer class="footer"><span>© 2026 AI Insight Hub · TAICA Vibe Coding Project</span><span>GitHub + Hacker News · 有來源的資料樣本 ≠ 已查證事實</span></footer>
 </main></div>
 <dialog id="editDialog"><div class="between" style="justify-content:space-between"><h2 id="editTitle">新增 AI 新知</h2><button class="icon-btn" data-close="editDialog" aria-label="關閉">×</button></div><p class="hint">自行收錄不代表已由本站查證，請填寫可追溯的原始來源。</p><form id="editForm"><input type="hidden" id="manualId"><div class="field"><label for="manualTitle">文章標題 *</label><input class="control" id="manualTitle" maxlength="180" required></div><div class="field"><label for="manualUrl">原始網址（http／https） *</label><input class="control" id="manualUrl" type="url" maxlength="1000" required placeholder="https://..."></div><div class="field"><label for="manualTopic">主題</label><select class="control" id="manualTopic"><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select></div><div class="field"><label for="manualDesc">文章描述／自行整理的重點</label><textarea class="control" id="manualDesc" maxlength="2000"></textarea></div><p class="form-error" id="manualError"></p><div class="buttons" style="margin-top:18px"><button class="btn primary" type="submit">儲存文章</button><button class="btn" type="button" data-close="editDialog">取消</button></div></form></dialog>
-<dialog id="helpDialog"><div class="between" style="justify-content:space-between"><h2>歡迎使用 AI Insight Hub</h2><button class="icon-btn" data-close="helpDialog" aria-label="關閉">×</button></div><p class="muted">先從首頁查看近 14 天的資料分布，進入「探索」搜尋並選來源／主題。點「閱讀」開啟完整資訊、查看來源及寫下筆記；收藏的項目會進入知識庫。最後在「雙週精選」挑文章、調順序並匯出報告。</p><div class="notice">如果 API 無法使用，請檢查連線、稍後重新整理，或使用「資料管理」自行新增一則有來源的文章。本站不會用虛構新聞假裝即時資料。</div><button id="finishHelp" class="btn primary">開始探索 →</button></dialog>
+<dialog id="helpDialog"><div class="between" style="justify-content:space-between"><h2>歡迎使用 AI Insight Hub</h2><button class="icon-btn" data-close="helpDialog" aria-label="關閉">×</button></div><p class="muted">只要三步：① 搜尋新知 → ② 看五個問題的來源重點 → ③ 收藏或寫筆記。需要時才使用「雙週精選」與其他進階功能。</p><div class="notice">資料來自公開 API，讀不到時請稍後重試；沒有取得的內容不會編造。</div><button id="finishHelp" class="btn primary">開始探索 →</button></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 // AI Insight Hub single-file app — no private API keys, frameworks, or remote script dependencies.
 const $=id=>document.getElementById(id);
 const TOPICS=['AI Agent','模型／LLM','Computer Vision','開源工具','AI 工具','研究技術','產業動態','其他／未分類'];
-const GLOSSARY={LLM:'大型語言模型（Large Language Model），可處理與產生自然語言。',RAG:'檢索增強生成（Retrieval-Augmented Generation），把外部檢索資訊提供給模型作答。',AGENT:'AI Agent：能規劃或執行一系列任務的代理系統，具體能力依產品而異。',MCP:'Model Context Protocol：讓 AI 應用與外部工具或資料來源互通的一種協定。',TRANSFORMER:'常用於語言模型的神經網路架構，以注意力機制處理資訊。',DIFFUSION:'擴散模型：以逐步去噪等方式生成內容的模型類型。',FINETUNING:'Fine-tuning（微調）：以額外訓練資料調整模型的參數。',COMPUTERVISION:'Computer Vision（電腦視覺）：讓電腦處理與理解影像或影片的技術領域。'};
+const GLOSSARY=[
+  ['AI Agent',/\b(?:AI[\s-]*agents?|agents?|agentic)\b/i,'AI 代理系統：可依目標規劃或執行任務，具體能力取決於工具與權限。'],
+  ['LLM',/\b(?:LLMs?|large[\s-]+language[\s-]+models?)\b/i,'大型語言模型：以大量語言資料訓練，可分析與產生文字等內容。'],
+  ['RAG',/\b(?:RAG|retrieval[\s-]+augmented[\s-]+generation)\b/i,'檢索增強生成：先查找外部資訊，再提供給模型協助生成回覆。'],
+  ['MCP',/\b(?:MCP|model[\s-]+context[\s-]+protocol)\b/i,'模型上下文協定：用於連接 AI 應用與外部工具或資料來源的協定。'],
+  ['Reactive',/\b(?:reactive|reactivity)\b/i,'反應式：當輸入或依賴的資料變動時，自動更新受影響的運算或畫面。'],
+  ['Dependent Cells',/\bdependent[\s-]+cells?\b/i,'相依儲存格：其執行結果仰賴其他儲存格的輸入或輸出；來源文章提到時可進一步查看更新機制。'],
+  ['Pure Python',/\bpure[\s-]+python\b/i,'純 Python：以一般 Python 原始碼保存或執行，而非僅仰賴特殊筆記本檔案格式。'],
+  ['Git-friendly',/\bgit-friendly\b/i,'易於 Git 協作：通常表示程式檔案較適合版本比較與追蹤；具體設計仍需核對專案文件。'],
+  ['Notebook',/\b(?:notebooks?|jupyter)\b/i,'互動式筆記本：可混合執行程式、呈現結果與撰寫說明的開發環境。'],
+  ['Reproducible',/\b(?:reproducible|reproducibility)\b/i,'可重現性：讓他人可依相同程式、環境與資料重現結果的特性。'],
+  ['Python',/\bpython\b/i,'Python：常用於資料分析、機器學習、AI 與自動化的程式語言。'],
+  ['Git',/\bgit(?:-friendly)?\b/i,'Git：程式碼版本控制工具，便於追蹤修改及多人協作。'],
+  ['SQL',/\bSQL\b/i,'結構化查詢語言：用於查詢與管理關聯式資料庫資料。'],
+  ['Deploy',/\b(?:deploy|deployable|deployed|deployment)\b/i,'部署：將程式發布到可執行或提供服務的環境。'],
+  ['Script',/\b(?:scripts?|scripting)\b/i,'腳本：由一系列指令組成，用來自動執行工作或處理資料。'],
+  ['Dependency',/\b(?:dependencies|dependency|dependent[\s-]+cells?)\b/i,'依賴關係：某個程式、套件或運算結果需要其他部分才能正常運作。'],
+  ['API',/\bAPIs?\b/i,'應用程式介面：讓軟體彼此傳送請求與交換資料的介面。'],
+  ['UI',/\b(?:UI|user[\s-]+interface)\b/i,'使用者介面：使用者與系統互動時接觸的畫面與控制元件。'],
+  ['Open Source',/\b(?:open[\s-]+source|OSS)\b/i,'開放原始碼：依照特定授權條款提供原始碼供使用、修改或散布。'],
+  ['Framework',/\bframeworks?\b/i,'框架：提供共用架構與工具，協助開發特定類型的應用程式。'],
+  ['Inference',/\binference\b/i,'推論：使用已訓練模型對新輸入產生預測或結果。'],
+  ['Neural Network',/\bneural[\s-]+networks?\b/i,'神經網路：由多層可學習參數組成、可從資料學習模式的模型。'],
+  ['Transformer',/\btransformers?\b/i,'Transformer：以注意力機制為核心的深度學習架構。'],
+  ['Fine-tuning',/\bfine[\s-]?tun(?:e|ed|ing)\b/i,'微調：在既有模型基礎上，使用額外資料調整模型參數。'],
+  ['Computer Vision',/\bcomputer[\s-]+vision\b/i,'電腦視覺：讓電腦分析或理解影像與影片內容的技術。'],
+  ['Multimodal',/\bmultimodal\b/i,'多模態：能處理文字、圖片、音訊等不同類型資料的系統。'],
+  ['Diffusion',/\bdiffusion\b/i,'擴散模型：常以逐步去噪方式生成資料的模型類型。'],
+  ['GPU',/\bGPUs?\b/i,'圖形處理器：擅長大量平行運算，常用於 AI 模型訓練與推論。'],
+  ['Docker',/\bdocker\b/i,'Docker：用容器封裝應用程式及其執行環境的工具。'],
+  ['CLI',/\bCLI\b/i,'命令列介面：使用文字指令操作程式或系統。'],
+  ['SDK',/\bSDKs?\b/i,'軟體開發套件：協助開發者使用特定服務或平台的一組工具。'],
+  ['Streamlit',/\bstreamlit\b/i,'Streamlit：以 Python 快速建立互動式資料應用與展示頁面的框架。'],
+  ['Dataframe',/\bdata[\s-]?frames?\b/i,'資料框：用列與欄組織結構化資料的表格式物件。']
+];
 const DATAKEY='ai-insight-hub-v2-data', CACHEKEY='ai-insight-hub-v2-cache', THEMEKEY='ai-insight-hub-v2-theme';
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const validUrl=s=>{try{return ['https:','http:'].includes(new URL(String(s)).protocol)}catch{return false}};
@@ -58,7 +306,7 @@ const shortFmt=d=>{const t=new Date(d);return Number.isFinite(t.getTime())?new I
 const int=n=>new Intl.NumberFormat('zh-TW').format(Number(n)||0);
 const readJSON=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
 const savedData=readJSON(DATAKEY,{}), cached=readJSON(CACHEKEY,{});
-const state={view:'overview',from:'explore',itemId:null,search:'',source:'all',topic:'all',sort:'newest',shown:12,loading:false,fetchError:[],liveFrom:{gh:'',hn:''},sourceTs:{gh:0,hn:0},items:{gh:[],hn:[]},manual:Array.isArray(savedData.manual)?savedData.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))):[],saved:new Set(Array.isArray(savedData.saved)?savedData.saved:[]),notes:savedData.notes&&typeof savedData.notes==='object'?savedData.notes:{},snapshots:savedData.snapshots&&typeof savedData.snapshots==='object'?savedData.snapshots:{},reportIds:Array.isArray(savedData.reportIds)?savedData.reportIds:[],reportNotes:savedData.reportNotes&&typeof savedData.reportNotes==='object'?savedData.reportNotes:{},reportTitle:typeof savedData.reportTitle==='string'?savedData.reportTitle:'AI 雙週新知精選',reportIntro:typeof savedData.reportIntro==='string'?savedData.reportIntro:'',guideSeen:!!savedData.guideSeen};
+const state={view:'explore',from:'explore',itemId:null,search:'',source:'all',topic:'all',sort:'newest',shown:12,loading:false,fetchError:[],liveFrom:{gh:'',hn:''},sourceTs:{gh:0,hn:0},items:{gh:[],hn:[]},manual:Array.isArray(savedData.manual)?savedData.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))):[],saved:new Set(Array.isArray(savedData.saved)?savedData.saved:[]),notes:savedData.notes&&typeof savedData.notes==='object'?savedData.notes:{},snapshots:savedData.snapshots&&typeof savedData.snapshots==='object'?savedData.snapshots:{},reportIds:Array.isArray(savedData.reportIds)?savedData.reportIds:[],reportNotes:savedData.reportNotes&&typeof savedData.reportNotes==='object'?savedData.reportNotes:{},reportTitle:typeof savedData.reportTitle==='string'?savedData.reportTitle:'AI 雙週新知精選',reportIntro:typeof savedData.reportIntro==='string'?savedData.reportIntro:'',guideSeen:!!savedData.guideSeen};
 function persist(){try{localStorage.setItem(DATAKEY,JSON.stringify({manual:state.manual,saved:[...state.saved],notes:state.notes,snapshots:state.snapshots,reportIds:state.reportIds,reportNotes:state.reportNotes,reportTitle:state.reportTitle,reportIntro:state.reportIntro,guideSeen:state.guideSeen}))}catch{notify('儲存失敗：請檢查瀏覽器儲存空間。')}}
 function rememberCache(){try{localStorage.setItem(CACHEKEY,JSON.stringify({sources:{gh:{items:state.items.gh,ts:state.sourceTs.gh},hn:{items:state.items.hn,ts:state.sourceTs.hn}}}))}catch{notify('快取保存失敗，但本次資料仍可瀏覽。')}}
 for(const s of ['gh','hn']){const p=cached.sources?.[s];if(p&&Array.isArray(p.items)&&Number(p.ts)>0){state.items[s]=p.items.filter(x=>x&&x.id&&x.title&&validUrl(x.url)).slice(0,240);state.sourceTs[s]=p.ts;state.liveFrom[s]='快取';}}
@@ -66,7 +314,7 @@ function notify(s){const x=$('toast');x.textContent=s;x.classList.add('show');cl
 function classify(s,source){let t=String(s||'').toLowerCase();if(/\b(agent|agentic|autonomous|multi.agent|mcp)\b/.test(t))return'AI Agent';if(/\b(llm|language model|transformer|gpt|llama|qwen|gemini|claude|inference|reasoning model)\b/.test(t))return'模型／LLM';if(/\b(computer vision|vision|image recognition|object detection|yolo|segmentation)\b/.test(t))return'Computer Vision';if(/\b(arxiv|research|paper|benchmark|dataset|preprint|training method)\b/.test(t))return'研究技術';if(/\b(funding|acquisition|regulation|partnership|startup|industry|company)\b/.test(t))return'產業動態';if(/\b(tool|app|assistant|copilot|workflow|image generator|video generator)\b/.test(t))return'AI 工具';if(/\b(open.source|repository|framework|library|sdk|github)\b/.test(t)||source==='gh')return'開源工具';return'其他／未分類'}
 function aiRelevant(t){return /\b(ai|artificial intelligence|machine learning|deep learning|agentic|ai agent|llm|gpt|chatgpt|openai|claude|gemini|qwen|llama|diffusion|transformer|neural|pytorch|hugging face|computer vision|rag|model context protocol|mcp)\b/i.test(String(t||''))}
 function ghRecord(r){if(!r?.id||!r.full_name||!validUrl(r.html_url))return null;const date=r.pushed_at||r.updated_at||r.created_at;if(!Number.isFinite(new Date(date).getTime()))return null;const desc=String(r.description||'').trim();return{id:'gh-'+r.id,source:'gh',sourceName:'GitHub',title:String(r.full_name),desc:desc||'此儲存庫沒有提供說明，請開啟原始專案檢查。',url:r.html_url,date,created:r.created_at||'',category:classify(r.full_name+' '+desc,'gh'),metric:Math.max(0,Number(r.stargazers_count)||0),comments:0,lang:r.language||'',eventLabel:'最近推送',origin:'公開 API'};}
-function hnRecord(r){if(!r?.objectID||!r.title)return null;const title=String(r.title).trim();if(!aiRelevant(title+' '+(r.story_text||'')))return null;const date=r.created_at||new Date((Number(r.created_at_i)||0)*1000).toISOString();if(!Number.isFinite(new Date(date).getTime()))return null;return{id:'hn-'+r.objectID,source:'hn',sourceName:'Hacker News',title,desc:'Hacker News 技術社群貼文。搜尋 API 未提供完整新聞內文，請開啟原始來源閱讀及核對。',url:validUrl(r.url)?r.url:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),discussion:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),date,category:classify(title,'hn'),metric:Math.max(0,Number(r.points)||0),comments:Math.max(0,Number(r.num_comments)||0),eventLabel:'貼文發布',origin:'公開 API'};}
+function hnRecord(r){if(!r?.objectID||!r.title)return null;const title=String(r.title).trim();if(!aiRelevant(title+' '+(r.story_text||'')))return null;const date=r.created_at||new Date((Number(r.created_at_i)||0)*1000).toISOString();if(!Number.isFinite(new Date(date).getTime()))return null;return{id:'hn-'+r.objectID,source:'hn',sourceName:'Hacker News',title,desc:plainHN(r.story_text||'').slice(0,240)||'Hacker News 技術社群貼文。搜尋 API 未提供外部新聞全文，請開啟原始來源閱讀及核對。',url:validUrl(r.url)?r.url:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),discussion:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),date,category:classify(title,'hn'),metric:Math.max(0,Number(r.points)||0),comments:Math.max(0,Number(r.num_comments)||0),eventLabel:'貼文發布',origin:'公開 API'};}
 const unique=a=>{const seen=new Set();return a.filter(x=>{if(!x||seen.has(x.id))return false;seen.add(x.id);return true})};
 async function getJSON(url,headers={}){const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,{signal:c.signal,headers});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
 async function getGH(){const d=new Date(now()-14*86400000).toISOString().slice(0,10);const q='topic:artificial-intelligence pushed:>='+d;const u='https://api.github.com/search/repositories?'+new URLSearchParams({q,sort:'updated',order:'desc',per_page:'70'});const data=await getJSON(u,{Accept:'application/vnd.github+json'});return unique((data.items||[]).map(ghRecord).filter(Boolean));}
@@ -81,19 +329,530 @@ function sortItems(items,hot=false){return [...items].sort((a,b)=>hot?(b.metric|
 function renderStatus(){let chunks=['GitHub','Hacker News'].map((name,i)=>{const s=['gh','hn'][i],n=state.items[s].filter(within14).length,t=state.sourceTs[s]?dateFmt(state.sourceTs[s])+' '+new Date(state.sourceTs[s]).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'尚未成功取得';return `${name}：${n} 筆（${state.liveFrom[s]||'等待載入'}，${t}）`});let cl=state.loading?'':state.fetchError.length?'error':state.sourceTs.gh&&state.sourceTs.hn?'good':'';const msg=state.loading?'正在連線至公開 API…':chunks.join('　｜　');$('status').className='status '+cl;$('status').innerHTML=`<span><strong>${state.loading?'正在更新資料':state.fetchError.length?'部分來源失敗／可能顯示舊快取':'公開資料狀態'}</strong><div>${html(msg)}</div>${state.fetchError.length?`<div style="color:var(--red)">更新失敗：${html(state.fetchError.join('、'))}。若快取存在則保留，否則該來源為空。</div>`:''}</span><small>近 14 天 · 有限查詢樣本</small>`;}
 function renderStats(){const items=currentItems(),gn=items.filter(x=>x.source==='gh').length,hn=items.filter(x=>x.source==='hn').length;const stats=[['本期收錄',items.length,'目前成功取得的樣本','✦'],['GitHub 專案',gn,'最近推送的 AI 專案','⌘'],['Hacker News',hn,'近期 AI 討論貼文','◈'],['我的收藏',state.saved.size,'本機儲存的收藏','☆']];$('stats').innerHTML=stats.map(([label,n,h,sym])=>`<div class="metric"><div class="metric-label">${html(label)}<span>${sym}</span></div><strong>${int(n)}</strong><small>${html(h)}</small></div>`).join('');const counts=Array.from({length:14},(_,i)=>{const date=new Date(now()-(13-i)*86400000).toISOString().slice(0,10);return{date,count:items.filter(x=>new Date(x.date).toISOString().slice(0,10)===date).length}});const max=Math.max(1,...counts.map(x=>x.count));$('dailyChart').innerHTML=counts.map((x,i)=>`<div class="chart-col" title="${x.date}：${x.count} 筆"><div class="chart-bar" style="height:${Math.max(3,Math.round(x.count/max*100))}%"></div>${[0,3,6,9,13].includes(i)?`<small>${x.date.slice(5)}</small>`:''}</div>`).join('');const totals=TOPICS.map(t=>[t,items.filter(x=>x.category===t).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6);$('topicBars').innerHTML=totals.length?totals.map(([t,n])=>`<div class="meter"><div class="meter-line"><span>${html(t)}</span><span>${n} 筆</span></div><div class="meter-track"><div style="width:${n/items.length*100}%"></div></div></div>`).join(''):'<p class="muted">尚未取得符合範圍的資料，無法繪製分布。</p>';const picks=['gh','hn'].flatMap(s=>sortItems(items.filter(x=>x.source===s),true).slice(0,2));$('featured').innerHTML=picks.length?picks.map(card).join(''):empty('目前沒有近 14 天的公開資料。請嘗試更新，或手動新增有來源的新知。');}
 function metricText(x){return x.source==='gh'?`★ ${int(x.metric)} 累積 Stars`:x.source==='hn'?`▲ ${int(x.metric)} Points · ${int(x.comments)} 留言`:'自行收錄 · 未查證'}
-function card(x){return`<article class="news-card"><div class="card-top"><span class="source-pill">${html(x.sourceName)} · ${html(x.eventLabel||'收錄')}</span><button class="star-btn ${state.saved.has(x.id)?'on':''}" data-save="${html(x.id)}" aria-label="${state.saved.has(x.id)?'取消收藏':'加入收藏'}" title="收藏文章">${state.saved.has(x.id)?'★':'☆'}</button></div><div><span class="tag ${x.source==='manual'?'manual':''}">${html(x.category||'其他／未分類')}</span><span class="card-time">　${dateFmt(x.date)}</span></div><h3>${html(x.title)}</h3><p>${html(x.desc)}</p><div class="card-foot"><small>${html(metricText(x))}</small><div class="card-actions"><button class="link-btn" data-report-add="${html(x.id)}" title="加入雙週精選">＋精選</button><button class="link-btn" data-open="${html(x.id)}">閱讀 ↗</button></div></div></article>`}
+function card(x){return`<article class="news-card"><div class="card-top"><span class="source-pill">${html(x.sourceName)} · ${html(x.eventLabel||'收錄')}</span><button class="star-btn ${state.saved.has(x.id)?'on':''}" data-save="${html(x.id)}" aria-label="${state.saved.has(x.id)?'取消收藏':'加入收藏'}" title="收藏文章">${state.saved.has(x.id)?'★':'☆'}</button></div><div><span class="tag ${x.source==='manual'?'manual':''}">${html(x.category||'其他／未分類')}</span><span class="card-time">　${dateFmt(x.date)}</span></div><h3>${html(x.title)}</h3><p>${html(x.desc)}</p><div class="card-foot"><small>${html(metricText(x))}</small><div class="card-actions"><button class="btn primary sm" data-open="${html(x.id)}">看重點 →</button></div></div></article>`}
 function empty(message){return`<div class="empty"><div style="font-size:30px;color:var(--purple)">◇</div><b>目前沒有符合條件的項目</b><p>${html(message)}</p><button class="btn sm" data-nav="manage">手動新增有來源的新知</button></div>`}
 function filtered(){let a=currentItems();const kw=state.search.trim().toLowerCase();if(kw)a=a.filter(x=>[x.title,x.desc,x.category,x.sourceName,x.lang].join(' ').toLowerCase().includes(kw));if(state.source!=='all')a=a.filter(x=>x.source===state.source);if(state.topic!=='all')a=a.filter(x=>x.category===state.topic);return a}
 function renderExplore(){const a=filtered();let content='';if(state.sort==='popular'&&state.source==='all'){for(const [s,title]of [['gh','GitHub · 依累積 Stars 排序'],['hn','Hacker News · 依 Points 排序'],['manual','自行收錄 · 不適用熱門排名']]){const rows=sortItems(a.filter(x=>x.source===s),true);if(rows.length)content+=`<div class="source-title">${title}（${rows.length} 筆）</div>`+rows.map(card).join('');}content=content||empty('換個關鍵字或來源試試看。');}else{const list=sortItems(a,state.sort==='popular');const shown=list.slice(0,state.shown);content=shown.length?shown.map(card).join(''):empty('可以清除搜尋字詞、切換分類，或重新整理資料。');$('moreBtn').hidden=list.length<=state.shown;}$('exploreGrid').innerHTML=content;if(state.sort==='popular'&&state.source==='all')$('moreBtn').hidden=true;$('searchCount').textContent=`符合條件 ${a.length} 筆；最近 14 天`;$('sampleNotice').textContent='GitHub Stars 與 HN Points 不直接比較';}
 function renderLibrary(){const items=allItems(true).filter(x=>state.saved.has(x.id));$('libraryCount').textContent=`收藏 ${items.length} 筆（其中 ${items.filter(x=>state.notes[x.id]).length} 筆有閱讀筆記）`;$('libraryGrid').innerHTML=items.length?sortItems(items).map(card).join(''):empty('尚未收藏任何文章。到探索頁點選 ☆ 即可收藏。')}
 function renderManage(){const items=sortItems(state.manual);$('manualGrid').innerHTML=items.length?items.map(x=>`<article class="news-card"><div><span class="tag manual">自行收錄 · 待查證</span><span class="card-time">　${dateFmt(x.date)}</span></div><h3>${html(x.title)}</h3><p>${html(x.desc)}</p><p style="color:var(--quiet);font-size:11px;overflow-wrap:anywhere">${html(x.url)}</p><div class="buttons" style="margin-top:auto;flex-wrap:wrap"><button class="btn sm" data-edit="${html(x.id)}">編輯</button><button class="btn sm danger" data-delete="${html(x.id)}">刪除</button><button class="btn sm" data-open="${html(x.id)}">閱讀</button></div></article>`).join(''):empty('還沒有自行收錄的文章。')}
-function terms(x){const str=(x.title+' '+x.desc).toLowerCase();return Object.entries(GLOSSARY).filter(([k])=>{const r={AGENT:/\bagent(s|ic)?\b/,FINETUNING:/fine.tun(e|ing)/,COMPUTERVISION:/computer vision/}[k]||new RegExp('\\b'+k.toLowerCase()+'\\b','i');return r.test(str)}).slice(0,5)}
-function readerOpen(id){const x=lookup(id);if(!x){notify('找不到文章，可能已從最新資料移除。');return}state.from=state.view==='reader'?state.from:state.view;state.itemId=id;const t=terms(x),link=cleanUrl(x.url),translate='https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});$('readerContent').innerHTML=`<div class="eyebrow">${html(x.sourceName)} · ${html(x.category)}</div><h2 class="title">${html(x.title)}</h2><div class="meta-row"><span class="meta-chip">${html(x.eventLabel||'收錄')}：${dateFmt(x.date)}</span><span class="meta-chip">${html(metricText(x))}</span>${x.lang?`<span class="meta-chip">語言：${html(x.lang)}</span>`:''}${x.source==='manual'?'<span class="meta-chip">使用者自行收錄／待查證</span>':''}</div><div class="desc">${html(x.desc)}</div><div class="notice"><b>資訊品質提醒：</b>本頁展示 API 提供的資料欄位或使用者自行輸入的文字，不代表已核對原文全文、模型性能或廠商宣稱。請至原始網址閱讀及查證。</div><h3>繁體中文術語提示（內建詞典）</h3><div class="glossary">${t.length?t.map(([k,v])=>`<span><b>${html(k)}：</b>${html(v)}</span>`).join(''):'<span>本則沒有符合內建詞典的術語。</span>'}</div><h3 style="margin-top:23px">我的學習筆記</h3><div class="field"><label for="readerNote">內容只儲存在這個瀏覽器</label><textarea class="control" id="readerNote" maxlength="5000" placeholder="這個技術為什麼值得關注？對課堂／專題有什麼幫助？還有哪些資訊需要查證？">${html(state.notes[id]||'')}</textarea></div><div class="reader-buttons"><button class="btn primary" data-save-note="${html(id)}">✓ 儲存筆記</button><button class="btn" data-save="${html(id)}">${state.saved.has(id)?'★ 取消收藏':'☆ 加入收藏'}</button><button class="btn" data-report-add="${html(id)}">＋ 加入雙週精選</button><a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">↗ 原始來源</a><a class="btn" href="${html(translate)}" target="_blank" rel="noopener noreferrer">文題外部翻譯 ↗</a>${x.source==='hn'&&x.discussion?`<a class="btn" href="${cleanUrl(x.discussion)}" target="_blank" rel="noopener noreferrer">HN 討論串 ↗</a>`:''}${x.source==='manual'?`<button class="btn" data-edit="${html(x.id)}">編輯此文章</button>`:''}</div><p class="hint" style="margin-top:20px">外部翻譯按鈕會將「標題」送至 Google 翻譯頁面，不會自動翻譯完整原文；請保留專有名詞並自行核對。</p>`;switchView('reader')}
+// v2.4: source-grounded article highlights and contextual terminology. No LLM/API key.
+const summaryMemory=new Map();
+const cleanSnippet=s=>String(s||'').replace(/[\s\u00a0]+/g,' ').trim();
+function clipExcerpt(s,limit=310){
+  const t=cleanSnippet(s);if(t.length<=limit)return t;
+  const head=t.slice(0,limit),p=Math.max(head.lastIndexOf('. '),head.lastIndexOf('。'),head.lastIndexOf('; '));
+  return (p>limit*.52?head.slice(0,p+1):head.replace(/\s+\S*$/,'')).trim()+'…';
+}
+function readingBlocks(x){
+  const root=$('extendedReading'),doc=root?.querySelector('.readme-doc');
+  if(!doc)return [];
+  // Project READMEs often begin with logo, badge and language navigation. Skip those.
+  const nodes=[...doc.querySelectorAll('p,li')].filter(n=>!n.closest('pre,code,blockquote,table')&&!n.closest('li p'));
+  const seen=new Set(),out=[];
+  for(const el of nodes){
+    const s=cleanSnippet(el.textContent);
+    if(s.length<65||s.length>1600||/^(?:docs|discord|examples|gallery|you\s*tube|english|繁體中文)/i.test(s))continue;
+    const key=s.slice(0,120).toLowerCase();if(seen.has(key))continue;seen.add(key);
+    // Penalize badge/navigation-heavy paragraphs with many links but little editorial text.
+    if(el.querySelectorAll('a').length>6&&s.length<300)continue;
+    out.push({text:s,type:el.tagName.toLowerCase(),element:el});
+    if(out.length>=45)break;
+  }
+  return out;
+}
+function buildArticleHighlights(x){
+  const blocks=readingBlocks(x);
+  if(x.source==='gh'&&blocks.length){
+    const overview=blocks[0];
+    const detail=blocks.find((b,i)=>i>0&&b.text.length>115&&b.text.slice(0,80)!==overview.text.slice(0,80));
+    const feature=blocks.find((b,i)=>i>0&&b.type==='li'&&b!==detail);
+    const picks=[{label:'專案定位',text:overview.text},...(detail?[{label:'主要介紹',text:detail.text}]:[]),...(feature?[{label:'功能特色',text:feature.text}]:[])];
+    return {mode:'github',items:picks.slice(0,3),sourceText:blocks.map(b=>b.text).join('\n').slice(0,22000),confidence:'從專案 README 擷取的原文重點，不是 AI 撰寫或中文翻譯'};
+  }
+  if(x.source==='hn'){
+    // HN linked stories usually contain a title + URL, not the linked publisher's text.
+    // Discuss comments separately from the author's post and never treat them as verified article facts.
+    const container=$('extendedReading');
+    const post=container?.querySelector('.hn-post-body .readme-doc');
+    const body=cleanSnippet(post?.textContent||'');
+    const comments=[...(container?.querySelectorAll('.hn-comment')||[])].map(n=>({author:n.querySelector('strong')?.textContent||'匿名',text:cleanSnippet(n.querySelector('p')?.textContent||'')})).filter(c=>c.text.length>45).slice(0,3);
+    const pieces=[];
+    if(body.length>35){
+      const chunks=body.split(/(?:\n{2,}|(?<=[.!?。！？])\s+)/).map(cleanSnippet).filter(c=>c.length>40);
+      pieces.push(...(chunks.length?chunks:[body]).slice(0,2).map((text,i)=>({label:i?'原始貼文補充':'HN 貼文重點（原文摘錄）',text})));
+    }
+    pieces.push(...comments.slice(0,2).map(c=>({label:`${c.author} 的討論留言（個人觀點）`,text:c.text})));
+    const note=body.length>35?'Hacker News 貼文原文及網友留言摘錄；留言不等於已證實的新聞事實':'Hacker News 沒有提供外部新聞全文，以下只能展示標題及網友討論，不能宣稱是外部文章摘要';
+    return {mode:'hn-discussion',items:pieces,postText:body,discussionText:comments.map(c=>`${c.author}: ${c.text}`).join('\n'),sourceText:`【HN 標題】${x.title}\n【HN 原始貼文】${body||'未提供'}\n【社群留言，未經查證】\n${comments.map(c=>`${c.author}: ${c.text}`).join('\n')}`.slice(0,20000),confidence:note};
+  }
+  const desc=cleanSnippet(x.desc);
+  return {mode:'limited',items:desc.length>30?[{label:'目前可取得的來源描述',text:desc}]:[],sourceText:desc,confidence:'只根據現有描述擷取，不代表已讀取完整來源文章'};
+}
+function renderHighlights(x){
+  const box=$('readerSummary');if(!box)return;
+  const obj=buildArticleHighlights(x);summaryMemory.set(x.id,obj);
+  const items=obj.items;
+  box.innerHTML=`<summary>展開來源原文摘錄（非 AI 摘要）</summary><div class="summary-head"><div><span class="summary-eyebrow">ARTICLE HIGHLIGHTS</span><h3>${x.source==='hn'?'HN 貼文／社群討論重點':'這篇文章的重點摘要'}</h3></div><span class="summary-flag">來源摘錄 · 非 AI 生成</span></div><p class="summary-meta">${html(obj.confidence)}</p>${items.length?`<div class="summary-items">${items.map(it=>`<div class="summary-item"><strong>${html(it.label)}</strong><p>${html(clipExcerpt(it.text,370))}</p></div>`).join('')}</div>`:`<p class="reading-warn">${html(obj.confidence)}。目前不會依標題臆測文章內容。</p>`}<div class="summary-actions"><button type="button" class="btn sm" data-copy-summary="${html(x.id)}">複製給 AI 的繁體中文摘要提示詞</button><span class="hint">如需真正的中文 AI 摘要，請將提示詞貼到你使用的 AI 工具。</span></div>`;
+  return obj;
+}
+// v2.5: prefer project-specific architecture, named components and mechanisms.
+// Source-grounded phrase matching, NOT automatic LLM understanding.
+const PROJECT_CONCEPTS=[
+  ['Agent Canvas',/\b(?:OpenHands\s+)?Agent Canvas\b/i,'這個專案的開發控制中心，可集中使用程式代理並管理工作流程。',20],
+  ['Agent Server',/\bAgent[\s-]+Server\b/i,'提供代理執行能力的後端服務；專案說明可從同一個介面連接不同的 Agent Server。',19],
+  ['ACP（Agent-Client Protocol）',/\b(?:Agent[\s-]+Client Protocol|ACP[\s-]+compatible|ACP[\s-]+agents?)\b/i,'代理用戶端相容協定；專案利用它支援接入不同的程式代理。',18],
+  ['Agent Backend',/\b(?:agent[\s-]+backends?|local,\s*remote,\s*and\s*cloud[\s-]+backends|backend[\s-]+agents)\b/i,'程式代理實際執行的後端環境；依專案文件可在本機、遠端或雲端運行。',17],
+  ['Agent Automations',/\b(?:create automations|automations? and workflows?|automation[\s-]+backend|automating everyday tasks)\b/i,'結合程式代理與外部服務的自動化工作流程，例如依排程或事件執行任務。',16],
+  ['Coding Agents',/\bcoding[\s-]+agents?\b/i,'負責協助執行程式開發任務的 AI 代理；需依各代理實際能力判斷可做哪些工作。',11],
+  ['Conversation Sandbox',/\b(?:docker[\s-]+sandboxes|conversation[\s-]+runtime|sandbox(?:ed)?[\s-]+conversations?)\b/i,'隔離代理工作的執行環境；是否提供隔離與權限限制，應依專案設定判斷。',12],
+  ['Reactive Notebook',/\breactive[\s-]+(?:python[\s-]+)?notebooks?\b/i,'反應式程式筆記本；依賴的輸入改變時，可自動更新相關運算。',17],
+  ['Dependent Cells',/\bdependent[\s-]+cells?\b/i,'相依儲存格：當上游儲存格改變，系統會追蹤並更新受影響的下游儲存格。',16],
+  ['Pure Python Notebooks',/\b(?:notebooks? are stored as pure Python|pure[\s-]+python[\s-]+notebooks?)\b/i,'以一般 Python 原始碼保存筆記本，有利於追蹤程式變更。',14],
+  ['First-class SQL',/\bfirst[\s-]+class[\s-]+SQL\b/i,'專案提供直接支援 SQL 的設計；具體可用範圍應以文件為準。',12],
+  ['Reproducible Notebooks',/\b(?:reproducible[\s-]+notebooks?|notebooks?[^.]{0,100}\breproducible)\b/i,'重視讓程式執行結果能被他人依相同環境與輸入重現的筆記本設計。',11],
+  ['Mobile Neural Network Inference',/\b(?:neural[\s-]+network[\s-]+inference[^.]{0,60}mobile|mobile[^.]{0,65}(?:neural[\s-]+network[\s-]+)?inference)\b/i,'在行動裝置上執行已訓練神經網路的推論工作，而不是在裝置上重新訓練模型。',17],
+  ['Vulkan GPU Acceleration',/\b(?:Vulkan[^.]{0,65}(?:GPU|acceleration|inference)|GPU[^.]{0,40}Vulkan)\b/i,'運用 Vulkan 圖形／運算介面加速部分模型推論操作；支援情況須核對專案文件。',15],
+  ['Model Quantization',/\b(?:model[\s-]+quantization|int8[\s-]+quantization|quantized[\s-]+models?)\b/i,'降低模型數值表示精度，以減少資源需求；速度與準確率影響依實作而定。',15],
+  ['On-device AI',/\b(?:on[\s-]+device[\s-]+(?:inference|AI|models?)|edge[\s-]+inference)\b/i,'在裝置端執行 AI 運算，減少對遠端服務的依賴。',13],
+  ['MCP Server',/\b(?:MCP[\s-]+servers?|model context protocol[\s-]+servers?)\b/i,'透過模型上下文協定提供外部工具或資料的服務端元件。',14],
+  ['Retrieval-Augmented Generation (RAG)',/\b(?:retrieval[\s-]+augmented[\s-]+generation|RAG[\s-]+pipeline)\b/i,'先檢索相關資訊，再提供給模型參考以產生回答的應用方式。',13],
+  ['Vector Database',/\bvector[\s-]+databases?\b/i,'用向量表示資料並支援相似度搜尋的資料儲存與檢索系統。',12],
+  ['Function Calling',/\b(?:function[\s-]+calling|tool[\s-]+calling)\b/i,'讓模型透過結構化介面要求執行特定工具或函式。',12],
+  ['Fine-tuning',/\b(?:fine[\s-]+tuning|LoRA[\s-]+fine[\s-]+tuning)\b/i,'在既有模型上使用新資料調整部分或全部參數的訓練方法。',10],
+  ['Vision-language Model',/\b(?:vision[\s-]+language[\s-]+models?|VLMs?)\b/i,'同時處理視覺與語言資訊的模型。',11],
+  ['Diffusion Model',/\bdiffusion[\s-]+models?\b/i,'常見的生成模型架構，通常透過逐步去噪產生資料。',10],
+  ['Agent Orchestration',/\b(?:agent[\s-]+orchestration|multi[\s-]+agent[\s-]+workflow)\b/i,'管理多個代理間的任務分工、流程與協作機制。',12],
+];
+// HN is a discussion index, not a repository. Only annotate technical topics actually mentioned.
+const HN_TOPIC_CONCEPTS=[
+  ['AI Agent',/\b(?:AI[\s-]+agents?|agentic[\s-]+AI|autonomous[\s-]+agents?)\b/i,'能根據目標規劃並執行任務的 AI 代理系統；具體能力仍須依來源查證。',16],
+  ['大型語言模型（LLM）',/\b(?:LLMs?|large[\s-]+language[\s-]+models?)\b/i,'以大量文字等資料訓練、能處理與產生自然語言的模型。',14],
+  ['RAG（檢索增強生成）',/\b(?:RAG|retrieval[\s-]+augmented[\s-]+generation)\b/i,'先搜尋相關資料，再提供給模型作為生成內容的參考。',19],
+  ['MCP（模型上下文協定）',/\b(?:model[\s-]+context[\s-]+protocol|MCP[\s-]+server)\b/i,'協助 AI 應用接入外部工具或資料的協定與服務介面。',18],
+  ['量化（Quantization）',/\b(?:quantization|quantiz(?:ed|ing|ation)|4[\s-]?bit[\s-]+models?)\b/i,'使用較低數值精度表示模型權重或運算，以降低資源需求；可能影響模型表現。',17],
+  ['GGUF',/\bGGUF\b/i,'常見於本機大型語言模型推論的模型封裝格式；支援保存模型權重及中繼資料。',20],
+  ['本機模型推論',/\b(?:local[\s-]+(?:LLMs?|models?|inference)|on[\s-]+device[\s-]+inference|offline[\s-]+(?:LLM|inference))\b/i,'在個人電腦或本地裝置執行模型，而非完全依賴遠端雲端運算。',18],
+  ['提示詞注入（Prompt Injection）',/\bprompt[\s-]+injection\b/i,'不可信內容試圖改變 AI 助理的指令遵循或行為的安全風險。',21],
+  ['上下文視窗（Context Window）',/\bcontext[\s-]+windows?\b/i,'模型在一次推論中能處理的上下文內容範圍。',15],
+  ['向量資料庫',/\bvector[\s-]+databases?\b/i,'用向量表示資料，支援語意相似度搜尋的資料儲存或檢索系統。',16],
+  ['推理模型',/\b(?:reasoning[\s-]+models?|test[\s-]+time[\s-]+compute)\b/i,'著重多步驟推論或增加推論時運算的模型／方法，實際能力需核對測試。',15],
+  ['多模態模型',/\b(?:multimodal[\s-]+models?|vision[\s-]+language[\s-]+models?|VLMs?)\b/i,'可以結合文字、影像等不同型態輸入或輸出的模型。',16],
+  ['LoRA／低秩適配',/\b(?:LoRA|low[\s-]+rank[\s-]+adaptation)\b/i,'以較少可訓練參數對既有模型進行適配或微調的方法。',18],
+  ['模型微調（Fine-tuning）',/\b(?:fine[\s-]?tuning|fine[\s-]?tuned)\b/i,'以特定資料再訓練既有模型，使其更符合目標任務。',13],
+  ['擴散模型（Diffusion Model）',/\bdiffusion[\s-]+models?\b/i,'通常透過逐步去噪程序來生成圖像等資料的模型類型。',14],
+  ['AI 推論（Inference）',/\b(?:model[\s-]+inference|inference[\s-]+engine|inference[\s-]+speed)\b/i,'使用已訓練的模型對輸入進行計算並產生預測或輸出。',12],
+  ['Agent Orchestration',/\b(?:agent[\s-]+orchestration|multi[\s-]+agent[\s-]+workflow)\b/i,'協調多個 AI 代理之間的工作分配、執行流程及互動。',18],
+  ['開放權重模型（Open-Weight）',/\b(?:open[\s-]+weight[\s-]+models?|open[\s-]+weights)\b/i,'模型權重可取得的發行方式，不等同於所有程式或訓練資料都開源。',16],
+];
+const TERM_STOPWORDS=/^(?:readme|overview|introduction|features?|highlights?|architecture|documentation|quickstart|install(?:ation)?|requirements?|prerequisites|usage|examples?|getting started|api|docs|support|license|contributing|roadmap|security|about|what is|why use|faq|table of contents|self hosting|self-hosting|how it works)$/i;
+function projectSourcePhrases(){
+  const root=$('extendedReading')?.querySelector('.readme-doc');if(!root)return [];
+  const texts=[];
+  // README headings and emphasized names sometimes identify features unknown to the built-in phrase bank.
+  for(const el of [...root.querySelectorAll('h1,h2,h3,h4,p strong,li strong,td strong')].slice(0,85)){
+    if(el.closest('pre,code,blockquote'))continue;
+    const label=cleanSnippet(el.textContent).replace(/[：:]$/,'');
+    if(!label||label.length>51||label.length<5||TERM_STOPWORDS.test(label)||/\b(?:docs|visit|click|download|join|read more|latest|version|license|quick start)\b/i.test(label))continue;
+    if(!/[A-Z]{2}|[a-z][A-Z]|[-/] |[a-z]\s[A-Z]|[一-龥]/.test(label)&&!label.includes('-'))continue;
+    const parent=el.closest('li,td,p')||el.parentElement;
+    const context=cleanSnippet(parent?.textContent||'');
+    if(context.length<35||context.length>950)continue;
+    texts.push({label,context});
+  }
+  return texts;
+}
+function terms(x,sourceText,focus){
+  if(x.source==='hn'){
+    const title=String(x.title||''),post=String(focus?.postText||''),discussion=String(focus?.discussionText||'');
+    return HN_TOPIC_CONCEPTS.map(([label,re,meaning,priority])=>{
+      const inTitle=re.test(title),inPost=re.test(post),inComments=re.test(discussion);
+      if(!inTitle&&!inPost&&!inComments)return null;
+      const location=inTitle?'HN 標題':inPost?'HN 原始貼文':'HN 社群留言（未經查證）';
+      const contextText=inTitle?title:inPost?post:discussion;
+      const context=contextText.split(/\n|(?<=[.!?。！？])\s+/).map(cleanSnippet).find(t=>re.test(t))||contextText;
+      return {label,meaning,score:priority+(inTitle?80:0)+(inPost?35:0)+(inComments?8:0),context:clipExcerpt(context,200),contextLabel:location};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score).slice(0,5);
+  }
+  const title=String(x.title||''),desc=String(x.desc||'');
+  const full=String(sourceText||'').slice(0,38000);
+  const opening=full.slice(0,4200);
+  const focusText=(focus?.items||[]).map(i=>i.text).join(' ');
+  const sentences=full.split(/\n|(?<=[.!?。！？])\s+/).map(cleanSnippet).filter(Boolean);
+  const picks=PROJECT_CONCEPTS.map(([label,re,meaning,priority])=>{
+    const matches=[title,desc,focusText,opening,full].map(t=>re.test(t));
+    if(!matches.some(Boolean))return null;
+    const pos=full.search(re);
+    const context=sentences.find(t=>re.test(t)&&t.length>30)||'';
+    // Prefer *named project components* mentioned in the introductory README over incidental infrastructure jargon.
+    const namingBoost=label==='Agent Canvas'?74:label==='Agent Server'?69:label.startsWith('ACP（')?33:label==='Coding Agents'?-40:0;
+    const score=priority+namingBoost+(matches[0]?48:0)+(matches[1]?38:0)+(matches[2]?23:0)+(matches[3]?20:0)+(matches[4]?3:0);
+    return {label,meaning,score,position:pos<0?99999:pos,context:clipExcerpt(context,205),kind:'defined'};
+  }).filter(Boolean);
+  // Fallback: display actual named features from the README with their verbatim source context,
+  // but NEVER invent a Chinese technical definition for a name absent from our verified glossary.
+  if(x.source==='gh'&&picks.length<4){
+    const used=new Set(picks.map(p=>p.label.toLowerCase()));
+    for(const p of projectSourcePhrases()){
+      const key=p.label.toLowerCase();
+      if(used.has(key)||picks.some(t=>t.label.toLowerCase().includes(key)||key.includes(t.label.toLowerCase())))continue;
+      const quality=/(?:canvas|agent|model|workflow|server|runtime|pipeline|engine|transformer|storage|vector|index|retriev|reason|search|reactive|interface|notebook|inference|framework|embedding|quantiz|client|protocol|orchestrat|backend|system)/i.test(p.label);
+      if(!quality)continue;
+      used.add(key);
+      picks.push({label:p.label,meaning:'README 特別提到的專案技術／元件；請參照下方原文理解它在此專案中的用途。',score:16,position:20000,context:clipExcerpt(p.context,205),kind:'source-only'});
+      if(picks.length>=6)break;
+    }
+  }
+  // Never fill six slots with arbitrary generic matches. Zero useful entries is acceptable.
+  return picks.sort((a,b)=>b.score-a.score||a.position-b.position).slice(0,6);
+}
+function updateGlossary(x,sourceText='',loading=false,focus=null){
+  const node=$('readerGlossary'),count=$('glossaryCount');if(!node||!count)return;
+  const found=loading?[]:terms(x,sourceText,focus);
+  count.textContent=loading?(x.source==='hn'?'正在讀取 HN 貼文與討論…':'正在讀取 README，辨識專案架構與核心技術…'):(x.source==='hn'?`從 HN 標題／貼文／討論找到 ${found.length} 個相關技術主題（最多 5 個）`:`從這篇內容找出 ${found.length} 個專案核心概念（最多 6 個，不會湊數）`);
+  const noTerm=x.source==='hn'?'這則 HN 標題、貼文及留言沒有足夠資料辨識可靠的相關技術主題；請開啟原始新聞閱讀。':'目前沒有足夠來源內容辨識此專案的特有技術名詞；請閱讀原始 README，或使用 AI 工具針對來源深入分析。';
+  node.innerHTML=found.length
+    ?found.map(t=>`<article class="glossary-entry"><strong>${html(t.label)}</strong><span>${html(t.meaning)}</span>${t.context?`<div class="glossary-context"><b>${html(t.contextLabel||'README 原文脈絡')}：</b>${html(t.context)}</div>`:''}</article>`).join('')
+    :`<p class="muted">${loading?'正在讀取來源內容…':noTerm}</p>`;
+}
+function copyAISummary(id){
+  const x=lookup(id),summary=summaryMemory.get(id);if(!x||!summary)return;
+  const facts=summary.sourceText.slice(0,7000);
+  const prompt=`請以繁體中文，根據我貼出的原始來源資料，整理約 150～250 字的技術摘要。包含：①這是什麼 ②主要功能／技術原理 ③適合的應用情境 ④對 AI 學生或專題的價值。請明確區分來源已說明的事實與你的推論，不得自行編造版本、數據或功能；內容不足請寫「原文未提供」。若這只是標題或留言，不要假裝看過外部全文。\n\n標題：${x.title}\n來源：${x.url}\n資料狀況：${summary.confidence}\n\n來源內容：\n${facts||'原始來源尚未提供全文'}\n`;
+  const copied=()=>notify('已複製摘要提示詞與來源摘錄，可貼進 ChatGPT 等 AI 工具。');
+  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(prompt).then(copied,()=>fallbackCopy(prompt,copied))}else fallbackCopy(prompt,copied);
+}
+function fallbackCopy(value,done){const el=document.createElement('textarea');el.value=value;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();if(ok)done();else notify('無法自動複製，請檢查瀏覽器的剪貼簿權限。')}
+
+// v2.7: What / Why / How / Where / Value; evidence-based, not generative AI.
+function fiveTextNodes(x){
+  const root=$('extendedReading');if(!root)return [];
+  if(x.source==='hn'){
+    const post=root.querySelector('.hn-post-body .readme-doc');
+    if(!post)return [];
+    return cleanSnippet(post.textContent).split(/(?<=[.!?。！？])\s+|\n+/)
+      .map(t=>({text:cleanSnippet(t),section:'HN 原始貼文'}))
+      .filter(v=>v.text.length>=45&&v.text.length<=900).slice(0,40);
+  }
+  if(x.source!=='gh')return [];
+  const doc=root.querySelector('.readme-doc');if(!doc)return [];
+  let heading='README 開頭';const items=[],seen=new Set();
+  for(const el of doc.querySelectorAll('h1,h2,h3,h4,p,li,td')){
+    const tag=el.tagName.toLowerCase();
+    if(/^h[1-4]$/.test(tag)){heading=cleanSnippet(el.textContent).slice(0,80);continue}
+    if(el.closest('pre,code,blockquote')||el.closest('li p,td p,li li,table td li'))continue;
+    const t=cleanSnippet(el.textContent);
+    if(t.length<65||t.length>900||el.querySelectorAll('a').length>5)continue;
+    if(/^(?:docs|read more|learn more|for more (?:information|details)|discord|examples|gallery|youtube|quickstart|documentation|features? details|visit (?:our|the) docs|english|繁體中文)/i.test(t))continue;
+    if(/(?:please (?:see|refer to)|see (?:our|the) (?:docs|documentation)|詳細(?:功能|資訊).{0,15}(?:文件|文檔)|click here|industry.leading|cutting.edge|state.of.the.art)/i.test(t))continue;
+    const key=t.toLowerCase().slice(0,110);if(seen.has(key))continue;seen.add(key);
+    items.push({text:t,section:heading,index:items.length});
+    if(items.length>=100)break;
+  }
+  return items;
+}
+function fiveScore(e,kind){
+  const t=e.text,h=e.section,idx=e.index;
+  if(/(?:for more|read the docs|check out our|sign up|download now|install now|click here|join us|industry.leading|best in class|revolutionary|most powerful|state.of.the.art)/i.test(t))return 0;
+  const strong={
+    what:/\b(?:is an?\s+(?:open.source|self.hosted|reactive|high.performance|framework|platform|tool|library|application|editor|runtime|engine|interface)|is (?:a|an) |provides (?:a|an) |turns .{3,80} into |introduces (?:a|an) )/i,
+    why:/\b(?:solves?|problem|challenge|without (?:having|requiring|needing)|no longer need|instead of|rather than|reduces? (?:time|cost|effort|complexity)|avoids?|eliminates?|makes it easier to|unlike (?:other|traditional)|keeps? (?:outputs|results) consistent)/i,
+    how:/\b(?:architecture|under the hood|powered by|built (?:on|with|using)|implemented (?:with|using)|pipeline|algorithm|protocol|agent server|dependency graph|runtime|backend|rest api|graph execution|orchestrat(?:ion|es)|automatically (?:re.runs?|executes?)|connects? to|model inference)/i,
+    where:/\b(?:use cases?|example applications?|used (?:for|in|to)|designed for|can (?:be used to|run on|deploy|automate)|integrates? with|workflows? (?:for|such as)|for example|for instance|such as (?:code review|image|report|app|deployment)|run (?:locally|on a server|in the cloud))/i
+  };
+  const heads={
+    what:/\b(?:overview|introduction|what is|about|description)\b/i,
+    why:/\b(?:motivation|why|problem|challenge|rationale|benefits)\b/i,
+    how:/\b(?:architecture|how (?:it works|to)|technical design|implementation|internals|components|pipeline|algorithm)\b/i,
+    where:/\b(?:use cases|usage|integrations|applications|examples|deployment|workflows)\b/i
+  };
+  if(!strong[kind].test(t))return 0;
+  // Only choose How when there is an explicit technical mechanism, not marketing's "AI-powered".
+  if(kind==='how'&&!/(?:\b(?:backend|server|protocol|api|graph|pipeline|runtime|algorithm|architecture|model|container|dependency|websocket|inference|agent canvas|sdk|database|sql|component)\b|反應式|演算法|架構|工作流程)/i.test(t))return 0;
+  // Why must describe a concrete pain point/difference, not only an adjective.
+  if(kind==='why'&&!/(?:\b(?:without|instead|rather than|solves?|problem|challenge|reduces?|avoids?|eliminates?|unlike|no longer|makes it easier|consistent)\b)/i.test(t))return 0;
+  const base=8+(heads[kind].test(h)?8:0)+(idx<10?4:idx<30?2:0);
+  return base+(t.length>=85&&t.length<=350?2:0);
+}
+function fivePick(nodes,kind,used){
+  const opts=nodes.map(e=>({...e,score:fiveScore(e,kind)}))
+    .filter(e=>e.score>=8&&!used.has(e.index))
+    .sort((a,b)=>b.score-a.score||a.index-b.index);
+  const best=opts[0];if(!best)return null;
+  used.add(best.index);
+  return {text:clipExcerpt(best.text,310),source:best.section};
+}
+// v2.9: infer *possible* learning/project value from project-specific evidence.
+// These are deterministic suggestions, NOT AI-generated or verified claims about impact.
+function projectLearningValue(x, blocks, answers){
+  const first=(x.title+' '+x.desc+' '+(answers.what?.text||'')+' '+(answers.how?.text||'')+' '+(answers.where?.text||'')).slice(0,1900);
+  const readme=blocks.slice(0,32).map(b=>b.text).join(' ').slice(0,13500);
+  const context=first+' '+readme;
+  const project=x.source==='gh';
+  const hasEvidence=!!(answers.what||answers.how||answers.where);
+  if(!hasEvidence || (x.source==='hn' && !blocks.length))return null;
+  // Require a project-defining feature in the title/introduction. A coincidental README word isn't enough.
+  const families=[
+    {match:/\b(?:openhands|agent canvas|coding agents?|code agents?|agent server|agent.client protocol)\b/i,
+     supported:/\b(?:coding agents?|agent canvas|agent server|agent.client protocol|automations?)\b/i,
+     learn:'理解 Coding Agent 的管理介面、執行後端與自動化工作流程如何協作。',
+     try:'以測試儲存庫嘗試建立 GitHub Issue 拆解或程式碼檢查的代理流程。',
+     project:'可評估作為 AI Agent 協作平台、軟體工程自動化專題的架構參考。'},
+    {match:/\b(?:marimo|reactive python notebook|reactive notebook)\b/i,
+     supported:/\b(?:reactive|notebook|dependent cells?|pure python)\b/i,
+     learn:'研究反應式 Notebook 如何追蹤儲存格相依性並保持輸出一致。',
+     try:'建立一份含互動控制元件的 Python 資料分析筆記本，觀察修改輸入時的更新方式。',
+     project:'可評估作為資料視覺化、模型實驗展示或互動式教學專題的介面工具。'},
+    {match:/\b(?:invokeai|invoke.ai|unified canvas|visual (?:media|creation)|image generation (?:and|with) editing)\b/i,
+     supported:/\b(?:canvas|image|generat(?:ion|e)|edit(?:ing|or))\b/i,
+     learn:'觀察 AI 影像生成與編輯功能如何整合在視覺操作介面中。',
+     try:'使用原始專案提供的示例或 Demo，記錄不同編輯流程的操作步驟與限制。',
+     project:'可作為生成式影像介面、人機互動或視覺內容製作工作流程專題的比較案例。'},
+    {match:/\b(?:ncnn|mobile inference framework|mobile neural network inference)\b/i,
+     supported:/\b(?:inference|mobile|neural network|c\+\+)\b/i,
+     learn:'理解神經網路推論框架如何針對行動裝置的運算環境進行設計。',
+     try:'依官方範例嘗試載入模型並測試推論，記錄裝置、相依套件與效能限制。',
+     project:'可評估作為邊緣 AI、行動端影像辨識或模型部署專題的候選工具。'},
+    {match:/\b(?:retrieval.augmented generation|rag pipeline|vector search|vector database|semantic retrieval)\b/i,
+     supported:/\b(?:retriev|search|embedding|vector|document)\b/i,
+     learn:'了解語意檢索、文件切分及生成回答之間的資料流程。',
+     try:'用少量自己的文件建立可重現的問答實驗，觀察檢索是否引用正確段落。',
+     project:'可評估應用在文件問答、課程知識庫或具來源追溯的 AI 助理專題。'},
+    {match:/\b(?:fine.tuning|lora|training framework|model training)\b/i,
+     supported:/\b(?:train|fine.tun|lora|adapter)\b/i,
+     learn:'理解此工具支援的模型訓練或微調流程及資料需求。',
+     try:'從官方最小範例檢查資料格式、訓練設定與可重現性。',
+     project:'可評估應用在模型適配、特定領域資料實驗或 AI 課堂專題。'},
+    {match:/\b(?:object detection|image segmentation|computer vision toolkit|yolo)\b/i,
+     supported:/\b(?:vision|detect|segment|image)\b/i,
+     learn:'分析這項電腦視覺技術的輸入、輸出與推論處理流程。',
+     try:'用少量測試影像執行官方示例，記錄結果與失敗案例。',
+     project:'可評估用於影像辨識、物件偵測或視覺分析專題。'}
+  ];
+  let found=families.find(f=>f.match.test(first) && f.supported.test(context));
+  // HN mentions are not evidence of a news article's technical claims; only suggest verification.
+  if(x.source==='hn'){
+    if(!found)return null;
+    return {items:[
+      '學習方向：'+found.learn,
+      '實作方向：'+found.try,
+      '專題方向：'+found.project
+    ],provenance:'根據 HN 貼文提及的主題提出可能方向；尚未查證外站全文或留言主張。'};
+  }
+  if(project && found)return {items:[
+    '學習方向：'+found.learn,
+    '實作方向：'+found.try,
+    '專題方向：'+found.project
+  ],provenance:'根據 GitHub 專案簡介與取得的 README 提出應用推論；不代表專案效果已被驗證。'};
+  return null;
+}
+function renderFiveQuestions(x){
+  const node=$('readerFive');if(!node)return;
+  const blocks=fiveTextNodes(x),used=new Set(),isHN=x.source==='hn';
+  const brief=cleanSnippet(x.desc);
+  const hasBrief=brief.length>=55&&!/(?:未提供描述|沒有提供說明|請開啟原始來源|未提供外部新聞全文|詳情請參閱|請參考文檔|for more information|please see the docs)/i.test(brief);
+  // GitHub description is specifically intended to describe the project. Do not confuse it with How.
+  const fromDesc=x.source==='gh'&&hasBrief?{text:clipExcerpt(brief,240),source:'GitHub 專案簡介'}:null;
+  const what=fromDesc||fivePick(blocks,'what',used)||((isHN&&blocks.length)?{text:clipExcerpt(blocks[0].text,250),source:'HN 貼文開頭'}:null);
+  const answers={what,why:fivePick(blocks,'why',used),how:fivePick(blocks,'how',used),where:fivePick(blocks,'where',used)};
+  const qs=[['what','What','這是什麼？','技術或專案定位'],['why','Why','為什麼重要？','解決的問題與差異'],['how','How','如何實現？','有證據的架構或方法'],['where','Where','能用在哪？','具體使用情境']];
+  const missing='目前來源沒有足夠明確的內容，暫不推測。';
+  const rows=qs.map(([key,en,label,hint],i)=>{
+    const ans=answers[key];
+    return `<article class="five-card"><h4><span class="five-step">0${i+1} · ${en}</span>${label}</h4><p class="five-question">${hint}</p>${ans?`<p class="five-quote">${html(ans.text)}</p><p class="five-source">來源：${html(ans.source)} · 原文摘錄</p>`:`<p class="five-missing">${missing}</p>`}</article>`;
+  });
+  const value=projectLearningValue(x,blocks,answers);
+  rows.push(`<article class="five-card"><h4><span class="five-step">05 · Value</span>對學習／專題有何價值？</h4><p class="five-question">根據專案特性提出可探索的方向（非已證實成果）</p>${value?`<ul class="value-list">${value.items.map(t=>`<li>${html(t)}</li>`).join('')}</ul><p class="five-source">${html(value.provenance)} · 規則式推論，非 AI 生成</p>`:`<p class="five-missing">目前取得的來源不足以辨識這項資訊對學習或專題的具體價值，暫不推測。</p>`}</article>`);
+  node.innerHTML=`<div class="five-head"><div><h3>快速掌握重點</h3><p>${isHN?'HN 以貼文內容為依據，無法替代外部新聞全文。':'只列出 README 或專案簡介有明確證據的內容。'}以下為來源原文摘錄，非 AI 生成的中文摘要。</p></div><span class="five-badge">${isHN?'Hacker News':x.source==='gh'?'GitHub README':'自行收錄'}</span></div><div class="five-grid">${rows.join('')}</div><p class="five-end">找不到明確證據時保留空缺；作者描述與網友觀點不等於獨立驗證。</p>`;
+}
+function readerOpen(id){const x=lookup(id);if(!x){notify('找不到文章，可能已從最新資料移除。');return}state.from=state.view==='reader'?state.from:state.view;state.itemId=id;const link=cleanUrl(x.url),translate='https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});$('readerContent').innerHTML=`<div class="eyebrow">${html(x.sourceName)} · ${html(x.category)}</div><h2 class="title">${html(x.title)}</h2><div class="meta-row"><span class="meta-chip">${html(x.eventLabel||'收錄')}：${dateFmt(x.date)}</span><span class="meta-chip">${html(metricText(x))}</span>${x.lang?`<span class="meta-chip">語言：${html(x.lang)}</span>`:''}${x.source==='manual'?'<span class="meta-chip">使用者自行收錄／待查證</span>':''}</div><div class="desc">${html(x.desc)}</div><section class="five-reader" id="readerFive" aria-live="polite"><h3>五個核心問題｜來源內容讀取中</h3><p class="muted">完成載入後，這裡會顯示來源可支持的重點與待查證事項。</p></section><h3 style="margin-top:23px" class="note-label">記下你的想法</h3><div class="field"><label for="readerNote">內容只儲存在這個瀏覽器</label><textarea class="control" id="readerNote" maxlength="5000" placeholder="這篇內容對你的學習或專題有什麼啟發？">${html(state.notes[id]||'')}</textarea></div><div class="reader-buttons"><button class="btn primary" data-save-note="${html(id)}">儲存筆記</button><button class="btn" data-save="${html(id)}">${state.saved.has(id)?'★ 已收藏':'☆ 收藏'}</button><a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">原始來源 ↗</a><details class="reader-more"><summary>其他操作</summary><div class="reader-more-actions"><button class="btn sm" data-report-add="${html(id)}">加入雙週精選</button><a class="btn sm" href="${html(translate)}" target="_blank" rel="noopener noreferrer">標題翻譯 ↗</a>${x.source==='hn'&&x.discussion?`<a class="btn sm" href="${cleanUrl(x.discussion)}" target="_blank" rel="noopener noreferrer">HN 討論串 ↗</a>`:''}${x.source==='manual'?`<button class="btn sm" data-edit="${html(x.id)}">編輯此文章</button>`:''}</div></details></div><details class="summary-panel" id="readerSummary" aria-live="polite"><h3>${x.source==='hn'?'HN 貼文／社群討論重點':'這篇文章的重點摘要'}</h3><p class="muted">正在讀取來源資料並擷取重點…</p></details><details class="terms-panel"><summary>這篇內容的核心術語</summary><h3 class="sr-only">${x.source==='hn'?'這則 HN 資訊的相關技術主題':'這個專案的核心技術概念'}</h3><p class="glossary-sub" id="glossaryCount">來源載入中</p><div class="glossary" id="readerGlossary"></div><p class="glossary-sub">${x.source==='hn'?'術語僅依 HN 標題、貼文或留言提及的內容選取；留言屬個人觀點，不能當成文章結論。':'僅顯示能在來源中找到依據的專案架構、元件與關鍵技術，不把 Docker、API、CLI 等通用工具硬湊成核心術語；不是 AI 自動分析。'}</p></details><details class="extended-reader" id="extendedReading" aria-live="polite"><summary>展開 README／HN 原始內容</summary><h3>完整來源內容 · 正在載入</h3><p class="muted">正在讀取 GitHub README 或 Hacker News 貼文與討論，稍候片刻…</p></details><p class="hint" style="margin-top:20px">外部翻譯按鈕會將「標題」送至 Google 翻譯頁面，不會自動翻譯完整原文；請保留專有名詞並自行核對。</p>`;switchView('reader');updateGlossary(x,'',true);loadExtendedContent(x)}
+
+// v2.1: deeper reading from official public APIs, without AI hallucinations or CORS proxies.
+const readingMemory=new Map();
+function plainHN(raw){
+  const doc=new DOMParser().parseFromString(String(raw||'').replace(/<\s*br\s*\/?\s*>/gi,'\n').replace(/<\s*\/\s*(p|pre|div|li|blockquote)\s*>/gi,'\n\n'),'text/html');
+  doc.querySelectorAll('script,style,iframe,svg,form').forEach(n=>n.remove());
+  return (doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
+// Convert only safe markup, links and images into the app. Never insert untrusted HTML directly.
+function readmeUrl(path,owner,repo,basePath='',image=false){
+  const raw=String(path||'').trim();
+  if(!raw||/^[\\\x00-\x1F]/.test(raw))return '';
+  try{
+    if(/^https?:\/\//i.test(raw)||raw.startsWith('//')){
+      const u=new URL(raw, 'https://github.com');
+      return ['https:','http:'].includes(u.protocol)?u.href:'';
+    }
+    if(/^[a-z][a-z\d+.-]*:/i.test(raw))return '';
+    if(raw[0]==='#')return `https://github.com/${owner}/${repo}${raw}`;
+    const root=`https://${image?'raw.githubusercontent.com':'github.com'}/${owner}/${repo}/${image?'HEAD':'blob/HEAD'}/`;
+    const slash=String(basePath||'').lastIndexOf('/');
+    const folder=slash>=0?String(basePath).slice(0,slash+1):'';
+    const u=new URL(raw,root+folder);
+    // Deny relative URLs that escape the current GitHub repository.
+    if(!u.href.startsWith(root))return '';
+    return u.href;
+  }catch{return ''}
+}
+const README_TAGS=new Set('h1 h2 h3 h4 h5 h6 p br hr div span strong b em i del s u a img ul ol li pre code blockquote table thead tbody tr th td details summary kbd sup sub figure figcaption'.split(' '));
+const README_DANGEROUS=new Set('script style iframe object embed form input button textarea svg math template audio video link meta base canvas'.split(' '));
+function safeReadmeMarkup(raw,owner,repo,basePath='README.md'){
+  const parsed=new DOMParser().parseFromString(String(raw||''),'text/html');
+  const container=document.createElement('div');
+  function copy(from,to){
+    for(const n of [...from.childNodes]){
+      if(n.nodeType===Node.TEXT_NODE){to.appendChild(document.createTextNode(n.textContent||''));continue}
+      if(n.nodeType!==Node.ELEMENT_NODE)continue;
+      const tag=n.tagName.toLowerCase();
+      if(README_DANGEROUS.has(tag))continue;
+      if(!README_TAGS.has(tag)){copy(n,to);continue}
+      const el=document.createElement(tag);
+      if(tag==='a'){
+        const href=readmeUrl(n.getAttribute('href'),owner,repo,basePath,false);
+        if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';el.referrerPolicy='no-referrer'}
+      }
+      if(tag==='img'){
+        const src=readmeUrl(n.getAttribute('src'),owner,repo,basePath,true);
+        if(!src)continue;
+        el.src=src;el.alt=(n.getAttribute('alt')||'README 圖片').slice(0,240);
+        el.loading='lazy';el.referrerPolicy='no-referrer';
+        const w=parseInt(n.getAttribute('width')),h=parseInt(n.getAttribute('height'));
+        if(w>0&&w<=1500)el.setAttribute('width',w);
+        if(h>0&&h<=1200)el.setAttribute('height',h);
+      }
+      if(tag==='th'||tag==='td'){
+        for(const attr of ['rowspan','colspan']){
+          const num=parseInt(n.getAttribute(attr));if(num>1&&num<30)el.setAttribute(attr,num);
+        }
+      }
+      if(tag==='ol'){
+        const st=parseInt(n.getAttribute('start'));if(st>0&&st<10000)el.setAttribute('start',st);
+      }
+      const align=(n.getAttribute('align')||n.style?.textAlign||'').trim().toLowerCase();
+      if(['center','right'].includes(align))el.dataset.align=align;
+      // GitHub-provided styles, classes, IDs and events are never copied.
+      copy(n,el);to.appendChild(el);
+    }
+  }
+  copy(parsed.body,container);
+  return container.innerHTML;
+}
+// Fallback used only if GitHub does not return its rendered-HTML media type.
+function readmeInline(s,owner,repo,path){
+  const t=String(s||'');
+  const tokens=[];
+  const store=markup=>{const key='READMETOKEN'+tokens.length+'END';tokens.push(markup);return key};
+  let v=t.replace(/\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)/g,(_m,alt,src,href)=>{
+    const img=readmeUrl(src,owner,repo,path,true),url=readmeUrl(href,owner,repo,path,false);
+    return img?store(`${url?`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">`:''}<img loading="lazy" referrerpolicy="no-referrer" src="${html(img)}" alt="${html(alt)}">${url?'</a>':''}`):'';
+  }).replace(/!\[([^\]]*)\]\(([^)]+)\)/g,(_m,alt,src)=>{
+    const url=readmeUrl(src,owner,repo,path,true);return url?store(`<img loading="lazy" referrerpolicy="no-referrer" src="${html(url)}" alt="${html(alt)}">`):'';
+  }).replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_m,label,href)=>{
+    const u=readmeUrl(href,owner,repo,path,false);
+    return u?store(`<a href="${html(u)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`):label;
+  });
+  v=html(v).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  return v.replace(/READMETOKEN(\d+)END/g,(_m,i)=>tokens[Number(i)]||'');
+}
+function renderReadme(md,owner='',repo='',path='README.md'){
+  const lines=String(md||'').replace(/\r\n/g,'\n').split('\n');
+  const out=[];let fenced=false,code=[],para=[],list=[],kind='';
+  function flushPara(){if(para.length){out.push(`<p>${readmeInline(para.join(' '),owner,repo,path)}</p>`);para=[]}}
+  function flushList(){if(list.length){out.push(`<${kind}>${list.map(x=>`<li>${readmeInline(x,owner,repo,path)}</li>`).join('')}</${kind}>`);list=[];kind=''}}
+  for(const line of lines){const t=line.trim();
+    if(/^\s*(```|~~~)/.test(line)){
+      flushPara();flushList();
+      if(fenced){out.push(`<pre><code>${html(code.join('\n'))}</code></pre>`);code=[];fenced=false}else fenced=true;
+      continue;
+    }
+    if(fenced){code.push(line);continue}
+    if(!t){flushPara();flushList();continue}
+    // Many README files contain raw HTML for centered logos, badge links and language menus.
+    // Preserve safe HTML in the fallback instead of printing broken markup as plain text.
+    if(/^<\/?(?:div|center)\b/i.test(t)){
+      flushPara();flushList();
+      if(/^<\//.test(t)){out.push('</div>')}
+      else if(/<\/(?:div|center)>\s*$/i.test(t))out.push(safeReadmeMarkup(t,owner,repo,path));
+      else {const align=/(?:align|text-align)\s*[=:]\s*[\"']?center/i.test(t)?' data-align="center"':'';out.push(`<div${align}>`)}
+      continue;
+    }
+    if(/^<(?:p|a|img|h[1-6]|table|blockquote|details|summary|br|hr)\b/i.test(t)){
+      flushPara();flushList();out.push(safeReadmeMarkup(t,owner,repo,path));continue;
+    }
+    const h=t.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if(h){flushPara();flushList();out.push(`<h${h[1].length}>${readmeInline(h[2],owner,repo,path)}</h${h[1].length}>`);continue}
+    if(/^[-*_]{3,}$/.test(t)){flushPara();flushList();out.push('<hr>');continue}
+    let m=t.match(/^[-*+]\s+(.+)$/);const ol=t.match(/^\d+[.)]\s+(.+)$/);
+    if(m||ol){flushPara();const newKind=m?'ul':'ol';if(list.length&&newKind!==kind)flushList();kind=newKind;list.push((m||ol)[1]);continue}
+    flushList();
+    if(t.startsWith('>')){flushPara();out.push(`<blockquote><p>${readmeInline(t.replace(/^>+\s*/,''),owner,repo,path)}</p></blockquote>`);continue}
+    para.push(t);
+  }
+  flushPara();flushList();if(fenced&&code.length)out.push(`<pre><code>${html(code.join('\n'))}</code></pre>`);
+  return safeReadmeMarkup(out.join(''),owner,repo,path);
+}
+async function githubReadme(owner,repo){
+  const api=`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`;
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+  let responseText='';
+  try{
+    const r=await fetch(api,{headers:{Accept:'application/vnd.github.html+json'},signal:c.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    responseText=await r.text();
+  }finally{clearTimeout(timer)}
+  // Depending on API content negotiation, GitHub returns either rendered HTML or a JSON base64 object.
+  if(/^\s*</.test(responseText)){
+    return {markup:safeReadmeMarkup(responseText,owner,repo),mode:'官方 HTML'};
+  }
+  let obj;
+  try{obj=JSON.parse(responseText)}catch{throw new Error('README 格式無法辨識')}
+  if(obj.encoding!=='base64'||!obj.content)throw new Error('未取得可閱讀的 README 內容');
+  const bytes=Uint8Array.from(atob(obj.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  const md=new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+  return {markup:renderReadme(md,owner,repo,obj.path||'README.md'),mode:'安全備用排版'};
+}
+function commentList(children,limit=10){
+  const q=[...(Array.isArray(children)?children:[])],out=[];
+  while(q.length&&out.length<limit){const c=q.shift();if(!c)continue;
+    if(Array.isArray(c.children))q.push(...c.children.slice(0,20));
+    const text=plainHN(c.text);if(text)out.push({author:String(c.author||'匿名'),text:text.slice(0,1600)});
+  }return out;
+}
+async function extendedFor(x){
+  if(x.source==='gh'){
+    const match=/^([^/]+)\/([^/]+)$/.exec(String(x.title||''));
+    if(!match)throw new Error('無法解析 GitHub 儲存庫名稱');
+    const rendered=await githubReadme(match[1],match[2]);
+    if(!rendered.markup.trim())throw new Error('README 沒有可呈現的內容');
+    return `<h3>GitHub 專案 README · 完整排版</h3><p class="reading-source">使用 GitHub API 取得 README（${html(rendered.mode)}），保留圖片、徽章、連結、段落與程式碼；內容為專案作者原文，不代表已獨立查證。</p><div class="readme-doc">${rendered.markup}</div><a class="btn sm" href="${cleanUrl(x.url)}#readme" rel="noopener noreferrer" target="_blank">查看 GitHub 上的原始 README ↗</a>`;
+  }
+  if(x.source==='hn'){
+    const id=String(x.id||'').replace(/^hn-/,'');if(!/^\d+$/.test(id))throw new Error('無效的 Hacker News 貼文編號');
+    const obj=await getJSON('https://hn.algolia.com/api/v1/items/'+id);
+    const body=plainHN(obj.text||obj.story_text||'').slice(0,20000);
+    const comments=commentList(obj.children,10);
+    return `<h3>Hacker News · 貼文與討論</h3>${body?`<div class="hn-post-body"><h4>HN 原始貼文內容（非外部新聞全文）</h4><div class="readme-doc"><p>${html(body)}</p></div></div>`:`<p class="reading-warn">HN 只收錄此則外部新聞的標題、連結及討論，沒有提供原新聞全文。本站不會僅依標題假裝完成摘要；請點「閱讀原始新聞」。</p>`}<h4 class="hn-discussion-label">社群留言節錄（最多 10 則）</h4><p class="reading-warn">以下為網友的個人討論，不代表新聞原文或已查證事實。</p>${comments.length?comments.map(c=>`<div class="comment-reader hn-comment"><strong>${html(c.author)}</strong><p>${html(c.text)}</p></div>`).join(''):'<p class="muted">這則貼文目前沒有可顯示的留言。</p>'}<div class="reader-buttons"><a class="btn sm" href="${cleanUrl(x.discussion||'https://news.ycombinator.com/item?id='+id)}" rel="noopener noreferrer" target="_blank">查看完整 HN 討論 ↗</a>${validUrl(x.url)?`<a class="btn sm" href="${cleanUrl(x.url)}" rel="noopener noreferrer" target="_blank">閱讀原始新聞 ↗</a>`:''}</div>`;
+  }
+  return `<h3>自行收錄的內容</h3><p class="muted">這則資料是由你手動新增。網站沒有取得其外部網頁全文，可開啟來源閱讀，並自行撰寫學習筆記。</p>`;
+}
+async function loadExtendedContent(x){
+  const id=x.id,box=$('extendedReading');if(!box)return;
+  box.innerHTML='<summary>展開 README／HN 原始內容</summary><h3>深入閱讀 · 載入中</h3><p class="muted">正在讀取來源內容…</p>';if($('readerFive'))$('readerFive').innerHTML='<h3>五個核心問題 · 讀取中</h3><p class="muted">正在讀取原始來源並搜尋可引用的內容…</p>';if($('readerSummary'))$('readerSummary').innerHTML=`<summary>來源原文摘錄 · 載入中</summary><h3>${x.source==='hn'?'HN 貼文／社群討論重點':'這篇文章的重點摘要'}</h3><p class="muted">正在讀取與這篇文章相關的來源內容…</p>`;
+  try{
+    const output=readingMemory.has(id)?readingMemory.get(id):await extendedFor(x);
+    readingMemory.set(id,output);
+    if(state.itemId===id&&$('extendedReading')){ $('extendedReading').innerHTML='<summary>展開 README／HN 原始內容</summary>'+output;const focus=renderHighlights(x);updateGlossary(x,focus.sourceText,false,focus);renderFiveQuestions(x); }
+  }catch(e){
+    const message=String(e?.message||'未知錯誤');
+    const details=/(403|429)/.test(message)?'可能已達到公開 API 的請求頻率限制，稍後再試。':/(404)/.test(message)?'可能沒有 README，或已移除該資料。':'請確認網路連線，或前往原始來源閱讀。';
+    if(state.itemId===id&&$('extendedReading')){$('extendedReading').innerHTML=`<summary>展開來源讀取狀態</summary><h3>暫時無法讀取來源全文</h3><p class="muted">${html(details)}</p><p class="reading-warn">來源回應：${html(message.slice(0,120))}</p><a class="btn sm" href="${cleanUrl(x.url)}" rel="noopener noreferrer" target="_blank">開啟原始來源 ↗</a><button class="btn sm" data-retry-read="${html(id)}">重新嘗試</button>`;const focus=renderHighlights(x);updateGlossary(x,focus.sourceText,false,focus);renderFiveQuestions(x);}
+  }
+}
+
 function candidates(){return ['gh','hn'].flatMap(s=>sortItems(currentItems().filter(x=>x.source===s),true).slice(0,3))}
 function renderReport(){const chosen=state.reportIds.map(lookup).filter(Boolean);$('suggestions').innerHTML=candidates().length?candidates().map(x=>`<div class="suggestion"><div style="min-width:0"><b style="font-size:12px;overflow-wrap:anywhere">${html(x.title)}</b><div><small>${html(x.sourceName)} · ${html(metricText(x))}</small></div></div><button class="btn sm" ${state.reportIds.includes(x.id)?'disabled':''} data-report-add="${html(x.id)}">${state.reportIds.includes(x.id)?'已加入':'＋收錄'}</button></div>`).join(''):'<p class="muted">目前沒有可推薦的公開資料，可從探索頁手動挑選或在管理頁新增文章。</p>';$('reportList').innerHTML=chosen.length?chosen.map((x,i)=>`<div class="report-item"><h3>${i+1}. ${html(x.title)}</h3><p class="hint">${html(x.sourceName)} · ${dateFmt(x.date)} · ${html(metricText(x))}</p><div class="buttons"><button class="btn sm" data-report-move="${html(x.id)}" data-direction="up" ${i===0?'disabled':''}>↑ 上移</button><button class="btn sm" data-report-move="${html(x.id)}" data-direction="down" ${i===chosen.length-1?'disabled':''}>↓ 下移</button><button class="btn sm danger" data-report-remove="${html(x.id)}">移除</button></div><div class="field"><label>這則的個人觀察（人工撰寫）</label><textarea class="control" maxlength="2500" data-report-note="${html(x.id)}" placeholder="技術背景、應用價值或個人見解…">${html(state.reportNotes[x.id]||'')}</textarea></div></div>`).join(''):'<p class="muted">尚未選擇任何文章。可從候選清單或探索頁加入。</p>';$('reportTitle').value=state.reportTitle;$('reportIntro').value=state.reportIntro;}
 function makeReport(markdown=true){const arr=state.reportIds.map(lookup).filter(Boolean),lines=[];lines.push(markdown?'# '+state.reportTitle:state.reportTitle,`產出日期：${dateFmt(new Date())}`,`資料範圍：以最近 14 天的公開資料為主；人工保存項目可能來自較早日期。`,`已選文章：${arr.length} 筆`,'','說明：本報告由使用者人工選題、編寫評論，程式按模板排版，未自動查證內容或呼叫 LLM。','');if(state.reportIntro)lines.push(markdown?'## 我的整體觀察':'我的整體觀察',state.reportIntro,'');arr.forEach((x,i)=>{lines.push(markdown?`## ${i+1}. ${x.title}`:`${i+1}. ${x.title}`,`來源：${x.sourceName}｜${dateFmt(x.date)}｜${x.category}`,`來源連結：${x.url}`,`來源資料／描述：${x.desc}`,`我的分析：${state.reportNotes[x.id]||'尚未填寫'}`,x.source==='manual'?'※ 本則由使用者自行收錄，網站未驗證內容。':'※ 資訊來自公開來源索引，客觀細節請回到原文核對。','');});if(!arr.length)lines.push('尚未挑選文章。請先從候選清單或探索頁加入。','');lines.push('— AI Insight Hub · 重要事實應以原始來源查證 —');return lines.join('\n')}
 function renderAll(){renderStatus();renderStats();renderExplore();renderLibrary();renderManage();if(state.view==='report')renderReport();}
-function switchView(view){if(!['overview','explore','reader','library','report','manage','about'].includes(view))return;state.view=view;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id==='page-'+view));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===view));if(view==='report')renderReport();if(view==='library')renderLibrary();if(view==='manage')renderManage();try{history.replaceState(null,'','#'+(view==='reader'?'reader':view))}catch{}window.scrollTo({top:0,behavior:'instant'});}
+function switchView(view){if(!['overview','explore','reader','library','report','manage','about'].includes(view))return;state.view=view;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id==='page-'+view));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===view));if($('moreMenu'))$('moreMenu').open=false;if(view==='report')renderReport();if(view==='library')renderLibrary();if(view==='manage')renderManage();try{history.replaceState(null,'','#'+(view==='reader'?'reader':view))}catch{}window.scrollTo({top:0,behavior:'instant'});}
 function toggleSave(id){const x=lookup(id);if(!x)return;if(state.saved.has(id)){state.saved.delete(id)}else{state.saved.add(id);state.snapshots[id]={...x};}persist();renderAll();if(state.view==='reader')readerOpen(id);notify(state.saved.has(id)?'已收藏文章。':'已取消收藏。')}
 function editOpen(id=''){const x=state.manual.find(i=>i.id===id);$('editTitle').textContent=x?'編輯自行收錄的新知':'新增 AI 新知';$('manualId').value=x?.id||'';$('manualTitle').value=x?.title||'';$('manualUrl').value=x?.url||'';$('manualTopic').value=x?.category||'AI Agent';$('manualDesc').value=x?.desc||'';$('manualError').textContent='';$('editDialog').showModal();}
 function download(name,content,type='text/plain;charset=utf-8'){const blob=new Blob([content],{type}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
@@ -101,16 +860,16 @@ function exportLibrary(md){const items=allItems(true).filter(x=>state.saved.has(
 function backup(){return JSON.stringify({format:'AIInsightHubBackup',version:2,exportedAt:new Date().toISOString(),data:{manual:state.manual,saved:[...state.saved],notes:state.notes,snapshots:state.snapshots,reportIds:state.reportIds,reportNotes:state.reportNotes,reportTitle:state.reportTitle,reportIntro:state.reportIntro}},null,2)}
 function restore(s){const obj=JSON.parse(s);if(obj?.format!=='AIInsightHubBackup'||obj.version!==2||!obj.data||!Array.isArray(obj.data.manual)||!Array.isArray(obj.data.saved))throw new Error('檔案不是 AI Insight Hub v2 的有效備份');const a=obj.data;if(a.manual.length>500||a.saved.length>1500)throw new Error('備份資料筆數超過安全上限');state.manual=a.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))&&String(x.title||'').length<=180).map(x=>({...x,source:'manual',sourceName:'自行收錄',eventLabel:'收錄',metric:0,category:TOPICS.includes(x.category)?x.category:'其他／未分類'}));state.saved=new Set(a.saved.filter(x=>typeof x==='string'&&x.length<=150));const cleanNotes={};for(const [k,v] of Object.entries(a.notes||{})){if(k.length<160&&typeof v==='string')cleanNotes[k]=v.slice(0,5000)}state.notes=cleanNotes;const snaps={};for(const [k,v] of Object.entries(a.snapshots||{})){if(v&&k.length<160&&v.id===k&&validUrl(v.url)&&typeof v.title==='string')snaps[k]={...v,title:v.title.slice(0,180),desc:String(v.desc||'').slice(0,2500)}}state.snapshots=snaps;state.reportIds=(Array.isArray(a.reportIds)?a.reportIds:[]).filter(x=>typeof x==='string'&&x.length<160).slice(0,60);state.reportNotes={};for(const [k,v] of Object.entries(a.reportNotes||{})){if(k.length<160&&typeof v==='string')state.reportNotes[k]=v.slice(0,2500)}state.reportTitle=String(a.reportTitle||'AI 雙週新知精選').slice(0,120);state.reportIntro=String(a.reportIntro||'').slice(0,4000);persist();renderAll();}
 // All controls are real actions: routed through click delegation, never illustrative buttons.
-document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){switchView(nav.dataset.nav);return}const x=e.target.closest('[data-close]');if(x){$(x.dataset.close)?.close();return}const open=e.target.closest('[data-open]');if(open){readerOpen(open.dataset.open);return}const save=e.target.closest('[data-save]');if(save){toggleSave(save.dataset.save);return}const note=e.target.closest('[data-save-note]');if(note){state.notes[note.dataset.saveNote]=$('readerNote').value;const item=lookup(note.dataset.saveNote);if(item)state.snapshots[item.id]={...item};persist();notify('已儲存筆記至此瀏覽器。');return}const add=e.target.closest('[data-report-add]');if(add){if(!state.reportIds.includes(add.dataset.reportAdd)){const item=lookup(add.dataset.reportAdd);if(item){state.reportIds.push(item.id);state.snapshots[item.id]={...item};persist();renderReport();notify('已加入雙週精選。')}}return}const move=e.target.closest('[data-report-move]');if(move){const id=move.dataset.reportMove,i=state.reportIds.indexOf(id),j=i+(move.dataset.direction==='up'?-1:1);if(i>=0&&j>=0&&j<state.reportIds.length){[state.reportIds[i],state.reportIds[j]]=[state.reportIds[j],state.reportIds[i]];persist();renderReport()}return}const remove=e.target.closest('[data-report-remove]');if(remove){state.reportIds=state.reportIds.filter(x=>x!==remove.dataset.reportRemove);persist();renderReport();return}const edit=e.target.closest('[data-edit]');if(edit){editOpen(edit.dataset.edit);return}const del=e.target.closest('[data-delete]');if(del){const id=del.dataset.delete;if(!confirm('確定刪除此則自行新增的資訊嗎？'))return;state.manual=state.manual.filter(x=>x.id!==id);state.saved.delete(id);state.reportIds=state.reportIds.filter(x=>x!==id);delete state.snapshots[id];delete state.notes[id];delete state.reportNotes[id];persist();renderAll();if(state.view==='reader')switchView('manage');notify('已刪除自行新增項目。');return}const exp=e.target.closest('[data-export]');if(exp){const md=exp.dataset.export==='md';download('AI_Insight_Hub_我的筆記.'+(md?'md':'txt'),exportLibrary(md));return}const dl=e.target.closest('[data-report-download]');if(dl){const md=dl.dataset.reportDownload==='md';download('AI_Insight_Hub_雙週精選.'+(md?'md':'txt'),makeReport(md));return}const create=e.target.closest('[data-create]');if(create){editOpen();return}});
-$('refreshBtn').addEventListener('click',()=>refresh(true));$('createBtn').addEventListener('click',()=>editOpen());$('homeBrand').addEventListener('click',e=>{e.preventDefault();switchView('overview')});$('readerBack').addEventListener('click',()=>switchView(state.from==='reader'?'explore':state.from));
+document.addEventListener('click',e=>{const jump=e.target.closest('[data-write-five]');if(jump){const n=$('readerNote');if(n){n.scrollIntoView({behavior:'smooth',block:'center'});n.focus({preventScroll:true})}return}const cp=e.target.closest('[data-copy-summary]');if(cp){copyAISummary(cp.dataset.copySummary);return}const nav=e.target.closest('[data-nav]');if(nav){switchView(nav.dataset.nav);return}const x=e.target.closest('[data-close]');if(x){$(x.dataset.close)?.close();return}const retry=e.target.closest('[data-retry-read]');if(retry){const target=lookup(retry.dataset.retryRead);if(target)loadExtendedContent(target);return}const open=e.target.closest('[data-open]');if(open){readerOpen(open.dataset.open);return}const save=e.target.closest('[data-save]');if(save){toggleSave(save.dataset.save);return}const note=e.target.closest('[data-save-note]');if(note){state.notes[note.dataset.saveNote]=$('readerNote').value;const item=lookup(note.dataset.saveNote);if(item)state.snapshots[item.id]={...item};persist();notify('已儲存筆記至此瀏覽器。');return}const add=e.target.closest('[data-report-add]');if(add){if(!state.reportIds.includes(add.dataset.reportAdd)){const item=lookup(add.dataset.reportAdd);if(item){state.reportIds.push(item.id);state.snapshots[item.id]={...item};persist();renderReport();notify('已加入雙週精選。')}}return}const move=e.target.closest('[data-report-move]');if(move){const id=move.dataset.reportMove,i=state.reportIds.indexOf(id),j=i+(move.dataset.direction==='up'?-1:1);if(i>=0&&j>=0&&j<state.reportIds.length){[state.reportIds[i],state.reportIds[j]]=[state.reportIds[j],state.reportIds[i]];persist();renderReport()}return}const remove=e.target.closest('[data-report-remove]');if(remove){state.reportIds=state.reportIds.filter(x=>x!==remove.dataset.reportRemove);persist();renderReport();return}const edit=e.target.closest('[data-edit]');if(edit){editOpen(edit.dataset.edit);return}const del=e.target.closest('[data-delete]');if(del){const id=del.dataset.delete;if(!confirm('確定刪除此則自行新增的資訊嗎？'))return;state.manual=state.manual.filter(x=>x.id!==id);state.saved.delete(id);state.reportIds=state.reportIds.filter(x=>x!==id);delete state.snapshots[id];delete state.notes[id];delete state.reportNotes[id];persist();renderAll();if(state.view==='reader')switchView('manage');notify('已刪除自行新增項目。');return}const exp=e.target.closest('[data-export]');if(exp){const md=exp.dataset.export==='md';download('AI_Insight_Hub_我的筆記.'+(md?'md':'txt'),exportLibrary(md));return}const dl=e.target.closest('[data-report-download]');if(dl){const md=dl.dataset.reportDownload==='md';download('AI_Insight_Hub_雙週精選.'+(md?'md':'txt'),makeReport(md));return}const create=e.target.closest('[data-create]');if(create){editOpen();return}});
+$('refreshBtn').addEventListener('click',()=>refresh(true));$('createBtn').addEventListener('click',()=>editOpen());$('homeBrand').addEventListener('click',e=>{e.preventDefault();switchView('explore')});$('readerBack').addEventListener('click',()=>switchView(state.from==='reader'?'explore':state.from));
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.shown=12;renderExplore()});$('sourceSelect').addEventListener('change',e=>{state.source=e.target.value;state.shown=12;renderExplore()});$('categorySelect').addEventListener('change',e=>{state.topic=e.target.value;state.shown=12;renderExplore()});$('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;state.shown=12;renderExplore()});$('moreBtn').addEventListener('click',()=>{state.shown+=12;renderExplore()});
 $('editForm').addEventListener('submit',e=>{e.preventDefault();const title=$('manualTitle').value.trim(),url=$('manualUrl').value.trim(),id=$('manualId').value,category=$('manualTopic').value,desc=$('manualDesc').value.trim();if(!title||!validUrl(url)){$('manualError').textContent='請填寫標題及有效的 http(s) 原始網址。';return}if(id){const i=state.manual.findIndex(x=>x.id===id);if(i>=0){state.manual[i]={...state.manual[i],title,url,category,desc:desc||'使用者自行收錄，未提供描述。'};if(state.snapshots[id])state.snapshots[id]={...state.manual[i]}}}else{const x={id:'manual-'+now()+'-'+Math.random().toString(36).slice(2,7),source:'manual',sourceName:'自行收錄',title,url,category,desc:desc||'使用者自行收錄，未提供描述。',date:new Date().toISOString(),eventLabel:'收錄',metric:0,origin:'人工新增'};state.manual.unshift(x)}persist();$('editDialog').close();renderAll();switchView('manage');notify(id?'已更新文章。':'已新增文章。')});
 $('reportTitle').addEventListener('input',e=>{state.reportTitle=e.target.value;persist()});$('reportIntro').addEventListener('input',e=>{state.reportIntro=e.target.value;persist()});$('reportList').addEventListener('input',e=>{if(e.target.matches('[data-report-note]')){state.reportNotes[e.target.dataset.reportNote]=e.target.value;persist()}});$('previewBtn').addEventListener('click',()=>{$('reportPreview').value=makeReport(true);notify('已更新報告預覽。')});
 $('backupBtn').addEventListener('click',()=>download('AI_Insight_Hub_完整備份.json',backup(),'application/json;charset=utf-8'));$('restoreBtn').addEventListener('click',()=>$('restoreInput').click());$('restoreInput').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>2*1024*1024)throw new Error('備份檔超過 2MB');const text=await f.text();if(!confirm('匯入將覆蓋目前收藏、筆記、報告與手動文章，確定繼續？'))return;restore(text);notify('已還原 JSON 備份。')}catch(err){notify('匯入失敗：'+err.message)}finally{e.target.value=''}});
 $('themeBtn').addEventListener('click',()=>{const light=document.documentElement.dataset.theme==='light';document.documentElement.dataset.theme=light?'dark':'light';$('themeBtn').textContent=light?'☀':'☾';try{localStorage.setItem(THEMEKEY,light?'dark':'light')}catch{}});
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('finishHelp').addEventListener('click',()=>{$('helpDialog').close();state.guideSeen=true;persist();switchView('explore')});for(const id of ['helpDialog','editDialog'])$(id).addEventListener('click',e=>{if(e.target.id===id)e.target.close()});
-try{if(localStorage.getItem(THEMEKEY)==='light'){document.documentElement.dataset.theme='light';$('themeBtn').textContent='☾'}}catch{}
-renderAll();switchView(['overview','explore','library','report','manage','about'].includes(location.hash.slice(1))?location.hash.slice(1):'overview');if(!state.guideSeen){setTimeout(()=>{try{$('helpDialog').showModal()}catch{}},550)}refresh();
+try{const pref=localStorage.getItem(THEMEKEY);document.documentElement.dataset.theme=pref==='dark'?'dark':'light';$('themeBtn').textContent=pref==='dark'?'☀':'☾'}catch{document.documentElement.dataset.theme='light';$('themeBtn').textContent='☾'}
+renderAll();switchView(['overview','explore','library','report','manage','about'].includes(location.hash.slice(1))?location.hash.slice(1):'explore');refresh();
 </script>
 </body>
 </html>
