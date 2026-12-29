@@ -79,7 +79,7 @@ function card(x,options={}){
     ${snippet&&(!translated||x.release||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
     ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments?'direct-read':'domain'):''}
     ${others?articleLink(x,'同一篇文章有 '+(1+others)+' 個討論串','thread-count'):''}
-    ${Number.isSafeInteger(growth)?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
+    ${Number.isSafeInteger(growth)&&growth>0?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
     ${typeof options.match==='string'?'<small class="match">符合'+html(options.match)+'</small>':''}
     <div class="card-foot"><div class="tag-set">${tags.map(t=>'<span class="tag">'+html(t)+'</span>').join('')}</div>
     <small>${html(metricText(x))}</small>${articleLink(x,action,'read-link')}</div>

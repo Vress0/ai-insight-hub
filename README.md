@@ -54,4 +54,4 @@ python3.12 -m venv /tmp/insight-translate
 /tmp/insight-translate/bin/python scripts/translate.py
 ```
 
-來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 index.html 協作。
+來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 app.js 協作。index.html 依相依順序啟動程式，下載失敗會自動重試一次，持續失敗則提供重新載入按鈕。

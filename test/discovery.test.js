@@ -12,6 +12,12 @@ test('system prompts stay out of search and matching reports its field',()=>{
   assert.equal(d.searchFor('API')({...article,desc:'Python API'}),'原文簡介');
   assert.equal(d.searchFor('SDK')({...article,release:{desc:'new SDK'}}),'版本說明');
 });
+test('news finds the actual news category and never the HN placeholder',()=>{
+  const news={...article,source:'tw',sourceName:'TechNews 科技新報',desc:'新模型發表'};
+  assert.equal(d.searchFor('新聞')(news),'來源類型');
+  assert.equal(d.searchFor('新聞')(article),false);
+  assert.equal(d.searchFor('論文')({...news,source:'research'}),'來源類型');
+});
 test('Traditional Chinese and equivalent English terms match the same evidence',()=>{
   for(const [zh,en] of [['大型語言模型','LLM'],['人工智慧','artificial intelligence'],['代理人','AI agent'],
     ['機器學習','machine learning'],['模型上下文協定','MCP'],['電腦視覺','computer vision']]){

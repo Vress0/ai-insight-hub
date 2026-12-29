@@ -40,6 +40,7 @@
         ['中文導讀',[x.zhBrief,x.release?.zhBrief].join(' ')],
         ['版本說明',[x.release?.tag,x.release?.title,x.release?.desc,x.release?.zhSummary].join(' ')],
         ['主題',[x.category,...(x.tags||[])].join(' ')],['來源',x.sourceName],['程式語言',x.lang],
+        ['來源類型',({tw:'台灣科技新聞',research:'研究論文 預印本',official:'官方公告'})[x.source]],
       ];
       for (const [field,value] of fields) {
         const text=normalize(value);

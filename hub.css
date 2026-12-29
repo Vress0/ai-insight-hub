@@ -86,12 +86,13 @@ a.thread-count{min-height:30px;font-size:13px}
  #digest{margin-top:11px}
  #digest summary{padding:3px 14px;min-height:42px}
  .digest-list{display:block;margin:0 14px}
- .digest-list article{display:flex;align-items:baseline;gap:9px;padding:10px 0}
+ .digest-list article{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:3px 9px;padding:10px 0}
  .digest-list article+article{border-left:0;border-top:1px solid var(--line)}
  .digest-kicker{font-size:0;flex-shrink:0}
  .digest-kicker span{font-size:11px;margin-right:0}
  .digest-list h2,.digest-list article:first-child h2{font-size:14px;margin:0;line-height:1.5;-webkit-line-clamp:2}
  .digest-list p{display:none}
+ .digest-list .digest-translation{grid-column:2;margin:0}
  #page-explore .toolbar{margin-top:11px}
  #page-explore .toolbar .search input{font-size:16px}
  #page-explore .toolbar select,#refinements select{min-height:42px}

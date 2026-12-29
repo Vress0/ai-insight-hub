@@ -74,10 +74,16 @@ def enrich(path, model_zip=None):
         items = feed['sources'].get(key, {}).get('items', [])
         releases = [x['release'] for x in items if x.get('release')]
         for item in releases + items:
+            # Keep the publisher's original Traditional Chinese wording, even in older snapshots.
+            if key == 'tw':
+                item.pop('zhTitle', None)
+                item.pop('zhSummary', None)
             if item.get('url') in briefs:
                 item['zhBrief'] = briefs[item['url']]
                 item.pop('zhSummary', None)
                 item.pop('zhTitle', None)
+                continue
+            if key == 'tw':
                 continue
             for attr, field in [('title','zhTitle'), ('desc','zhSummary')]:
                 if (key == 'gh' and attr == 'title') or item.get(field):
