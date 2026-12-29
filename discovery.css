@@ -253,8 +253,7 @@ body { -webkit-text-size-adjust: 100%; font-size: 16px }
 .news-card .tag { border-radius: 6px; color: var(--muted); background: var(--panel2) }
 .card-foot { border-top: 1px solid var(--line); padding: 5px 0 0; margin-top: auto }
 .news-card .card-foot small { max-width: none }
-:root[data-theme] .star-btn.on, .reader-buttons button[aria-pressed=true] { color: var(--purple) }
-.reader-buttons button[aria-pressed=true] svg { fill: currentColor }
+:root[data-theme] .star-btn.on { color: var(--purple) }
 .star-btn { background: transparent }
 .news-card .domain, .card-translation summary { display: flex; align-items: center; min-height: 44px; font-size: 14px }
 .card-translation summary { display: list-item; padding-block: 10px }
@@ -271,7 +270,6 @@ select.control { height: 46px }
 .page .intro { font-size: 15px; line-height: 1.75 }
 .control::placeholder { color: var(--quiet); opacity: 1 }
 #page-explore .search input { width: 100% }
-#readerContent .reader-translation p { margin-bottom: 0; line-height: 1.8 }
 .toast { bottom: calc(16px + var(--nav-space)) }
 
 

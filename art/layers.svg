@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 300" fill="none">
+  <style>
+    #talk, #paper, :target ~ #terminal { display: none }
+    #talk:target, #paper:target { display: inline }
+  </style>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2=".85" y2=".8">
+      <stop stop-color="#d9f6ff"/><stop offset=".22" stop-color="#aba1ff"/>
+      <stop offset=".58" stop-color="#8067fb"/><stop offset="1" stop-color="#5440db"/>
+    </linearGradient>
+    <linearGradient id="wall">
+      <stop stop-color="#6f51f4"/><stop offset=".04" stop-color="#aba4ff"/>
+      <stop offset=".44" stop-color="#6644ef"/><stop offset=".5" stop-color="#b9aaff"/>
+      <stop offset=".55" stop-color="#624af0"/><stop offset=".92" stop-color="#3925bf"/><stop offset="1" stop-color="#9276ff"/>
+    </linearGradient>
+    <linearGradient id="tint" x2="0" y2="1">
+      <stop stop-color="#eefcff"/><stop offset=".52" stop-color="#bcbefb"/>
+      <stop offset="1" stop-color="#8f80ff"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#f6f3ff"/><stop offset=".32" stop-color="#89e8ff"/>
+      <stop offset=".5" stop-color="white"/><stop offset=".84" stop-color="#dcafff"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="bead" cx=".35" cy=".2" r=".8">
+      <stop stop-color="white"/><stop offset=".25" stop-color="#bfabff"/><stop offset="1" stop-color="#5032d6"/>
+    </radialGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#81f2ff" stop-opacity=".8"/><stop offset="1" stop-color="#7164ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#5244d7" stop-opacity=".55"/><stop offset="1" stop-color="#7364d9" stop-opacity="0"/>
+    </radialGradient>
+    <path id="tile" d="M-115 -8 -17 -58Q0 -66 17 -58L115 -8Q131 0 115 8L17 58Q0 66 -17 58L-115 8Q-131 0 -115 -8Z"/>
+    <path id="side" d="M-123 0v12q0 4 8 8l98 50q17 8 34 0l98-50q8-4 8-8V0q0 4-8 8L17 58Q0 66-17 58L-115 8q-8-4-8-8Z"/>
+    <g id="glass">
+      <use href="#side" fill="url(#wall)" stroke="#dfdbff" stroke-width="1.1"/>
+      <use href="#tile" fill="url(#tint)" stroke="url(#rim)" stroke-width="2"/>
+      <use href="#tile" transform="scale(.86)" stroke="#fff" stroke-opacity=".65"/>
+      <use href="#tile" transform="translate(0 8) scale(.76)" fill="url(#face)" opacity=".48"/>
+      <ellipse cy="18" rx="116" ry="39" fill="url(#lamp)"/>
+    </g>
+    <path id="spark" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12Z"/>
+    <g id="dot"><circle r="7" fill="url(#bead)"/><circle r="13" stroke="#8173f8" stroke-opacity=".5"/></g>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="19" height="19"><circle cx="2" cy="2" r="1.1" fill="#7669da" opacity=".36"/></pattern>
+  </defs>
+  <path fill="url(#dots)" d="M0 0h470v300H0z"/>
+  <ellipse cx="251" cy="227" rx="175" ry="72" fill="url(#shade)" opacity=".7"/>
+  <g stroke="#8072ed" stroke-opacity=".53" stroke-width="1.2" stroke-linejoin="round">
+    <path d="m38 186 114-58m-99 107 154-78m-107 123 113-58m84-106L446 38M327 137l66-34h76M302 195l91 46h77"/>
+    <path d="m159 177-56-28H2m283-64 73-37h104M180 131 83 81H56m232 119 120 62h62" stroke="#fff" stroke-width="1.7"/>
+    <path stroke-dasharray="4 5" d="m110 41 86 44M250 4v288M107 259l87-45 119 48 105-54-81-41M357 120l83 43h30"/>
+    <circle cx="250" cy="149" r="143" stroke-opacity=".35"/>
+    <circle cx="250" cy="149" r="156" stroke-dasharray="1 7"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="105" cy="149" r="4"/><circle cx="394" cy="241" r="3"/>
+    <use href="#spark" transform="translate(176 33) scale(.72)"/>
+    <use href="#spark" transform="translate(349 236) scale(.83)"/>
+    <use href="#spark" transform="translate(404 137)"/>
+    <use href="#spark" transform="translate(121 98) scale(.68)"/>
+  </g>
+  <use href="#dot" transform="translate(392 103)"/>
+  <use href="#dot" transform="translate(96 213) scale(.8)"/>
+  <circle cx="108" cy="62" r="12" fill="url(#bead)"/>
+  <circle cx="377" cy="202" r="10" fill="url(#bead)"/>
+  <circle cx="312" cy="35" r="4.5" fill="url(#bead)"/>
+  <g transform="translate(250 92)">
+    <use href="#tile" transform="translate(0 123) scale(1.14)" stroke="#8778f5" stroke-width="1.3" stroke-dasharray="3 3"/>
+    <use href="#glass" y="101" opacity=".7"/>
+    <use href="#glass" y="66" opacity=".91"/>
+    <use href="#glass" y="32"/>
+    <use href="#side" fill="url(#wall)" stroke="#c9cdff"/>
+    <use href="#tile" fill="url(#face)" stroke="white" stroke-width="1.9"/>
+    <use href="#tile" transform="scale(.91)" stroke="#eae5ff" stroke-opacity=".53"/>
+    <g transform="matrix(1 .51 -1 .51 0 0)" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
+      <path id="talk" stroke="white" stroke-width="4" d="M-18-15h36q4 0 4 4v20q0 4-4 4H-7l-12 8v-8q-3 0-3-4v-20q0-4 4-4ZM-11-5h22m-22 9h14"/>
+      <path id="paper" stroke="white" stroke-width="4" d="M-17-20h24l10 10v30h-34zM5-20v12h12M-8-1H7M-8 9h10"/>
+      <g id="terminal">
+      <path d="m-13-13-14 13 14 13M13-13 27 0 13 13M5-18-5 18" transform="translate(2 2)" stroke="#422bb9" opacity=".45"/>
+      <path d="m-13-13-14 13 14 13M13-13 27 0 13 13M5-18-5 18" stroke="#fff"/>
+      </g>
+    </g>
+    <use href="#spark" fill="#fff" transform="translate(-75 -29) scale(1.4)"/>
+    <use href="#spark" fill="#fff" transform="translate(55 44) scale(.72)"/>
+  </g>
+</svg>

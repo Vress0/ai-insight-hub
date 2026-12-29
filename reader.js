@@ -108,6 +108,36 @@
     how: /architecture|how it works|technical design|implementation|internals|pipeline|algorithm|架構/i,
     where: /use cases|usage|integrations|applications|examples|deployment|workflows|用法/i,
   };
+  // README paragraphs also include link directories, installation steps and
+  // fragments introducing a code sample. Keep those in the full document.
+  function readmeProse({text, section}) {
+    if (/^(?:(?:contributing|contributors|sponsors?|licen[cs]e|support|bug reports?|troubleshooting|table of contents)\b|相關連結|目錄|授權)/i.test(section)) return false;
+    if (/(?:[:：,，;；…]|\.{3}|[-–—|→])[\])）]?$/.test(text)) return false;
+    if (/^(?:see |refer to |read (?:the|our) |for (?:more )?details|make sure |install |run |restart |click |npm |npx |pip |curl |請參閱|詳見)/i.test(text)) return false;
+    if (/^.{1,55}\s[-–—]\s/.test(text) && (!/[.!?。！？]$/.test(text) || /^.{1,55}\s[-–—]\s(?:how |the journey|see |learn )/i.test(text))) return false;
+    return !/^(?:https?:\/\/|[\x60$#>]|[^\p{L}\p{N}]*\p{Extended_Pictographic})/u.test(text);
+  }
+  const requirements = /\b(?:system requirements|prerequisites|runtime requirements)\b|系統需求|必要條件/i;
+  const versionRequirement = /\b(?:or later|or newer|or higher|at least|minimum version)\b|以上版本|至少需要/i;
+  function readmeEvidence(kind, entry) {
+    const {text, section} = entry;
+    const requirement = requirements.test(section);
+    if (requirement) return kind === 'limit' && (versionRequirement.test(text) || evidence.limit.test(text));
+    if (kind === 'limit') {
+      // A command required for one optional step is not a project limitation.
+      if (/\b(?:setup|installation|quick start|getting started|tutorial|example|proof it works)\b|安裝步驟|快速開始/i.test(section)) return false;
+      if (/(?:\(|\b(?:which|that)\s+)requires?\b|\b(?:npm|npx|pip) install\b/i.test(text)) return false;
+      return /\b(?:cannot|unsupported|only available|does not support|not supported|incompatible with|restricted to|limited to|requires? (?:at least|a minimum))\b|不支援|僅適用|目前無法/i.test(text) ||
+        (/\blimitations?\b|限制/i.test(section) && evidence.limit.test(text));
+    }
+    if (kind === 'how') {
+      // A component name or documentation link alone is not an explanation.
+      const mechanism = /\b(?:uses?|using|runs?|implemented|built|calls?|manages?|executes?|stores?|dispatches?|generates?|processes?|receives?|hands?|sends?|retrieves?|combines?|consists?|orchestrates?|relies|writes?|is based on)\b|透過|運作|執行|實作|採用|使用/i;
+      return (headings.how.test(section) || evidence.how.test(text)) && mechanism.test(text);
+    }
+    if (kind === 'where' && /\b(?:supports? multiple workflows?|when (?:a |the |your )?(?:new )?(?:session|project|build|workflow) starts?, )/i.test(text)) return true;
+    return evidence[kind].test(text);
+  }
   const topics = {
     gh: [['what','專案定位'],['why','解決的問題'],['how','技術做法'],['where','使用情境'],['limit','使用限制']],
     hn: [['what','貼文主旨'],['why','討論焦點'],['how','實作方式'],['where','應用例子']],
@@ -121,12 +151,15 @@
     const used = new Set();
     const seen = [item.title, ...visible];
     const rows = [];
-    const candidates = entries.filter(entry => !/(?:read the docs|check out our|sign up|download now|install now|click here|join us|industry.leading|best in class|revolutionary|most powerful|state.of.the.art)/i.test(entry.text));
+    const github = item.source === 'gh';
+    const candidates = entries.filter(entry =>
+      (!github || readmeProse(entry)) &&
+      !/(?:read the docs|check out our|sign up|download now|install now|click here|join us|industry.leading|best in class|revolutionary|most powerful|state.of.the.art)/i.test(entry.text));
     for (const [kind, label] of topic) {
       const available = candidates.filter(e => !used.has(e.index) && !seen.some(t => overlaps(t, e.text)));
       const score = e => (headings[kind]?.test(e.section) ? 8 : 0) + (e.text.length <= 350 ? 2 : 0);
       const pattern = item.source === 'research' ? researchEvidence[kind] : evidence[kind];
-      const matching = available.filter(e => pattern.test(e.text));
+      const matching = available.filter(e => github ? readmeEvidence(kind, e) : pattern.test(e.text));
       let best = matching.sort((a, b) => score(b) - score(a) || a.index - b.index)[0];
       // Reserve the fallback too. A later question must not reuse the opener.
       const opener = !best && kind === 'what' && item.source === 'hn';
@@ -134,7 +167,9 @@
       if (!best) continue;
       used.add(best.index);
       seen.push(best.text);
-      rows.push({kind, label: opener ? '貼文開頭' : label, text: evidenceExcerpt(best.text, pattern), source: best.section});
+      const prerequisite = github && kind === 'limit' && requirements.test(best.section);
+      rows.push({kind, label: opener ? '貼文開頭' : prerequisite ? '執行需求' : label,
+        text: evidenceExcerpt(best.text, pattern), source: best.section});
     }
     return rows;
   }

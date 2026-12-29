@@ -345,7 +345,7 @@ function updateGlossary(x,focus){
     :GLOSSARY.filter(([,pattern])=>pattern.test(x.title+' '+focus.sourceText))
       .slice(0,5).map(([label,,meaning])=>({label,meaning}));
   panel.hidden=!found.length;
-  $('glossaryCount').textContent='相關術語（'+found.length+'）';
+  $('glossaryCount').innerHTML=readingIcon('glossary')+'相關術語<span class="term-count">'+found.length+'</span>';
   node.innerHTML=found.map(t=>`<article class="glossary-entry">
     <strong>${html(t.label)}</strong><span>${html(t.meaning)}</span>
     ${t.context?`<div class="glossary-context"><b>${html(t.contextLabel||'README 原文脈絡')}</b> ${html(t.context)}</div>`:''}
@@ -389,25 +389,32 @@ function renderReading(x){
   const showOriginal=desc&&desc!==cleanSnippet(x.title)&&desc!==brief;
   original.hidden=!showOriginal;
   if(showOriginal){
-    const label=gh?'專案簡介':hn?'HN 貼文':x.source==='manual'?'收錄說明':x.source==='research'?'作者摘要摘錄':'來源摘錄';
+    const label=gh?'專案簡介原文':hn?'HN 貼文':x.source==='manual'?'收錄說明':x.source==='research'?'作者摘要摘錄':'來源摘錄';
     const body=`<p dir="auto">${html(desc)}</p>`;
-    // Avoid repeating excerpts above the outline. The complete HN post remains in the discussion panel.
+    // Keep original paragraphs within reach, without repeating the visible guide.
     if(hn&&answers.length&&$('extendedReading').querySelector('.hn-post-body'))original.hidden=true;
-    else if(!gh&&answers.length)original.innerHTML=`<details><summary>${label}</summary>${body}</details>`;
-    else original.innerHTML=`<h2>${label}</h2>${body}`;
+    else if((gh&&x.zhBrief&&(answers.length||x.release))||(!gh&&answers.length)){
+      const opened=original.querySelector('details')?.open;
+      original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>${body}</details>`;
+    }else original.innerHTML=`<div class="source-excerpt"><div class="block-title">${readingIcon('file',21)}<h2>${label}</h2></div>${body}</div>`;
   }
   const outline=$('readerFive');
+  const shared=gh&&answers.length>1&&answers[0].source!=='README'&&answers.every(row=>row.source===answers[0].source);
   outline.hidden=!answers.length;
-  outline.innerHTML=answers.length?`<div class="five-head"><h2>${gh?'README 重點':hn?'貼文重點':'原文重點'}</h2><span class="five-badge">原文摘錄</span></div>
-    <div class="five-grid">${answers.map(row=>`<article class="five-card">
-      <h3>${row.label}</h3><p class="five-quote" dir="auto">${html(row.text)}</p>
-      ${gh&&row.source!=='README'?`<p class="five-source">${html(row.source)}</p>`:''}
-    </article>`).join('')}</div>`:'';
+  outline.innerHTML=answers.length?`
+    <div class="block-title">${readingIcon(gh?'book':hn?'chat':'list',22)}
+      <h2>${gh?'README 重點':hn?'貼文重點':'原文重點'}</h2><span class="source-caption">${shared?html(answers[0].source)+' · ':''}原文摘錄</span>
+    </div>
+    <ol class="highlights">${answers.map((row,i)=>`<li class="highlight">
+      <h3><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${html(row.label)}</h3>
+      <p dir="auto">${html(row.text)}</p>
+      ${gh&&!shared&&row.source!=='README'?`<small>${readingIcon('book',14)} ${html(row.source)}</small>`:''}
+    </li>`).join('')}</ol>`:'';
 
   const summary=$('readerSummary');
   const comments=focus.comments?.filter(c=>!InsightReader.overlaps(c.text,desc)).slice(0,2)||[];
   summary.hidden=!comments.length;
-  summary.innerHTML=comments.length?`<h2>留言摘錄 <small>個人觀點，未經查證</small></h2>
+  summary.innerHTML=comments.length?`<div class="block-title">${readingIcon('chat',22)}<h2>留言摘錄</h2><span class="source-caption">個人觀點，未經查證</span></div>
     ${comments.map(c=>`<blockquote>${commentAuthor(c)}<p dir="auto">${html(clipExcerpt(c.text,240))}</p></blockquote>`).join('')}`:'';
   const study=InsightReader.studyPrompt(x,focus.sourceText)||
     (focus.sourceText&&x.source!=='manual'?InsightDiscovery.suggestion(x):'');
@@ -416,74 +423,31 @@ function renderReading(x){
   updateGlossary(x,focus);
 }
 
-function readerLink(url,label,style=''){
-  return validUrl(url)?`<a class="btn ${style}" href="${cleanUrl(url)}" target="_blank" rel="noopener noreferrer">${html(label)} ↗</a>`:'';
-}
 function readerOpen(id){
   const x=lookup(id);
   if(!x){notify('找不到文章，可能已從最新資料移除。');return}
   state.from=state.view==='reader'?state.from:state.view;
   state.itemId=id;
-  const gh=x.source==='gh',hn=x.source==='hn',manual=x.source==='manual';
-  const release=gh&&x.release&&validUrl(x.release.url)?x.release:null;
-  const sameThread=hn&&x.url===x.discussion;
-  const others=hn?relatedThreads(x):[];
-  const origin=gh?'開啟專案':sameThread?'閱讀 HN 貼文':x.source==='research'?'閱讀論文':'閱讀原文';
-  const translate=manual?'':'https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});
-  const status=[x.sourceName,itemLabel(x),x.category].filter(Boolean);
-  const publisher=(hn&&!sameThread||manual)&&validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
-  const gain=discover.gain(x);
-  const since=gh?x.starGainSince:x.commentGainSince;
-  const meta=[(x.eventLabel||'收錄')+' '+dateFmt(x.date),(gh||hn)&&'蒐集時 '+metricText(x),
-    publisher&&'原文 '+publisher,
-    gh&&x.created&&'建立 '+dateFmt(x.created),
-    Number.isSafeInteger(gain)&&gain>0&&Number.isSafeInteger(since)&&'自 '+taipeiTime.format(since)+' 起新增 '+int(gain)+(gh?' 星':' 則留言'),
-    Number.isSafeInteger(x.firstSeenAt)&&x.firstSeenAt>0&&x.firstSeenAt<=now()+300000&&'首次收錄 '+taipeiTime.format(x.firstSeenAt)];
-  const translatedTitle=!x.zhBrief&&x.zhTitle!==x.title?cleanSnippet(x.zhTitle):'';
-  const brief=cleanSnippet(discoveryBrief(x));
-  const guide=!x.zhBrief&&brief&&!InsightReader.overlaps(brief,x.title)&&brief!==readingDescription(x)&&brief!==translatedTitle?brief:'';
+  const release=x.source==='gh'&&x.release&&validUrl(x.release.url)?x.release:null;
+  const others=x.source==='hn'?relatedThreads(x):[];
   $('readerContent').innerHTML=`
-    <div class="eyebrow">${html([...new Set(status)].join(' · '))}</div>
-    <h1 class="title" tabindex="-1" dir="auto">${html(x.title)}</h1>
-    <div class="reader-buttons reader-links">
-      ${release?readerLink(release.url,'版本說明','primary'):''}
-      ${readerLink(x.url,origin,release?'':'primary')}
-      ${hn&&!sameThread?readerLink(x.discussion,'看 HN 討論'):''}
-      ${manual?'':'<button class="btn" id="copyReaderLink">複製連結</button>'}
-    </div>
-    ${others.length?`<details class="thread-list"><summary>同一篇文章的其他討論（${others.length}）</summary>
-      ${others.map(t=>readerLink(t.discussion,t.title+' · '+int(t.comments)+' 則留言')).join('')}</details>`:''}
-    <div class="meta-row">${meta.filter(Boolean).map(s=>`<span class="meta-chip">${html(s)}</span>`).join('')}</div>
-    ${x.release?.zhBrief||x.zhBrief?'<section class="reader-translation"><h2>'+(release?(release.zhBrief?'版本導讀':'專案導讀'):'中文導讀')+'</h2><p>'+html(x.release?.zhBrief||x.zhBrief)+'</p></section>':''}
-    <section class="reader-translation" ${translatedTitle||guide?'':'hidden'}>
-      <h2>${release?'專案簡介':'繁中參考'} <small>自動翻譯或轉換，請對照原文</small></h2>
-      ${translatedTitle?`<p class="reader-zh-title">${html(translatedTitle)}</p>`:''}
-      <p id="readerBrief" ${guide?'':'hidden'}>${html(guide)}</p>
-    </section>
-    ${release?`<section class="reader-release"><h2>${html(release.title||release.tag)} <small>${dateFmt(release.date)}</small></h2>
-      ${release.zhSummary&&!release.zhBrief?`<p><small>版本說明機翻</small> ${html(release.zhSummary)}</p>`:''}
-      ${release.desc&&!InsightReader.overlaps(release.desc,guide)?`<p dir="auto">${html(release.desc)}</p>`:''}</section>`:''}
-    <section id="readerOriginal" hidden></section>
-    <div role="status" class="reader-status" id="readerStatus" hidden></div>
-    <section id="readerFive" class="five-reader" hidden></section>
-    <section id="readerSummary" hidden></section>
-    <details class="terms-panel" id="readerTerms" hidden>
-      <summary id="glossaryCount">相關術語</summary><div class="glossary" id="readerGlossary"></div>
-    </details>
-    <details class="extended-reader" id="extendedReading" hidden></details>
-    <h2 class="note-label">我的筆記</h2>
-    <p id="readerStudy" hidden></p>
-    <div class="field"><label for="readerNote">儲存於這個瀏覽器，可在「我的收藏」找回</label>
-      <textarea class="control" id="readerNote" maxlength="5000" placeholder="記下想法、疑問或下一步…">${html(noteForReader(id))}</textarea></div>
-    <div class="reader-buttons">
-      <button class="btn primary" data-save-note="${html(id)}">儲存筆記</button>
-      <button class="btn" data-save="${html(id)}" aria-pressed="${state.saved.has(id)}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.4z"/></svg><span>${state.saved.has(id)?'已收藏':'收藏'}</span></button>
-      <button class="btn" data-report-add="${html(id)}">加入雙週精選</button>
-      ${manual?`<button class="btn" data-edit="${html(id)}">編輯此文章</button>`:''}
-    </div>
-    <div class="reader-buttons reader-utilities">
-      <button class="btn sm" id="readerCopy" data-copy-summary="${html(id)}" hidden>複製摘要提示詞與摘錄</button>
-      ${readerLink(translate,'用 Google 翻譯標題','sm')}
+    ${readingTools(x)}
+    ${readerCover(x,release)}
+    <div class="reading-layout">
+      <div class="article-body">
+        ${releasePanel(release)}
+        <div role="status" class="reader-status" id="readerStatus" hidden></div>
+        <section id="readerFive" hidden></section>
+        <section id="readerSummary" hidden></section>
+        <section id="readerOriginal" hidden></section>
+        <details class="reader-fold" id="readerTerms" hidden>
+          <summary id="glossaryCount"></summary><div class="glossary" id="readerGlossary"></div>
+        </details>
+        <details class="reader-fold" id="extendedReading" hidden></details>
+        ${others.length?`<details class="reader-fold thread-list"><summary>${readingIcon('chat')}其他討論串（${others.length}）</summary>
+          ${others.map(t=>readerLink(t.discussion,t.title+' · '+int(t.comments)+' 則留言')).join('')}</details>`:''}
+      </div>
+      ${readerAside(x)}
     </div>`;
   setupReaderNote(id);
   $('copyReaderLink')?.addEventListener('click',()=>copyReaderText(new URL(articleHash(x),location.origin+location.pathname).href,'已複製文章連結。'));
@@ -544,6 +508,7 @@ function safeReadmeMarkup(raw,owner,repo,basePath='README.md'){
         if(w>0&&w<=1500)el.setAttribute('width',w);
         if(h>0&&h<=1200)el.setAttribute('height',h);
       }
+      if(tag==='pre'||tag==='table')el.tabIndex=0;
       if(tag==='th'||tag==='td'){
         for(const attr of ['rowspan','colspan']){
           const num=parseInt(n.getAttribute(attr));if(num>1&&num<30)el.setAttribute(attr,num);
@@ -555,10 +520,26 @@ function safeReadmeMarkup(raw,owner,repo,basePath='README.md'){
       const align=(n.getAttribute('align')||n.style?.textAlign||'').trim().toLowerCase();
       if(['center','right'].includes(align))el.dataset.align=align;
       // GitHub-provided styles, classes, IDs and events are never copied.
-      copy(n,el);to.appendChild(el);
+      copy(n,el);
+      // GitHub's heading permalinks contain only a decorative SVG after
+      // extraction. They must not become invisible stops in the tab order.
+      if((tag==='a'||/^h[1-6]$/.test(tag))&&!el.textContent.trim()&&!el.querySelector('img'))continue;
+      to.appendChild(el);
     }
   }
   copy(parsed,container);
+  // The embedded README starts below the article's h1. Some projects
+  // skip heading levels, or use an h4 as their first subheading.
+  let level=1;
+  for(const h of container.querySelectorAll('h2,h3,h4,h5,h6')){
+    const rank=Number(h.tagName.slice(1));
+    level=Math.min(rank,level+1);
+    if(level===rank)continue;
+    const adjusted=document.createElement('h'+level);
+    if(h.dataset.align)adjusted.dataset.align=h.dataset.align;
+    adjusted.append(...h.childNodes);
+    h.replaceWith(adjusted);
+  }
   return container.innerHTML;
 }
 // Fallback used only if GitHub does not return its rendered-HTML media type.
@@ -637,7 +618,7 @@ async function extendedFor(x,signal){
     if(!match)throw new Error('無法解析 GitHub 儲存庫名稱');
     const rendered=await githubReadme(match[1],match[2],signal);
     if(!rendered.markup.trim())throw new Error('找不到 README');
-    return `<summary>閱讀 README</summary><p class="reading-source">GitHub 專案作者提供的內容。</p>
+    return `<summary>${readingIcon('book')}閱讀 README</summary><p class="reading-source">GitHub 專案作者提供的內容。</p>
       <div class="readme-doc">${rendered.markup}</div>${readerLink(x.url+'#readme','至 GitHub 閱讀','sm')}`;
   }
   const id=x.id.replace(/^hn-/,'');
@@ -650,7 +631,7 @@ async function extendedFor(x,signal){
   const comments=InsightReader.commentList(obj.children,plainHN);
   if(!body&&!comments.length)return '';
   const label=body&&comments.length?'HN 貼文與討論':body?'HN 貼文':'HN 討論';
-  return `<summary>${label}</summary>
+  return `<summary>${readingIcon('chat')}${label}</summary>
     ${body?`<div class="hn-post-body"><div class="readme-doc"><p dir="auto">${html(body)}</p></div></div>`:''}
     ${comments.length?'<p class="reading-warn">以下為網友個人意見，最多顯示 10 則。</p>':''}
     ${comments.map(c=>`<div class="comment-reader hn-comment" data-comment-id="${c.id}">${commentAuthor(c)}<p dir="auto">${html(c.text)}</p></div>`).join('')}
@@ -734,9 +715,10 @@ function syncReader(){
   const add=$('readerContent').querySelector('[data-report-add]');
   if(add){
     add.disabled=state.reportIds.includes(id);
-    add.textContent=add.disabled?'已加入雙週精選':'加入雙週精選';
+    add.innerHTML=readingIcon(add.disabled?'check':'plus')+(add.disabled?'已加入雙週精選':'加入雙週精選');
   }
   const draft=noteDrafts.get(id), saved=state.notes[id]||'';
+  $('noteCount').textContent=int((draft?.text??saved).length)+' / 5,000';
   message.replaceChildren();
   if(draft&&id.startsWith('manual-')&&!state.manual.some(x=>x.id===id)){
     for(const el of $('readerContent').querySelectorAll('[data-save],[data-save-note],[data-report-add],[data-edit]'))el.disabled=true;
@@ -883,8 +865,8 @@ async function restore(text,ask=false){
 }
 // All controls are real actions: routed through click delegation, never illustrative buttons.
 document.addEventListener('click',async e=>{
-  const jump=e.target.closest('[data-write-five]');
-  if(jump){const n=$('readerNote');if(n){n.scrollIntoView({behavior:'smooth',block:'center'});n.focus({preventScroll:true})}return}
+  const jump=e.target.closest('[data-write-note]');
+  if(jump){const n=$('readerNote');if(n){n.focus({preventScroll:true});n.scrollIntoView({behavior:'instant',block:'center'})}return}
   const cp=e.target.closest('[data-copy-summary]');if(cp){copyAISummary(cp.dataset.copySummary);return}
   const nav=e.target.closest('[data-nav]');if(nav){switchView(nav.dataset.nav);return}
   const x=e.target.closest('[data-close]');if(x){if(x.dataset.close==='editDialog')closeManual();else $(x.dataset.close)?.close();return}

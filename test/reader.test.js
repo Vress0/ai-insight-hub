@@ -45,6 +45,35 @@ test('stored placeholders are not descriptions and visible excerpts are not repe
   assert.ok(excerpt(lines[0], 45).length <= 46);
 });
 
+test('README highlights skip documentation directories and incomplete setup instructions', () => {
+  const project = {source:'gh', title:'A/notebook'};
+  const entries = [
+    ['Architecture', 'Architecture Evolution - The journey from v3 to v5'],
+    ['Architecture', 'Runtime Architecture — How the tool uses hooks.'],
+    ['Architecture', 'See the architecture guide to learn how the service runs.'],
+    ['Quick Start', 'For local setups (requires a background worker), run the following:'],
+    ['Usage', 'You can run locally and send requests using the following example…'],
+    ['README', 'Export this file (requires npm install) to run the test.'],
+    ['License', 'The license is a legal document identifying the author of a work.'],
+  ].map(([section, text], index) => ({section, text, index}));
+  assert.deepEqual(select(project, entries), []);
+  const method = {section:'How It Works', index:10, text:'Hooks send every action to a local worker for indexing.'};
+  const scenario = {section:'Usage', index:11, text:'When a new session starts, the editor shows your recent activity.'};
+  const limit = {section:'Limitations', index:12, text:'The service does not support offline synchronization.'};
+  const rows = select(project, [...entries, method, scenario, limit]);
+  assert.deepEqual(rows.map(r=>r.kind), ['how', 'where', 'limit']);
+  assert.deepEqual(rows.map(r=>[r.text, r.source]), [method, scenario, limit].map(e=>[e.text, e.section]));
+});
+
+test('technical prerequisites are attributed to their section rather than inferred from command examples', () => {
+  const text = 'JavaScript runtime: Node.js version 22.12 or later';
+  const rows = select({source:'gh'}, [{text, section:'System Requirements', index:0}]);
+  assert.deepEqual(rows, [{kind:'limit', label:'執行需求', text, source:'System Requirements'}]);
+  const unsupported = '這個架構採用多個工作節點來執行任務。';
+  assert.deepEqual(select({source:'gh'}, [{text:unsupported, section:'目錄', index:0}]), []);
+  assert.equal(select({source:'gh'}, [{text:unsupported, section:'架構', index:0}])[0].kind, 'how');
+});
+
 test('Chinese punctuation and source-specific questions work without whitespace', () => {
   const entries = sentences('本文提出一套便於整理技術消息的工具。實驗結果顯示不同工具收錄範圍並不相同。', '研究摘要');
   assert.equal(entries.length, 2);

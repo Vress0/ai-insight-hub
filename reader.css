@@ -1,67 +1,386 @@
-/* Article actions and provenance stay ahead of notes, including in narrow views. */
-#readerBack, #readerContent .btn { min-height: 44px }
-#readerContent { max-width: 820px; overflow-wrap: anywhere }
-#readerContent .title { margin: 10px 0 13px; text-wrap: pretty; line-height: 1.32; scroll-margin-top: 125px }
-#readerContent .reader-links { padding: 0; margin: 0 0 16px }
-#readerContent .reader-buttons .btn { font-size: 14px; line-height: 1.5; padding: 8px 14px }
-#readerContent .meta-row { gap: 4px 15px; margin-bottom: 16px }
-#readerContent .meta-chip { font-size: 13px; padding: 0; border: 0; font-variant-numeric: tabular-nums }
-#readerContent .eyebrow { font-size: 13px; line-height: 1.6 }
-#readerContent .reader-translation { margin: 18px 0; padding: 14px 18px; border-radius: 10px; background: var(--chip) }
-#readerContent > section > h2 { font-size: 16px }
-#readerContent .reader-translation h2 { color: var(--purple); font-size: 15px }
-#readerContent .reader-translation small { margin-left: 5px; font-size: 12px }
-#readerContent .reader-zh-title { font-weight: 700; font-size: 17px; margin: 6px 0 0 }
-#readerBrief { margin: 6px 0 0; line-height: 1.8; font-size: 16px }
-#readerOriginal, #readerSummary, #readerContent .reader-release { margin: 19px 0 }
-#readerOriginal p, #readerSummary p, #readerContent .reader-release p {
-  margin: 7px 0 0;
-  line-height: 1.8;
-  font-size: 16px;
-  white-space: pre-line;
+/* Article reading and note-taking */
+#page-reader {
+  position: relative;
+  --accent-wash: #f1efff;
+  --accent-border: #dfdafb;
+  --article-secondary: #454961;
+  --cover: linear-gradient(108deg,#f1efff 0%,#eeecff 47%,#e6e1ff 75%,#d4d0ff 100%);
+  --cover-glow: radial-gradient(ellipse at 82% 57%,#fbfaff 1%,#fbfaff00 31%);
+  --reading-space: clamp(23px, 2.45vw, 33px);
+  --ink-line: #dfdeec;
+  --reader-radius: 20px;
+  --reader-shadow: 0 3px 8px #29245304, 0 14px 32px #241d7204;
+  margin: -8px auto 0;
 }
-#readerContent .reader-release { border-left: 3px solid var(--purple); padding-left: 14px }
-#readerContent small { color: var(--muted); font-size: 13px; font-weight: 500 }
-#readerContent .reader-status { color: var(--muted); font-size: 14px; padding: 8px 0 }
-#readerContent .five-card .five-quote, #readerContent .readme-doc,
-#readerContent .comment-reader p { font-size: 16px; line-height: 1.75 }
-#readerContent .five-source { font-size: 13px }
-#readerContent .five-grid .five-card:last-child { padding-bottom: 0 }
-#readerContent .five-head h2 { margin: 0; font-size: 19px }
-#readerContent .five-card h3 { grid-row: 1 / span 3; color: var(--purple); line-height: 1.7; font-size: 15px; margin: 0 }
-#readerSummary blockquote { margin: 14px 0; border-left: 2px solid var(--line); padding: 0 0 0 16px }
-#readerSummary strong { color: var(--purple); font-size: 14px }
-#readerContent .hn-post-body p { white-space: pre-wrap }
-#readerSummary a, #readerContent .hn-comment a { color: var(--purple); text-underline-offset: 3px }
-#readerContent .terms-panel, #readerContent .extended-reader { padding: 0 16px; margin: 12px 0 }
-#readerContent .terms-panel[open], #readerContent .extended-reader[open] { padding-bottom: 14px }
-#readerContent > details > summary, #readerOriginal summary {
-  padding: 12px 0;
+[data-theme="dark"] #page-reader {
+  --accent-wash: #2d294b;
+  --accent-border: #464161;
+  --article-secondary: #ced0e2;
+  --cover: linear-gradient(106deg,#1f1d37 0%,#252143 50%,#363269 100%);
+  --cover-glow: radial-gradient(ellipse at 82% 57%,#5648a7 1%,#5648a700 33%);
+  --ink-line: #38374b;
+  --reader-shadow: none;
+}
+#readerContent { max-width: none; overflow-wrap: anywhere }
+#readerContent svg, #readerBack svg { flex-shrink: 0 }
+#readerContent :where(p,h2,h3,dl,dt,dd,blockquote):where(:not(.readme-doc *)) { margin: 0 }
+#readerContent :is(button, a.btn, details.reader-fold > summary, details.source-drawer > summary), #readerBack {
+  min-height: 44px;
   font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
+  font-weight: 630;
+  border-radius: 11px;
+}
+#readerBack, .article-tools button, #readerContent .text-link, .reading-tools .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+#readerBack { position: absolute; top: 0; left: -9px; z-index: 1; padding-inline: 9px }
+#readerContent:not(:has(.article-tools)) { padding-top: 57px }
+.article-tools { padding-left: 104px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin: 0 -10px 13px 0 }
+.article-tools button[aria-pressed=true], .article-tools .note-jump { color: var(--purple) }
+.article-tools button[aria-pressed=true] svg { fill: currentColor }
+#readerBack:hover, #readerContent :is(.article-tools button,.text-link,.reading-tools .btn):hover:not(:disabled) {
+  background: var(--chip);
   color: var(--purple);
 }
-#readerContent .thread-list { margin: -8px 0 12px }
-#readerContent .thread-list a { display: flex; margin: 8px 0; text-align: start; justify-content: flex-start; font-size: 14px }
-#readerContent .glossary-entry strong { font-size: 15px }
-#readerContent .glossary-entry span { padding: 0; background: none; font-size: 14px }
-#readerContent .glossary-context { font-size: 13px }
-#readerContent .note-label { margin-top: 28px; padding-top: 20px; font-size: 19px; border-top: 1px solid var(--line) }
-#readerStudy { margin: 8px 0; font-size: 15px; line-height: 1.75 }
-#readerContent .field { margin-top: 12px }
-#readerContent .field label { font-size: 13px; font-weight: 500 }
-#readerContent #readerNote { min-height: 130px; font-size: 16px; scroll-margin-top: 130px }
-#readerContent .reader-buttons { margin-top: 6px; padding-top: 0 }
-#readerContent .reader-utilities { margin-top: 0; gap: 18px }
-#readerContent .reader-utilities .btn { color: var(--purple); background: none; padding: 7px 0; border: 0; font-size: 13px }
-#readerContent .reader-utilities .btn:hover { text-decoration: underline }
+.article-tools .note-jump { display: none }
+
+/* The cover keeps the project introduction separate from individual updates. */
+.article-cover {
+  clear: both;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px 39% 32px clamp(28px,3.15vw,44px);
+  justify-content: center;
+  min-height: 288px;
+  background: var(--cover-glow), var(--cover);
+  border-radius: 24px;
+  border: 1px solid var(--accent-border);
+}
+.article-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 43%;
+  background: url(art/layers.svg) center / auto min(100%, 332px) no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 24%);
+  pointer-events: none;
+  z-index: -1;
+}
+.article-cover[data-source="hn"]::before { background-image: url(art/layers.svg#talk); filter: hue-rotate(115deg) }
+.article-cover:is([data-source="research"],[data-source="tw"],[data-source="official"],[data-source="manual"])::before { background-image: url(art/layers.svg#paper) }
+.article-cover[data-source="research"]::before { filter: hue-rotate(-35deg) }
+.article-cover[data-source="tw"]::before { filter: hue-rotate(-71deg) }
+.article-identity, .article-author, .article-facts, .article-facts > span, .headline, .reader-links, .block-title {
+  display: flex;
+  align-items: center;
+}
+.article-identity, .article-facts, .headline, .reader-links, .block-title { gap: 10px; flex-wrap: wrap; max-width: 100%; min-width: 0 }
+.article-identity { font-weight: 610; font-size: 14px; line-height: 1.5; color: var(--article-secondary); gap: 7px 10px }
+.article-identity .source-label { color: var(--text); gap: 7px; font-size: inherit; max-width: 100% }
+.article-identity .source-label svg { width: 19px; height: 19px; stroke-width: 2.2 }
+.article-author { min-width: 0; gap: 10px }
+.article-author::before { content: '/'; color: var(--quiet); opacity: .7 }
+.article-topic { font-weight: 660; font-size: 12px; color: var(--purple); padding-left: 13px; border-left: 1px solid color-mix(in srgb,var(--purple) 29%,transparent) }
+.headline { gap: 9px 15px; margin: 14px 0 10px }
+#readerContent .title {
+  font-size: clamp(30px, 3.05vw, 40px);
+  font-weight: 780;
+  line-height: 1.24;
+  letter-spacing: -.027em;
+  margin: 0;
+  min-width: 0;
+  text-wrap: pretty;
+  scroll-margin-top: 96px;
+}
+#readerContent [data-source="gh"] .title { font-size: clamp(36px, 3.7vw, 50px); letter-spacing: -.045em; line-height: 1.1 }
+.release-tag, .term-count {
+  color: var(--purple);
+  background: var(--chip);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 680;
+  line-height: 1.5;
+}
+.release-tag {
+  font-size: 14px;
+  border: 1px solid color-mix(in srgb,var(--purple) 20%,transparent);
+  background: color-mix(in srgb,var(--panel) 65%,transparent);
+  padding: 3px 9px;
+}
+.article-lead { color: var(--article-secondary); max-width: 37em; font-size: 17px; line-height: 1.78; text-wrap: balance }
+.article-cover > small { color: var(--muted); margin-top: 4px; font-size: 13px }
+.article-facts { margin-top: 14px; gap: 7px 22px; color: var(--article-secondary); font-size: 14px; font-variant-numeric: tabular-nums }
+.article-facts > span { gap: 6px; min-width: 0 }
+.article-facts svg { color: var(--purple) }
+.language-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #498adb }
+.reader-links { margin-top: 22px }
+#readerContent .reader-links .btn { padding: 10px 18px; gap: 9px; white-space: normal; min-width: 0; font-size: 15px }
+.reader-links .btn:not(.primary) { background: var(--panel); color: var(--text); border-color: var(--accent-border) }
+.reader-links .btn.primary { box-shadow: 0 4px 10px #5333c521; background: #593cce }
+.reader-links .btn.primary:hover { background: #472fb6 }
+.reader-links .btn:not(.primary):hover { border-color: var(--purple) }
+
+/* One reading column and a companion space for personal notes. */
+.reading-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.08fr) minmax(315px, 1fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 24px;
+}
+.article-body, .notepad {
+  min-width: 0;
+  background: var(--panel);
+  box-shadow: var(--reader-shadow);
+  border: 1px solid var(--line);
+  padding: 0 var(--reading-space);
+  border-radius: var(--reader-radius);
+}
+.article-body:not(:has(> :not([hidden]))) { display: none }
+.article-body:not(:has(> :not([hidden]))) + .reading-aside { position: static; max-width: 720px }
+.article-body > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid var(--line) }
+.article-body > :is(.release-panel, #readerFive, #readerSummary, .reader-status), .source-excerpt { padding-block: 27px }
+#readerContent > .empty { clear: both }
+.block-title { color: var(--purple); gap: 11px; margin-bottom: 16px }
+.block-title h2 { font-size: 21px; font-weight: 750; color: var(--text); line-height: 1.45; letter-spacing: -.015em }
+.block-title .source-caption { font-size: 13px; color: var(--muted); font-weight: 530; margin-left: auto; min-width: 0; overflow-wrap: anywhere }
+.release-panel > p, .source-excerpt > p { font-size: 17px; line-height: 1.88; color: var(--text); white-space: pre-line }
+.source-drawer { margin-top: 8px }
+#readerContent .source-drawer > summary { width: fit-content; gap: 9px; color: var(--purple); font-weight: 660 }
+#readerContent .source-drawer:not([open]) { margin-bottom: -11px }
+#readerContent .release-body {
+  background: var(--panel2);
+  padding: 20px 23px;
+  border-radius: 15px;
+  margin: 5px 0 7px;
+  line-height: 1.8;
+}
+#readerContent .release-body h3 { font-size: 17px; line-height: 1.5 }
+#readerContent .release-body > :is(p,ul,pre,h3) + :is(p,ul,pre,h3) { margin-top: 12px }
+.release-body ul { padding-left: 20px; margin-bottom: 0 }
+.release-body li + li { margin-top: 9px }
+.release-body li::marker { color: var(--purple) }
+.release-body code { background: var(--panel); color: var(--purple); padding: .15em .32em; border-radius: 5px; font: 14px/1.7 ui-monospace,monospace }
+.release-body pre { overflow: auto; max-width: 100% }
+#readerContent .source-drawer .text-link { padding-inline: 0; color: var(--purple) }
+
+.highlights { list-style: none; padding: 0; margin: 21px 0 0 }
+.highlight { padding-left: 49px; position: relative }
+.highlight + .highlight { margin-top: 24px }
+.highlight h3 { font-size: 16px; line-height: 1.8; font-weight: 700 }
+.highlight h3 span {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  border-radius: 11px;
+  background: var(--accent-wash);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 730;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+.highlight:nth-child(3n+2) h3 span { background: #ddf7f2; color: #086658 }
+.highlight:nth-child(3n) h3 span { background: #ffece2; color: #a03f11 }
+[data-theme="dark"] .highlight:nth-child(3n+2) h3 span { background: #183e43; color: #94e9d5 }
+[data-theme="dark"] .highlight:nth-child(3n) h3 span { background: #442d30; color: #ffb799 }
+#readerContent .highlight p { margin-top: 5px; color: var(--article-secondary); font-size: 16px; line-height: 1.78 }
+.highlight small { display: flex; gap: 6px; margin-top: 6px; align-items: center; color: var(--quiet); font-size: 13px }
+.reader-status { color: var(--muted); font-size: 15px }
+#readerSummary blockquote { border-left: 3px solid var(--accent-border); padding: 2px 0 2px 16px }
+#readerContent #readerSummary blockquote + blockquote { margin-top: 18px }
+#readerSummary strong, .hn-comment strong { color: var(--purple); font-size: 14px }
+#readerSummary p, .comment-reader p, .reader-fold p, .readme-doc { line-height: 1.8; font-size: 16px; color: var(--article-secondary) }
+#readerSummary a, .hn-comment a { color: var(--purple); text-underline-offset: 3px }
+#readerContent .comment-reader p, .hn-post-body p { white-space: pre-wrap; margin-top: 6px }
+#readerContent .reader-fold > summary, .source-drawer > summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  line-height: 1.5;
+}
+#readerContent details.reader-fold > summary {
+  padding: 18px 0;
+  color: var(--text);
+  gap: 10px;
+  font-size: 16px;
+}
+.reader-fold > summary svg { color: var(--purple) }
+.reader-fold > summary::-webkit-details-marker, .source-drawer > summary::-webkit-details-marker { display: none }
+.reader-fold > summary::after, .source-drawer > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  transform: rotate(45deg);
+  margin: -3px 5px 0 auto;
+  color: var(--muted);
+}
+.source-drawer > summary::after { margin-left: 1px; color: currentColor }
+:is(.reader-fold,.source-drawer)[open] > summary::after { transform: rotate(225deg); margin-top: 4px }
+.reader-fold[open] { padding-bottom: 21px }
+.reader-fold > summary:hover { color: var(--purple) }
+.term-count { font-size: 13px; padding: 1px 7px }
+#readerContent .glossary { display: grid; grid-template-columns: 1fr; margin: 0 }
+.glossary-entry { padding: 16px 19px; gap: 7px; background: var(--panel2); border: 0; border-radius: 13px }
+.glossary-entry strong, .glossary-entry span { font-size: 15px }
+.glossary-entry span { padding: 0; background: none }
+.glossary-context { font-size: 14px }
+#readerContent .reading-source, #readerContent .reading-warn { margin-bottom: 13px; font-size: 14px; color: var(--muted) }
+#readerContent .readme-doc { color: var(--text) }
+#readerContent .readme-doc pre, #readerContent .release-body pre { max-width: 100%; overflow-x: auto }
+#readerContent :is(pre,table):focus-visible { outline-offset: -2px }
+.reader-fold > a { margin: 8px 0; white-space: normal; text-align: start }
+
+/* Notes have their own writing surface and persist only on explicit save. */
+.reading-aside { min-width: 0; position: sticky; top: 95px }
+.notepad { padding: 24px; background: linear-gradient(150deg,var(--accent-wash),transparent 37%),var(--panel) }
+.notepad .block-title { margin: 0 0 14px; gap: 9px }
+.notepad h2 { font-size: 19px }
+.notepad label { cursor: text }
+#readerContent #readerStudy { font-size: 15px; color: var(--article-secondary); line-height: 1.75; margin-bottom: 15px }
+.paper {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--ink-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.paper:focus-within { border-color: var(--purple); box-shadow: 0 0 0 3px var(--accent-wash) }
+#readerNote {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 30px;
+  padding: 0;
+  min-height: 122px;
+  height: 152px;
+  color: var(--text);
+  border: 0;
+  background: repeating-linear-gradient(transparent 0 29px,var(--line) 29px 30px);
+  background-attachment: local;
+  resize: vertical;
+  border-radius: 0;
+  scroll-margin-top: 110px;
+}
+#readerNote:focus { outline: none }
+#readerNote::placeholder { color: var(--quiet); opacity: 1; font-size: 15px }
+#readerContent #noteHint { color: var(--muted); font-size: 13px; margin: 12px 0 0; line-height: 1.6 }
+#noteStatus:empty { display: none }
+#noteStatus { color: var(--muted); font-size: 13px; max-height: 28vh; overflow: auto }
+#noteStatus .buttons { gap: 5px }
+.note-bar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 5px; margin-top: 13px }
+#noteCount { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums }
+#readerContent .note-bar button { padding-inline: 13px; gap: 5px }
+.reading-tools { display: grid; gap: 2px; margin: 15px 0; padding: 0 8px }
+#readerContent .reading-tools :is(.btn,.text-link) { padding: 9px 14px; gap: 10px; justify-content: flex-start; text-align: left; color: var(--article-secondary) }
+.reading-tools .btn:disabled { opacity: 1; color: var(--sea) }
+#readerContent .source-meta { border-top: 1px solid var(--line); margin-inline: 21px; padding: 14px 0; font-size: 13px }
+.source-meta div { display: flex; justify-content: space-between; flex-wrap: wrap; padding-block: 4px; gap: 6px; color: var(--muted) }
+.source-meta dd { color: var(--article-secondary); font-weight: 550; font-variant-numeric: tabular-nums }
+
+@media (max-width: 1060px) {
+  .reading-layout { gap: 16px }
+  .notepad { padding: 20px }
+  .article-cover::before { background-size: 111% auto }
+  .article-cover { padding-block: 28px }
+  .article-facts { gap: 7px 15px }
+}
+@media (max-width: 910px) {
+  .reading-layout { grid-template-columns: minmax(0,1fr); margin-top: 18px; gap: 18px }
+  .reading-aside { position: static }
+  .article-tools .note-jump { display: inline-flex }
+  .article-cover { padding-right: 35% }
+  .article-cover::before { width: 38%; background-size: 120% auto }
+  .reading-tools { display: flex; flex-wrap: wrap; padding: 0 }
+  .source-meta { display: flex; flex-wrap: wrap; gap: 5px 23px }
+  .source-meta div { gap: 8px }
+  #readerContent .source-meta { margin-inline: 0 }
+  .reading-aside .notepad { padding: var(--reading-space) }
+  .notepad #readerNote { height: 125px }
+}
 @media (max-width: 700px) {
-  #readerContent .five-card h3 { grid-row: auto; margin-bottom: 3px }
-  #readerContent .terms-panel .glossary { grid-template-columns: 1fr }
-  #readerContent .reader-buttons .btn { font-size: 13px; padding: 8px 11px }
-  #readerContent .reader-links { gap: 6px }
-  #readerContent .meta-chip { font-size: 12px }
-  #readerContent .reader-utilities { gap: 4px 12px }
-  #readerContent .reader-utilities .btn { padding: 6px 0 }
+  #page-reader { --reading-space: 20px; --reader-radius: 17px; margin-top: -3px }
+  .article-tools { gap: 0; margin: 0 -7px 9px 0 }
+  #readerContent .article-tools button, #readerBack { min-width: 44px; padding-inline: 9px; gap: 5px }
+  .article-tools #copyReaderLink span { display: none }
+  .article-cover { background: var(--cover); border-radius: 19px; justify-content: flex-start; min-height: 0; padding: 21px 22px; gap: 0 }
+  .article-cover::before { width: 169px; height: 125px; left: auto; top: 0; right: 0; background-size: 190px auto; background-position: left center;
+    mask-image: linear-gradient(to bottom,black 78%,transparent),linear-gradient(to right,transparent,black 24%);
+    mask-composite: intersect;
+  }
+  .article-identity { font-size: 13px; gap: 5px 9px; max-width: calc(100% - 125px); min-height: 48px; align-content: flex-start }
+  .article-topic { flex-basis: 100%; display: block; border: none; padding: 0; font-size: 13px }
+  .headline { margin: 13px 0 10px; gap: 7px 10px }
+  #readerContent .title { font-size: clamp(23px,4vw,28px); line-height: 1.33 }
+  #readerContent [data-source=gh] .title { font-size: clamp(28px,5.6vw,35px); line-height: 1.18; letter-spacing: -.035em }
+  .release-tag { padding: 2px 7px; font-size: 13px }
+  .article-cover:not([data-source=gh]) .headline, .article-cover[data-source=gh] .headline.long-name { margin-top: 40px; width: 100% }
+  #readerContent [data-source=gh] .long-name .title { font-size: 24px; line-height: 1.25 }
+  .article-cover[data-source=gh] .headline { width: calc(100% - 115px); min-height: 49px; align-content: center }
+  .article-lead { font-size: 16px; line-height: 1.7; text-wrap: pretty }
+  .article-facts { margin-top: 11px; gap: 6px 15px; font-size: 13px }
+  .reader-links { margin-top: 17px; gap: 9px }
+  #readerContent .reader-links .btn { padding: 9px 15px; font-size: 14px; gap: 8px }
+  .reading-layout { margin-top: 14px; gap: 14px }
+  .article-body > :is(.release-panel, #readerFive, #readerSummary, .reader-status), .source-excerpt { padding-block: 20px }
+  .block-title { gap: 8px; margin-bottom: 12px }
+  .block-title h2 { font-size: 19px }
+  .block-title .source-caption { font-size: 12px }
+  .release-panel > p, .source-excerpt > p { font-size: 16px; line-height: 1.8 }
+  .source-drawer { margin-top: 4px }
+  #readerContent .release-body { padding: 15px }
+  .highlights { margin-top: 15px }
+  .highlight { padding: 0 }
+  .highlight h3 { display: flex; align-items: center; gap: 10px }
+  .highlight h3 span { position: static; width: 29px; height: 28px; border-radius: 8px; font-size: 13px }
+  #readerContent .highlight p { margin-top: 9px; line-height: 1.7 }
+  .highlight + .highlight { margin-top: 21px }
+  .reading-tools { display: grid; margin: 9px 0 }
+  #readerContent .reading-tools .btn { padding-left: 5px }
+  .source-meta { display: block }
+  .reader-fold .glossary-entry { padding: 13px }
+  .article-body :is(.reader-fold, .source-drawer) { scroll-margin-top: 77px }
+  #readerNote { scroll-margin-top: 84px; scroll-margin-bottom: 65px }
+}
+@media (max-width: 450px) {
+  #page-reader { --reading-space: 18px }
+  .article-cover { padding-inline: var(--reading-space) }
+  .article-cover::before { width: 152px; height: 128px; background-size: 175px auto }
+  .article-identity { max-width: calc(100% - 103px); gap: 6px }
+  .article-author { gap: 6px }
+  .article-cover[data-source=gh] .headline { width: calc(100% - 85px); margin-top: 9px; min-height: 60px }
+  .article-facts { gap: 5px 16px }
+  .article-facts > span:first-child { width: 100% }
+  .article-cover:not([data-source=gh]) .headline, .article-cover[data-source=gh] .headline.long-name { margin-top: 45px }
+}
+@media (max-width: 365px) {
+  #page-reader { --reading-space: 15px }
+  .article-cover::before { width: 129px; background-size: 147px auto }
+  .article-identity { max-width: calc(100% - 89px) }
+  .article-cover[data-source=gh] .headline { width: calc(100% - 74px) }
+  #readerContent [data-source=gh] .title { font-size: 25px }
+  #readerContent .article-tools button { padding-inline: 7px }
+  #readerContent .reader-links .btn { padding-inline: 11px }
+}
+@media (max-height: 780px) {
+  .reading-aside { position: static }
 }
