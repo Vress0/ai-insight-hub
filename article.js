@@ -95,12 +95,10 @@ function releasePanel(release){
 
 function readerAside(x){
   const id=html(x.id),gh=x.source==='gh',hn=x.source==='hn';
-  const gain=discover.gain(x),since=gh?x.starGainSince:x.commentGainSince;
+  const trend=gh||hn?readingTrend(x):'';
   const facts=[
     gh&&x.created&&['建立日期',dateFmt(x.created)],
     gh&&['最近推送',dateFmt(x.date)],
-    (gh||hn)&&Number.isSafeInteger(gain)&&gain>0&&Number.isSafeInteger(since)&&
-      ['自 '+taipeiTime.format(since)+' 起','+'+int(gain)+(gh?' 星':' 則留言')],
     Number.isSafeInteger(x.firstSeenAt)&&x.firstSeenAt>0&&x.firstSeenAt<=now()+300000&&['首次收錄',taipeiTime.format(x.firstSeenAt)]
   ].filter(Boolean);
   const translate=x.source==='manual'?'':'https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});
@@ -119,6 +117,77 @@ function readerAside(x){
       <button class="btn" id="readerCopy" data-copy-summary="${id}" hidden>${readingIcon('copy')}複製摘要提示詞與摘錄</button>
       ${readerLink(translate,'翻譯標題','text-link','language')}
     </div>
+    ${trend}
     ${facts.length?`<dl class="source-meta">${facts.map(([k,v])=>'<div><dt>'+html(k)+'</dt><dd>'+html(v)+'</dd></div>').join('')}</dl>`:''}
   </aside>`;
+}
+
+const mapIcons = {
+  action:'M4 3 20 12 13 13 10 20Z M13 13l7 7',
+  summary:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
+  resume:'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l4 2',
+  protect:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6',
+  stack:'m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5',
+  connect:'M8 4a3 3 0 1 0 0 .1M22 12a3 3 0 1 0 0 .1M8 20a3 3 0 1 0 0 .1M8 6l8 4M8 18l8-4',
+  speed:'M4 19a10 10 0 1 1 16 0ZM12 14l5-6M12 4v2m-7 4 2 1m12 0 1-1',
+  search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM16 16l6 6',
+};
+function topicIcon(label,index){
+  const name=[
+    [/記錄工具操作|操作方式|點選/,'action'],[/摘要|文件|清單|報告/,'summary'],
+    [/接續|歷史|還原|恢復|回放/,'resume'],[/安全|保護|限制|隱私|權限|驗證/,'protect'],
+    [/效能|成本|速度|效率|加速/,'speed'],[/搜尋|查詢|檢索|探索/,'search'],
+    [/部署|架構|環境|儲存/,'stack'],[/連線|整合|協作|分工/,'connect']
+  ].find(([pattern])=>pattern.test(label))?.[1]||['stack','connect','summary'][index];
+  return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="${mapIcons[name]}"/></svg>`;
+}
+
+function readmeOutline({rows,automatic}){
+  const map=rows.length>1?`<nav class="topic-map" aria-label="跳到 README 重點">
+    ${rows.map(([label],i)=>`<button data-topic="${i}" aria-controls="point-${i}">
+      <span>${topicIcon(label,i)}</span>${html(label)}</button>`).join('')}
+  </nav>`:'';
+  return `<div class="block-title">${readingIcon('book',22)}<h2>README 重點</h2>
+    <span class="source-caption">${automatic?'繁中 · 自動翻譯':'繁中導讀'}</span></div>
+    ${map}
+    <ol class="highlights points">${rows.map(([label,zh,source],i)=>`
+      <li class="highlight" id="point-${i}" tabindex="-1">
+        <h3><span aria-hidden="true">0${i+1}</span>${html(label)}</h3>
+        <p lang="zh-Hant">${html(zh)}</p>
+        <details class="source-drawer quote">
+          <summary><span class="show-quote">查看原文</span><span class="hide-quote">收合原文</span><span class="sr-only">，${html(label)}</span></summary>
+          <blockquote dir="auto">${html(source)}</blockquote>
+        </details>
+      </li>`).join('')}</ol>`;
+}
+
+
+// Use the actual observation intervals. Missing samples are never zeroes.
+function readingTrend(item){
+  const points=item.trend;
+  if(!Array.isArray(points)||points.length<2||item.countMissing||
+    !points.every((p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger)&&
+      p[0]>0&&p[0]<=now()+300000&&p[1]>=0&&(!i||p[0]>points[i-1][0])))return '';
+  const [start,first]=points[0],[end,last]=points.at(-1);
+  const values=points.map(p=>p[1]),lo=Math.min(...values),hi=Math.max(...values);
+  const path=points.map(([t,n])=>[6+248*(t-start)/(end-start),lo===hi?31:54-46*(n-lo)/(hi-lo)]
+    .map(x=>x.toFixed(1)).join(' ')).join(' L');
+  const delta=last-first,title=item.source==='gh'?'星數變化':'留言數變化';
+  return `<details class="history-chart">
+    <summary>
+      <span class="chart-head">${title} <b>${delta===0?'持平':(delta>0?'+':'')+int(delta)}</b></span>
+      <svg viewBox="0 0 260 62" aria-hidden="true">
+        <defs><linearGradient id="plotShade" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="currentColor" stop-opacity=".23"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="M6 8H254 M6 31H254 M6 54H254" stroke="currentColor" opacity=".24" stroke-dasharray="2 4"/>
+        <path d="M${path} V62H6Z" fill="url(#plotShade)"/>
+        <path class="plot" pathLength="1" d="M${path}" fill="none" stroke-width="2.5" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"/>
+        ${path.split(' L').map(pair=>{const [x,y]=pair.split(' ');return `<circle cx="${x}" cy="${y}" r="3.1" stroke="currentColor" stroke-width="2" fill="var(--panel)"/>`}).join('')}
+      </svg>
+      <span class="chart-dates">${taipeiTime.format(start)} <span>${taipeiTime.format(end)}</span></span>
+    </summary>
+    <dl>${points.map(([t,n])=>`<div><dt>${taipeiTime.format(t)}</dt><dd>${int(n)}</dd></div>`).join('')}</dl>
+  </details>`;
 }

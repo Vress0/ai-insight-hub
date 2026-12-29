@@ -166,8 +166,8 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 }
 </style>
 <link rel="stylesheet" href="hub.css?v=20261230f">
-<link rel="stylesheet" href="discovery.css?v=20261230r">
-<link rel="stylesheet" href="reader.css?v=20261230r">
+<link rel="stylesheet" href="discovery.css?v=20261230t">
+<link rel="stylesheet" href="reader.css?v=20261230t">
 </head>
 <body>
 <header class="top">
@@ -298,7 +298,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div class="panel"><h2>如何判讀資料？</h2>
       <p>依版本發布、新專案建立或推送時間顯示 GitHub 動態。星數與社群票數分開排名，近期成長只列出近 24 小時內至少觀察兩次、星數或留言數有增加的項目。</p>
       <p>主題標籤與摘錄依來源文字整理。今日精選優先選近 24 小時有新版本、官方消息或討論成長的項目，也會考量追蹤偏好與來源多樣性。討論串不含外部新聞全文。</p>
-      <p>中文導讀會優先顯示。沒有導讀時，可展開「繁中機翻」對照原文。新文章線索不足時會保留在「其他／未分類」。</p>
+      <p>README 重點優先提供繁中譯文。點選各段的「查看原文」可核對當時摘錄，最新內容請見完整 README。新收錄的專案會由排程嘗試翻譯，通過檢查後會標註「自動翻譯」。中文導讀會優先顯示。沒有導讀時，可展開「繁中機翻」對照原文。新文章線索不足時會保留在「其他／未分類」。</p>
       <p>繁中參考由 Argos Translate 的 <a href="https://github.com/Helsinki-NLP/Opus-MT" target="_blank" rel="noopener noreferrer">OPUS-MT</a> 英中模型與 OpenCC 自動轉換。模型作者 Jörg Tiedemann 與 Santhosh Thottingal，授權 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>。專有名詞、數據請對照原文。</p>
       <h2>我的筆記存在哪裡？</h2>
       <p>收藏、筆記、雙週精選和手動收錄只存放在這個瀏覽器。換裝置前，請從「我的收藏」下載 JSON 備份。</p>
@@ -326,7 +326,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230r';
+  const url = name => name + '.js?v=20261230t';
   const groups = [
     ['sources', 'discovery', 'reader', 'release', 'article', 'navigation', 'report'],
     ['feed', 'storage', 'explore'],

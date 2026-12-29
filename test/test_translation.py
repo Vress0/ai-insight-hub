@@ -144,3 +144,26 @@ class TranslationTest(unittest.TestCase):
             path = Path(temp) / 'test.json'
             translate.save(path, {'desc':'test' + chr(0xd83d)})
             self.assertTrue(json.loads(path.read_text())['desc'].startswith('test'))
+
+    def test_readme_translates_pairs_and_filters_failed_or_stale_output(self):
+        sample = {'repo':'a/demo','date':'2026-12-01','rows':[
+            ['專案定位','A tool for AI agents.'], ['功能介紹','This app supports 30 devices.'],
+            ['使用情境','这个项目可以帮助开发者学习。']]}
+        feed = {'sources':{'gh':{'items':[
+            {'id':'gh-1','title':'a/demo','date':sample['date']},
+            {'id':'gh-2','title':'b/demo','date':sample['date']},
+            {'id':'gh-3','title':'a/demo','date':'2026-12-02'}
+        ]}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path, source = Path(tmp)/'feed.json', Path(tmp)/'readmes.json'
+            translate.save(path,feed)
+            translate.save(source,{item['id']:sample for item in feed['sources']['gh']['items']})
+            with patch.object(translate,'translate',return_value=['供 X1 使用的工具。','支援 300 台裝置。']):
+                translate.enrich(path,readmes=source)
+            a,b,c = json.loads(path.read_text())['sources']['gh']['items']
+            rows = a['readme']['rows']
+            self.assertEqual(len(rows),2)
+            self.assertEqual(rows[0],['專案定位','供 AI 代理使用的工具。','A tool for AI agents.'])
+            self.assertIn('學習',rows[1][1])
+            self.assertNotIn('readme',b)
+            self.assertNotIn('readme',c)

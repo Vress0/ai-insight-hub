@@ -384,7 +384,7 @@ function renderReading(x){
   const desc=hn?focus.postText:readingDescription(x);
   const brief=$('readerBrief').textContent;
   const visible=[brief,x.release?.desc,gh?desc:''];
-  const answers=InsightReader.select(x,focus.entries,visible);
+  const answers=gh?[]:InsightReader.select(x,focus.entries,visible);
   const original=$('readerOriginal');
   const showOriginal=desc&&desc!==cleanSnippet(x.title)&&desc!==brief;
   original.hidden=!showOriginal;
@@ -393,23 +393,23 @@ function renderReading(x){
     const body=`<p dir="auto">${html(desc)}</p>`;
     // Keep original paragraphs within reach, without repeating the visible guide.
     if(hn&&answers.length&&$('extendedReading').querySelector('.hn-post-body'))original.hidden=true;
-    else if((gh&&x.zhBrief&&(answers.length||x.release))||(!gh&&answers.length)){
+    else if((gh&&(x.zhBrief||x.zhSummary||x.readme||x.release))||(!gh&&answers.length)){
       const opened=original.querySelector('details')?.open;
       original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>${body}</details>`;
     }else original.innerHTML=`<div class="source-excerpt"><div class="block-title">${readingIcon('file',21)}<h2>${label}</h2></div>${body}</div>`;
   }
-  const outline=$('readerFive');
-  const shared=gh&&answers.length>1&&answers[0].source!=='README'&&answers.every(row=>row.source===answers[0].source);
-  outline.hidden=!answers.length;
-  outline.innerHTML=answers.length?`
-    <div class="block-title">${readingIcon(gh?'book':hn?'chat':'list',22)}
-      <h2>${gh?'README 重點':hn?'貼文重點':'原文重點'}</h2><span class="source-caption">${shared?html(answers[0].source)+' · ':''}原文摘錄</span>
-    </div>
-    <ol class="highlights">${answers.map((row,i)=>`<li class="highlight">
-      <h3><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${html(row.label)}</h3>
-      <p dir="auto">${html(row.text)}</p>
-      ${gh&&!shared&&row.source!=='README'?`<small>${readingIcon('book',14)} ${html(row.source)}</small>`:''}
-    </li>`).join('')}</ol>`:'';
+  if(!gh){
+    const outline=$('readerFive');
+    outline.hidden=!answers.length;
+    outline.innerHTML=answers.length?`
+      <div class="block-title">${readingIcon(hn?'chat':'list',22)}
+        <h2>${hn?'貼文重點':'原文重點'}</h2><span class="source-caption">原文摘錄</span>
+      </div>
+      <ol class="highlights">${answers.map((row,i)=>`<li class="highlight">
+        <h3><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${html(row.label)}</h3>
+        <p dir="auto">${html(row.text)}</p>
+      </li>`).join('')}</ol>`:'';
+  }
 
   const summary=$('readerSummary');
   const comments=focus.comments?.filter(c=>!InsightReader.overlaps(c.text,desc)).slice(0,2)||[];
@@ -421,6 +421,28 @@ function renderReading(x){
   $('readerStudy').textContent=study;
   $('readerStudy').hidden=!study;
   updateGlossary(x,focus);
+}
+
+let readmeCatalog;
+async function loadReadmeOutline(x){
+  const outline=$('readerFive');
+  // Keep the catalog off the home page. A slow README API must not block
+  // translations, and finishing that request must not close an open quote.
+  readmeCatalog??=fetch('readme/zh-TW.json?v=20261230t',{signal:AbortSignal.timeout(9500)})
+    .then(r=>{if(!r.ok)throw new Error();return r.json()})
+    .catch(()=>{readmeCatalog=undefined;return null});
+  const catalog=await readmeCatalog;
+  if(!outline.isConnected||state.itemId!==x.id)return;
+  const pair=InsightReader.translatedReadme(x,catalog);
+  if(pair){
+    outline.innerHTML=readmeOutline(pair);
+    outline.hidden=false;
+  }else if(!catalog){
+    outline.innerHTML='繁中重點載入失敗。 <button class="btn sm" data-retry-outline>重新載入</button>';
+    outline.hidden=false;
+  }else{
+    outline.hidden=true;
+  }
 }
 
 function readerOpen(id){
@@ -452,6 +474,7 @@ function readerOpen(id){
   setupReaderNote(id);
   $('copyReaderLink')?.addEventListener('click',()=>copyReaderText(new URL(articleHash(x),location.origin+location.pathname).href,'已複製文章連結。'));
   switchView('reader');
+  if(x.source==='gh')loadReadmeOutline(x);
   loadExtendedContent(x);
 }
 
@@ -618,7 +641,7 @@ async function extendedFor(x,signal){
     if(!match)throw new Error('無法解析 GitHub 儲存庫名稱');
     const rendered=await githubReadme(match[1],match[2],signal);
     if(!rendered.markup.trim())throw new Error('找不到 README');
-    return `<summary>${readingIcon('book')}閱讀 README</summary><p class="reading-source">GitHub 專案作者提供的內容。</p>
+    return `<summary>${readingIcon('book')}閱讀完整 README 原文</summary><p class="reading-source">GitHub 專案作者提供的內容。</p>
       <div class="readme-doc">${rendered.markup}</div>${readerLink(x.url+'#readme','至 GitHub 閱讀','sm')}`;
   }
   const id=x.id.replace(/^hn-/,'');
@@ -865,6 +888,16 @@ async function restore(text,ask=false){
 }
 // All controls are real actions: routed through click delegation, never illustrative buttons.
 document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-retry-outline]')){loadReadmeOutline(lookup(state.itemId));return}
+  const step=e.target.closest('[data-topic]');
+  if(step){
+    const target=$(step.getAttribute('aria-controls'));
+    if(!target)return;
+    const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center',behavior:animate?'smooth':'instant'});
+    return;
+  }
   const jump=e.target.closest('[data-write-note]');
   if(jump){const n=$('readerNote');if(n){n.focus({preventScroll:true});n.scrollIntoView({behavior:'instant',block:'center'})}return}
   const cp=e.target.closest('[data-copy-summary]');if(cp){copyAISummary(cp.dataset.copySummary);return}

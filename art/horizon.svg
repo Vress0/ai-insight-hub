@@ -7,6 +7,19 @@
 <linearGradient id="tide"><stop stop-color="#5147fd"/><stop offset=".48" stop-color="#bdadff"/><stop offset=".7" stop-color="#6757fe"/><stop offset="1" stop-color="#d4afff"/></linearGradient>
 <linearGradient id="foam"><stop stop-color="#4130ae"/><stop offset=".62" stop-color="#9bbfff"/><stop offset="1" stop-color="#9572ff"/></linearGradient>
 </defs>
+<style>
+@media(prefers-reduced-motion:no-preference) {
+ @keyframes tide { 40% { transform:translateY(-9px) } 70% { transform:translateY(3px) } }
+ @keyframes dawn { from { transform:translateY(56px) } to { transform:translateY(0) } }
+ @keyframes glint { 45% { opacity:.34 } }
+ @keyframes sweep { from{stroke-dashoffset:125} to{stroke-dashoffset:25} }
+ circle[fill="url(#sun)"] { animation:dawn 1.7s cubic-bezier(.15,.7,.2,1) }
+ g[fill="#fff"] { animation:glint 2.2s ease-in-out 2 }
+ g[stroke="url(#tide)"] { animation:tide 2.1s .3s ease-in-out 2 }
+ g[stroke="url(#foam)"] { animation:tide 2.1s .65s ease-in-out 2 }
+ #satellite { animation:sweep 4.5s ease-in-out }
+}
+</style>
 <path fill="url(#sky)" d="M0 0h840v394H0z"/>
 <circle cx="645" cy="172" r="265" fill="url(#halo)"/>
 <g stroke="#ffedfb" stroke-width=".7" opacity=".43">
@@ -82,6 +95,7 @@
 <circle cx="550" cy="225" r="0.9" opacity="0.8"/>
 <circle cx="532" cy="70" r="4" fill="#fbc9fa"/><circle cx="769" cy="134" r="3"/>
 <path d="m746 29 2 10 10 2-10 2-2 10-2-10-10-2 10-2zm-269 98 1 7 7 1-7 1-1 7-1-7-7-1 7-1z"/></g>
+<ellipse id="satellite" cx="648" cy="173" rx="267" ry="56" pathLength="100" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray=".2 99.8" stroke-dashoffset="25" transform="rotate(-29 648 173)"/>
 <circle cx="648" cy="173" r="88" fill="url(#sun)"/>
 <path d="M0 210Q265 90 477 180T840 203V394H0" fill="#6642e6"/>
 <g fill="none" stroke="#b68cff" stroke-width=".92">

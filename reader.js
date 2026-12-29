@@ -195,7 +195,21 @@
     return examples.find(([rule]) => rule.test(subject))?.[1] || '';
   }
 
-  const api = {clean, excerpt, overlaps, sentences, select, studyPrompt, commentList, readmeUrl};
+  // Pairs are stored together. A translated line must never be paired with
+  // the current document by position, since maintainers can reorder sections.
+  function translatedReadme(item, catalog) {
+    if (item.source !== 'gh') return;
+    const edited = catalog?.[item.id];
+    for (const record of [edited, item.readme]) {
+      if (!record || record.repo !== item.title || !Array.isArray(record.rows)) continue;
+      const rows = record.rows.filter(row => Array.isArray(row) && row.length === 3 &&
+        row.every(s => typeof s === 'string' && s.trim() && s.length <= 1200) &&
+        row[0].length <= 36 && /\p{Script=Han}/u.test(row[1])).slice(0, 3);
+      if (rows.length) return {rows, automatic: record !== edited};
+    }
+  }
+
+  const api = {clean, excerpt, overlaps, sentences, select, studyPrompt, commentList, readmeUrl, translatedReadme};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.InsightReader = api;
 })();

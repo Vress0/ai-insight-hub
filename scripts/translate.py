@@ -297,7 +297,42 @@ def save(path, feed):
     target.replace(path)
 
 
-def enrich(path, model_zip=None):
+def queue_readmes(feed, candidates, work, convert):
+    pending = []
+    for item in feed['sources'].get('gh', {}).get('items', []):
+        sample = candidates.get(item['id'])
+        if not sample or (sample['repo'], sample['date']) != (item['title'], item['date']):
+            continue
+        rows = []
+        for label, source in sample['rows'][:3]:
+            text = excerpt(source)
+            if not text or text != source:
+                continue
+            row = {'label': label, 'source': text}
+            if HAN.search(text):
+                # Do not mistake an English paragraph with one Chinese name for Chinese.
+                if len(HAN.findall(text)) < max(8, len(text) / 4):
+                    continue
+                row['zh'] = convert(text)
+            elif text in work or len(work) < 650:
+                work.setdefault(text, []).append((row, 'zh'))
+            rows.append(row)
+        pending.append((item, rows))
+    return pending
+
+
+def save_readmes(pending):
+    count = 0
+    for item, candidates in pending:
+        rows = [[row['label'], row['zh'], row['source']] for row in candidates
+                if row.get('zh') and len(HAN.findall(row['zh'])) >= 5]
+        if rows:
+            item['readme'] = {'repo': item['title'], 'date': item['date'], 'rows': rows}
+            count += 1
+    return count
+
+
+def enrich(path, model_zip=None, readmes=None):
     from opencc import OpenCC
     convert = OpenCC('s2twp').convert
     feed = json.loads(path.read_text(encoding='utf-8'))
@@ -332,6 +367,9 @@ def enrich(path, model_zip=None):
                         continue
                 if text in work or len(work) < 650:
                     work.setdefault(text, []).append((item, field))
+    pending = []
+    if readmes and readmes.is_file():
+        pending = queue_readmes(feed, json.loads(readmes.read_text(encoding='utf-8')), work, convert)
     # Authored briefs and Chinese conversions are useful even when model delivery fails.
     save(path, feed)
     if work:
@@ -345,6 +383,8 @@ def enrich(path, model_zip=None):
                     continue
                 for item, field in work[text]:
                     item[field] = result
+    if pending:
+        print('新增繁中 README 重點', save_readmes(pending), '個專案')
     save(path, feed)
     print('英中導讀處理', len(work), '段')
 
@@ -352,6 +392,7 @@ def enrich(path, model_zip=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=Path, default=Path('data/feed.json'), nargs='?')
+    parser.add_argument('--readmes', type=Path)
     parser.add_argument('--model-zip', type=Path)
     args = parser.parse_args()
-    enrich(args.path, args.model_zip)
+    enrich(args.path, args.model_zip, args.readmes)

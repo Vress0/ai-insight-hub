@@ -72,13 +72,13 @@
   position: absolute;
   inset: 0 0 0 auto;
   width: 43%;
-  background: url(art/layers.svg) center / auto min(100%, 332px) no-repeat;
+  background: url(art/layers.svg?v=t) center / auto min(100%, 332px) no-repeat;
   mask-image: linear-gradient(90deg, transparent, black 24%);
   pointer-events: none;
   z-index: -1;
 }
-.article-cover[data-source="hn"]::before { background-image: url(art/layers.svg#talk); filter: hue-rotate(115deg) }
-.article-cover:is([data-source="research"],[data-source="tw"],[data-source="official"],[data-source="manual"])::before { background-image: url(art/layers.svg#paper) }
+.article-cover[data-source="hn"]::before { background-image: url(art/layers.svg?v=t#talk); filter: hue-rotate(115deg) }
+.article-cover:is([data-source="research"],[data-source="tw"],[data-source="official"],[data-source="manual"])::before { background-image: url(art/layers.svg?v=t#paper) }
 .article-cover[data-source="research"]::before { filter: hue-rotate(-35deg) }
 .article-cover[data-source="tw"]::before { filter: hue-rotate(-71deg) }
 .article-identity, .article-author, .article-facts, .article-facts > span, .headline, .reader-links, .block-title {
@@ -383,4 +383,113 @@
 }
 @media (max-height: 780px) {
   .reading-aside { position: static }
+}
+
+/* Jump to each translation and compare the paired source in place. */
+.topic-map {
+  display:flex; isolation:isolate; margin:16px 0 26px; padding:14px 5px 9px;
+  background:radial-gradient(circle,color-mix(in srgb,var(--purple) 11%,transparent) .65px,transparent .9px) 0 0/13px 13px,
+    linear-gradient(100deg,var(--accent-wash),var(--panel2));
+  border-radius:16px;
+}
+#readerContent .topic-map button {
+  --node:#7254ef;
+  position:relative; flex:1 1 0; min-width:0; display:flex; align-items:center;
+  flex-direction:column; gap:10px; padding:5px 4px; color:var(--text);
+  background:none; border:none; font-size:14px; line-height:1.45; text-wrap:balance; overflow-wrap:anywhere;
+}
+#readerContent .topic-map button:nth-child(2) { --node:#078477 }
+#readerContent .topic-map button:nth-child(3) { --node:#cc6028 }
+.topic-map button > span {
+  display:grid; place-items:center; width:44px; height:44px; color:white; border-radius:15px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--node) 67%,white),var(--node) 52%,color-mix(in srgb,var(--node) 78%,black));
+  box-shadow:inset 0 1.5px 1px #ffffff80,0 3px 0 color-mix(in srgb,var(--node) 74%,black),0 8px 13px color-mix(in srgb,var(--node) 26%,transparent);
+}
+.topic-map button + button::before, .topic-map button + button::after {
+  content:''; pointer-events:none; position:absolute; z-index:-1; top:27px; right:50%; width:100%; height:2px;
+  background:repeating-linear-gradient(90deg,var(--quiet) 0 4px,transparent 4px 8px); opacity:.45;
+}
+.topic-map button + button::after {
+  opacity:0;
+  background:linear-gradient(90deg,transparent 0%,var(--node) 12%,var(--node) 16%,transparent 16%) 0 0/140% 100% no-repeat;
+}
+.points .highlight { scroll-margin:80px 0; border-radius:9px }
+.points .highlight:focus-visible { outline-offset:5px }
+#readerContent .points .highlight p { font-size:17px; line-height:1.87; color:var(--text) }
+.points .highlight + .highlight { margin-top:16px }
+#readerContent .highlight .quote { margin:0 }
+#readerContent .quote > summary { font-size:13px; padding-right:8px }
+.quote[open] .show-quote, .quote:not([open]) .hide-quote { display:none }
+#readerContent .quote blockquote {
+  background:var(--panel2); color:var(--article-secondary); padding:14px 18px;
+  border-radius:12px; line-height:1.8; font-size:15px; margin:0 0 21px; unicode-bidi:isolate;
+}
+@media(max-width:560px) {
+  .topic-map { padding-inline:1px; margin:9px 0 20px }
+  #readerContent .topic-map button { font-size:13px; padding-inline:3px }
+  #readerContent .points .highlight p { font-size:16px; line-height:1.78 }
+  .points .highlight + .highlight { margin-top:10px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes move-signal { 0%{background-position:25% 0;opacity:0} 23%,72%{opacity:1} 100%{background-position:-210% 0;opacity:0} }
+  @keyframes reading-in { from{transform:translateY(7px)} to{transform:none} }
+  @keyframes find-passage { from{background-color:var(--accent-wash)} to{background-color:transparent} }
+  #readerFive .highlight:focus { animation:find-passage 1.2s ease-out }
+  @keyframes node-light { 50%{transform:translateY(-4px) rotate(-4deg)} }
+  .topic-map button + button::after { animation:move-signal .8s .22s ease-out both }
+  .topic-map button:nth-child(3)::after { animation-delay:.92s }
+  .topic-map button > span { animation:node-light .62s ease-in-out; transition:translate .2s ease }
+  .topic-map button:nth-child(2) > span { animation-delay:.68s }
+  .topic-map button:nth-child(3) > span { animation-delay:1.35s }
+  .topic-map button:is(:hover,:focus-visible) > span { translate:0 -4px }
+  .topic-map button:active > span { translate:0 2px }
+  .source-drawer > summary::after, .reader-fold > summary::after { transition:transform .21s ease }
+  .source-drawer[open] > :is(blockquote,.release-body), .reader-fold[open] > :is(.glossary,.readme-doc,p),
+  .article-cover > :is(.headline,.article-lead), .points .highlight { animation:reading-in .33s ease-out backwards }
+  .points .highlight:nth-child(2) { animation-delay:.08s }
+  .points .highlight:nth-child(3) { animation-delay:.16s }
+  @supports (animation-timeline:scroll()) {
+    @keyframes progress { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+    body:has(#page-reader.active) .top::after {
+      content:''; position:absolute; z-index:12; pointer-events:none; bottom:-3px; left:0; right:0; height:3px;
+      background:linear-gradient(90deg,#7f58fa,#5a89ff,#22b8b1);
+      transform-origin:left; animation:progress linear both; animation-timeline:scroll(root);
+    }
+  }
+}
+
+.history-chart { margin:0 21px 9px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums }
+.history-chart summary { display:block; cursor:pointer; list-style:none; padding-top:12px }
+.history-chart summary::-webkit-details-marker { display:none }
+.history-chart :is(.chart-head,.chart-dates,dl div) { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap }
+.chart-head { font-size:15px; font-weight:650 }
+.chart-head b { margin-left:auto; color:var(--purple) }
+.chart-head::after { content:''; height:7px; width:7px; margin:0 4px 3px 5px; border:solid var(--muted); border-width:0 1.6px 1.6px 0; transform:rotate(45deg) }
+[open] .chart-head::after { transform:rotate(225deg); margin-bottom:-3px }
+.history-chart svg { width:100%; height:auto; display:block; color:var(--purple); margin:6px auto 5px }
+.chart-dates { color:var(--muted); font-size:12px }
+#readerContent .history-chart dl { font-size:13px; color:var(--article-secondary); padding-top:10px }
+.history-chart dl div { padding:5px 0 }
+@media(max-width:700px) {
+  .history-chart { margin-inline:4px }
+  .history-chart svg { max-height:105px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes plot-in { from{stroke-dashoffset:1} to{stroke-dashoffset:0} }
+  .history-chart .plot { stroke-dasharray:1; animation:plot-in 1.3s .2s ease-out backwards }
+  .history-chart[open] dl { animation:reading-in .25s ease-out backwards }
+  @supports (animation-timeline:view()) {
+    .topic-map button > span, .topic-map button + button::after {
+      animation-timeline:view();
+      animation-range:entry 0% cover 45%;
+      animation-duration:auto;
+      animation-delay:0s;
+    }
+    .topic-map button:nth-child(2) > span { animation-range:entry 0% cover 26% }
+    .topic-map button:nth-child(3) > span, .topic-map button:nth-child(3)::after { animation-range:cover 20% cover 45% }
+  }
+}
+@media(min-width:911px) {
+  .reading-aside:has(.history-chart) .reading-tools { margin-block:7px }
+  #readerContent .reading-aside:has(.history-chart) .source-meta { padding-block:7px }
 }

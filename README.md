@@ -11,6 +11,7 @@
 - 「近 14 天」及「近 24 小時」依版本發布、新專案建立、推送或文章發布時間篩選。「本批新增」依本站首次收錄時間計算。首次蒐集會把全部項目列為新增。
 - 「各來源熱門」分開比較 GitHub 累積星數、HN 票數，公告和論文按時間排列。「近期成長」依同項目近 24 小時觀察到的星數或留言增量分組排序。只列增加的項目，至少要有兩次觀察，實際觀察間隔可能短於 24 小時。從未觀測的差值不會填成零。
 - HN 依原文網址合併顯示，相同網址的其他討論串會留在閱讀頁。列表按文章計數，來源狀態和總覽按原始記錄計數。留言屬社群觀點，HN 貼文不包含外部新聞全文。
+- GitHub 閱讀頁優先顯示繁中 README 重點。點圖示跳到段落，點「查看原文」可讀取當時的摘錄。展開「閱讀完整 README 原文」可核對 GitHub 目前的版本。趨勢圖以實際觀測時間和星數或留言數繪製，點圖表可看逐次數字。系統設定「減少動態效果」會停用動畫。
 - 公開文章可複製閱讀網址。返回列表可復原篩選、顯示數量和位置。離開資料範圍後，原始來源可能仍可開啟。手動收錄的文章只供本機閱讀。
 - 「我的收藏」可搜尋收藏、只寫過筆記的文章與封存文章。Markdown、TXT 包括所有已儲存的筆記。JSON 完整備份包含收藏、筆記、追蹤偏好、手動文章與有序雙週精選，沿用 v2 格式。匯入前先確認差異，還原會取代本機資料。
 - 個人資料存於這個瀏覽器的 localStorage，不會上傳或跨裝置同步。同瀏覽器分頁會同步變更，支援 Web Locks 時會序列化寫入。筆記與雙週精選同時編輯時，遇到版本衝突可先核對再選擇保留的版本。遇到儲存失敗請保留分頁，複製草稿或重試成功後再離開。本機資料無法解析時，可先下載原始檔，再匯入可用的 JSON 備份。清除網站資料或換裝置前請先下載 JSON。
@@ -32,6 +33,8 @@
 
 手機上可以左右滑動今日精選，或使用下方切換鈕。點「篩選」可選擇來源、主題、排序與事件。今日精選使用對應文章或版本的導讀，沒有版本導讀時會保留原始版本摘要。清單上的「繁中機翻」可自行展開，比對用的原文與機翻也會在閱讀頁分開呈現。搜尋命中譯文時會自動展開。
 
+[繁中 README 摘錄](readme/zh-TW.json) 以儲存庫 ID 和名稱配對，每列依序保存小標、繁中譯文及原文。開啟第一篇 GitHub 文章才載入。它是編寫時的快照，來源文件日後異動時仍保留與譯文成對的摘錄。每次排程另為沒有編寫譯文的新專案或異動專案檢查最多 125 份 README，從中挑選至多 3 段文字，套用下述模型、繁中轉換和品質檢查，通過才會顯示為自動翻譯。若未取得可用譯文，可展開完整原文，或到 GitHub 查看。
+
 中文導讀可在 [briefs.json](scripts/briefs.json) 依原始網址補充。未編寫導讀的公開英文標題或簡介由排程擷取短段落，在執行器上用 Argos Translate [英中模型 1.9](https://argos-net.com/v1/translate-en_zh-1_9.argosmodel) 翻譯並以 OpenCC 轉為繁體中文。原始 OPUS-MT 模型由 Jörg Tiedemann 與 Santhosh Thottingal 發表，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。程式會核對模型雜湊，先保留產品名和技術詞彙，再檢查新舊譯文的數字順序、單位、金額、頻率、百分比與常見誤譯。未通過的譯文不會顯示。機翻可能誤譯技術名詞，閱讀頁保留原文。每批最多翻譯 650 段新增或異動文字，失敗時仍可發布原始資料。手動文章與筆記不會送入排程。
 
 ## 發布與復原
@@ -47,6 +50,7 @@ GitHub Pages 使用 main 根目錄。[工作流程](.github/workflows/collect.ym
 ```sh
 node --test
 node scripts/collect.js
+node scripts/readmes.js
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -56,7 +60,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 python3.12 -m venv /tmp/insight-translate
 /tmp/insight-translate/bin/python -m pip install -r scripts/requirements.txt
 /tmp/insight-translate/bin/python -B -m unittest discover -s test -p 'test_*.py'
-/tmp/insight-translate/bin/python scripts/translate.py
+/tmp/insight-translate/bin/python scripts/translate.py --readmes data/readmes.json
 ```
 
 來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 app.js 協作。index.html 依相依順序啟動程式，下載失敗會自動重試一次，持續失敗則提供重新載入按鈕。
