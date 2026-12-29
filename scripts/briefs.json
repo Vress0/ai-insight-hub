@@ -1,5 +1,5 @@
 {
-  "https://github.com/thedotmack/claude-mem/releases/tag/v18.1.2": "修正歷史紀錄龐大時漏存新活動的問題。過去的對話輪數改由使用者手動統計，統計時也會暫停讓新紀錄寫入。",
+  "https://github.com/thedotmack/claude-mem/releases/tag/v18.1.2": "修正歷史紀錄過多時漏存新活動的問題。新版改由使用者啟動對話輪數統計，並在統計期間繼續寫入新紀錄。",
   "https://github.com/thedotmack/claude-mem": "這套工具記錄程式開發代理在各次工作階段的操作，壓縮後在未來的對話中提供相關背景。",
   "https://github.com/simstudioai/sim/releases/tag/v0.9.92": "本版調整團隊成員使用 OAuth 連線的權限檢查，並改善 Atlassian 搜尋啟動時的等待流程。",
   "https://github.com/MateuszJuszczyk/t3-openbot": "這個自訂介面將 OpenBot 代理接入 T3 Code，支援側欄清單、聊天與討論串中的提及功能。",
@@ -320,5 +320,24 @@
   "https://agentnativeregistry.com/": "作者公開一套評分規準與 MCP 索引，用來評估 1,473 個 API 是否適合 AI 代理使用。",
   "https://kuanyui.github.io/qkiss/": "QKiSS 讓人們能在現代電腦上重玩 1990 年代流行的 KiSS 電子紙娃娃。",
   "https://www.tomshardware.com/tech-industry/artificial-intelligence/researchers-develop-energy-efficient-llm-that-cuts-energy-use-96-percent-and-uses-only-2-5-watts-to-produce-100-words-per-second-approach-ditches-matrix-multiplication-for-simpler-arithmetic-without-ai-gpus": "報導介紹一種減少矩陣乘法的語言模型。研究團隊指出，在其測試條件下，模型每秒可生成 100 個單字，功耗為 2.5 瓦。",
-  "https://arxiv.org/abs/2612.20301": "這篇預印本討論作者對 AI 可能損害數學研究品質的疑慮。"
+  "https://arxiv.org/abs/2612.20301": "這篇預印本討論作者對 AI 可能損害數學研究品質的疑慮。",
+  "https://github.com/jupyter-naas/abi": "Naas 將 ABI 定位為開放的 AI 作業系統。",
+  "https://github.com/LMD0311/Awesome-World-Model": "這份論文清單聚焦於世界模型，整理其在自動駕駛、機器人等領域的應用。",
+  "https://github.com/christianjianelli/yaai": "yaai 提供一組 ABAP 工具，協助開發者在既有的 ABAP 環境中整合 AI 功能。",
+  "https://github.com/lucidrains/supermimic-pytorch": "Supermimic 研究如何利用單一可微分的世界模型，控制人形機器人的全身動作。這是社群以 PyTorch 製作的非官方實作。",
+  "https://github.com/techaboo/AI-Global-Opensource-Tools": "Techaboo 彙整開源 AI 工具、專案、程式庫與基礎設施，方便使用者分類瀏覽。",
+  "https://github.com/dreamworkhq/AI-ML-Jobs": "這份職缺清單每天更新，依機器學習、大型語言模型、應用科學與 AI 產品等方向分類，並附上薪資資訊。",
+  "https://github.com/Exploit-Garbage/0day-Rubbish": "這個專案討論 AI 時代的資安漏洞揭露方式，以及公開漏洞對軟體供應商的影響。",
+  "https://github.com/olo-labs/olo": "Olo 是可自行架設的開源工具，協調多個 AI 代理的工作，並管理它們使用其他工具的權限。",
+  "https://github.com/lucidrains/clinical-calculator-tooluse": "這個研究專案使用開源模型，探討如何訓練大型語言模型根據病史使用臨床計算工具。",
+  "https://github.com/marimo-team/marimo": "marimo 是反應式 Python 筆記本，支援與 AI 代理協作、以腳本執行、分享為網頁應用程式，以及用 Git 管理版本。",
+  "https://github.com/vickyvenu190-web/precision-arena-trainer": "這是一款在瀏覽器中練習射擊遊戲瞄準與反應速度的工具。專案簡介未提及具體的 AI 功能。",
+  "https://github.com/use-brian/use-brian": "這套本機框架把 AI 代理、工作流程和文件整合在一起，用於自動處理日常工作。",
+  "https://github.com/ccfddl/ccf-deadlines": "這項服務追蹤 CCF 收錄及其他國際學術會議的投稿截止日期，提供網站、Python 命令列工具與微信小程式。",
+  "https://github.com/Limbo0x01/osm": "這項專案介紹用於資安測試和競賽的命令列 AI 代理。",
+  "https://github.com/chetanchet/bareweb": "Bareweb 用 Rust 從頭實作瀏覽器，支援 MCP，並提供偏重隱私或相容性的兩種設定。",
+  "https://papermill.io/blog/ai-agents-sign-up-pdf-report": "作者把一份 CSV 檔交給五個 AI 代理，觀察它們在沒有 API 金鑰的情況下會如何處理任務。",
+  "https://news.ycombinator.com/item?id=51099314": "發文者想設計一套 AI 收藏管理工具，向手錶、包款和珠寶等收藏品的愛好者徵求需求與使用情境。",
+  "https://blog.google/innovation-and-ai/technology/ai/google-announcements-recap-2026/": "Google 按月份整理 2026 年的 60 項 AI 發表，涵蓋 Gemini 4、Gemini Omni 和 Pixel 11。",
+  "https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-december-2026/": "Google 彙整 2026 年 12 月發布的 AI 消息，方便讀者一次回顧當月更新。"
 }

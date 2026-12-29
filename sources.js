@@ -22,19 +22,19 @@
     '社會與倫理', '資安與隱私', '開發實務', unclassified,
   ]);
   const categories = [
-    ['AI Agent', /\b(agents?|agentic|autonomous|multi[- ]?agents?|mcp|autogpt|model context protocol)\b|代理人|智能體|AI\s*代理|代理式\s*AI/i],
+    ['AI Agent', /\b(agents?|agentic|autonomous(?![- ](?:driving|vehicles?|cars?))|multi[- ]?agents?|mcp|autogpt|model context protocol)\b|代理人|智能體|AI\s*代理|代理式\s*AI/i],
     ['模型／LLM', /\b(llms?|(?:language|ai|generative) models?|transformers?|(?:chat)?gpt[-\d.]*|llama|qwen|gemini|claude|deepseek|inference|reasoning models?|multimodal|rag)\b|語言模型|多模態|推論|AI\s*模型|生成式\s*AI|模型(?:訓練|部署|發布|龍頭)/i,
       /\b(?:openai|anthropic)\b.{0,48}\b(?:testing|releases?|launches?) (?:an? |new )?models?\b/i],
     ['Computer Vision', /\b(vision|image recognition|object detection|yolo|segmentation|text.to.image|image generation)\b|電腦視覺|影像辨識|圖片生成/i],
-    ['資安與隱私', /\b(cyber[- ]?(?:attacks?|security|defen[cs]e|threats?)|(?:application|code|data|network)[- ]security|security (?:reviews?|audits?|breaches?|vulnerabilities)|privacy|surveillance|data (?:leaks?|breaches?)|phishing|ransomware|prompt injection|zero[- ]trust)\b|資安|隱私|個資|網路攻擊|資料外洩|安全漏洞/i,
+    ['資安與隱私', /\b(cyber[- ]?(?:attacks?|security|defen[cs]e|threats?)|(?:application|code|data|network)[- ]security|security (?:reviews?|audits?|breaches?|vulnerabilities)|privacy|surveillance|data (?:leaks?|breaches?)|vulnerability disclosure|phishing|ransomware|prompt injection|zero[- ]trust)\b|資安|隱私|個資|網路攻擊|資料外洩|安全漏洞/i,
       /\b(?:ai|artificial intelligence)\b.{0,56}\brecord(?:ing|s)? (?:our conversations|what we say)\b/i],
     ['社會與倫理', /\b(ai (?:slop|ethics|apocalypse|personhood|concerns|bias)|existential risk|sentient (?:ai|artificial intelligence)|human (?:judge?ment|sovereignty|oversight)|employment tribunals?|parliamentary speeches|job displacement|deepfakes?)\b|倫理|司法|法院|勞工權益|社會影響|工作權|深偽|深度偽造/i,
       /\b(?:(?:books about|consequences of|negative about|attitudes (?:toward|to)) (?:ai|artificial intelligence)|doomerism.{0,48}\bai)\b/i],
-    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|compan(?:y|ies)|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright|ai (?:market|infrastructure|adoption)|gpu commitments?|shopping deals?|tsmc|asics?)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心|[台臺]積電|半導體|記憶體價格|上市|科技企業|AI\s*(?:產品|經濟|產業|沙皇|政策)/i,
+    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|compan(?:y|ies)|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright|ai (?:market|infrastructure|adoption)|(?:ai|ml)[- ]jobs|gpu commitments?|shopping deals?|tsmc|asics?)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心|[台臺]積電|半導體|記憶體價格|上市|科技企業|AI\s*(?:產品|經濟|產業|沙皇|政策)/i,
       /\b((?:customers|businesses|enterprises) using ai|deploy(?:ing)? ai in|(?:openai|anthropic|ai) competitors?|hardware costs|traffic (?:away from|to) publishers)\b/i],
     ['AI 工具', /\b(tools?|apps?|assistants?|copilot|workflows?|image generator|video generator|chatbots?|codex|plugins?|coding|productivity|automation|editor|ai (?:chats?|coded|video api|prompts?|mode))\b|工具|助手|助理|工作流|應用程式|提示詞/i,
       /\bai(?:[- ]powered)? (?:pendants?|traffic lights?|wearables?)\b|\bai\b.{0,56}\beditable animations?\b|AI\s*(?:穿戴裝置|交通號誌|動畫生成)/i],
-    ['研究技術', /\b(arxiv|research|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval|robotics|mlperf|gpus?|ai safety|safety cases|scientific (?:stagnation|discovery|progress))\b|論文|研究|訓練|深度學習|機器學習|資料集|機器人|實體\s*AI|具身智慧/i],
+    ['研究技術', /\b(arxiv|research|world models?|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval|robotics|mlperf|gpus?|ai safety|safety cases|scientific (?:stagnation|discovery|progress))\b|論文|研究|訓練|深度學習|機器學習|資料集|機器人|實體\s*AI|具身智慧/i],
     ['開源工具', /\b(open[- ]source|repository|framework|library|sdk|github)\b|開源|套件/i],
     ['開發實務', /\b(programming languages?|software (?:development|engineering|with ai)|code reviews?|unit tests?|web servers?|unikernels?|os development|operating systems?|wrote an os|debugging|devops)\b|程式語言|軟體開發|程式碼審查|單元測試|作業系統|網頁伺服器/i],
   ];
@@ -94,7 +94,10 @@
     const paper = item.source === 'research' ||
       /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/\d{4}\.\d{4,5}(?:v\d+)?(?:\.pdf)?(?:[?#]|$)/i.test(item.url);
     const primary = paper ? '研究技術' : matchedTopics(item.title)[0];
-    const fallback = primary || (item.source === 'gh' ? '開源工具' : unclassified);
+    // A publisher's own product roundup has a clear context that a generic
+    // "AI news" headline on a forum lacks. Prefer specific matches if present.
+    const roundup = item.source === 'official' && /\b(?:ai (?:news|updates|launches)|announcements|roundup|recap)\b/i.test(item.title + ' ' + desc);
+    const fallback = primary || (item.source === 'gh' ? '開源工具' : roundup ? '產業動態' : unclassified);
     let tags = classifyTags(item.title + ' ' + desc, fallback);
     if (primary && tags[0] !== primary) tags = [primary, ...tags.filter(t => t !== primary)];
     if (reviewed) tags = [reviewed];

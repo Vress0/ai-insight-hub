@@ -93,6 +93,10 @@ GLOSSARY = {
     'matmuls?': '矩陣乘法', 'prune': '修剪', 'prompts?': '提示詞', 'terminal': '終端機',
     'per month': '每月', 'per year': '每年', 'per day': '每天', 'per hour': '每小時',
     'weight[- ]space': '權重空間', 'pruning': '剪枝', 'tokens?': 'Token',
+    'jobs? listings?': '職缺', 'job openings?': '職缺', 'job boards?': '徵才平台',
+    'updated daily': '每日更新', 'world models?': '世界模型', 'autonomous driving': '自動駕駛',
+    'operating systems?': '作業系統', 'pair program(?:ming)?': '結對程式設計',
+    'vulnerability disclosure': '漏洞揭露', 'AI updates?': 'AI 更新',
     'AI slop': 'AI 生成的低品質內容', 'sycophancy': '迎合行為',
     'fine[- ]tuning': '微調', 'honeypots?': '誘捕系統', 'orchestration': '協調管理',
 }
@@ -235,6 +239,7 @@ def usable(source, result):
         (r'\b(?:payment|pays?)\b', r'鐵路'),
         (r'\b(?:security|secrets?)\b', r'全權證書'),
         (r'\bon the fly\b', r'蒼蠅'),
+        (r'\b(?:jobs?|salaries|careers?)\b', r'爬行的上市|爬行的列表|工作日更新'),
         (r'\boverwhelm\b', r'覆蓋'),
         (r'\bmade[- ]up\b', r'化妝'),
         (r'\bagent[- ]free\b', r'代理免費'),

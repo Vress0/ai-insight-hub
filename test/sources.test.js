@@ -286,3 +286,14 @@ test('live and cached records agree in Node and the browser without overwriting 
   const manual = {...fresh, source: 'manual', category: 'AI 工具', tags: ['AI 工具']};
   assert.deepEqual(normalizeItem(manual), manual);
 });
+
+test('monthly recaps require publisher context, specific topics still take precedence', () => {
+  const news = {source: 'official', title: 'The latest AI news we announced in December',
+    desc: 'Here are our AI updates', category: '其他／未分類', tags: ['其他／未分類']};
+  assert.equal(normalizeItem(news).category, '產業動態');
+  assert.equal(normalizeItem({...news, source: 'hn'}).category, '其他／未分類');
+  assert.equal(normalizeItem({...news, desc: 'New image recognition features'}).category, 'Computer Vision');
+  assert.deepEqual(classifyTags('World Models for Autonomous Driving'), ['研究技術']);
+  assert.equal(classifyTags('AI and ML jobs updated daily')[0], '產業動態');
+  assert.equal(classifyTags('A new approach to vulnerability disclosure')[0], '資安與隱私');
+});

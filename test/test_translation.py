@@ -7,6 +7,13 @@ from scripts import translate
 
 
 class TranslationTest(unittest.TestCase):
+    def test_context_of_job_and_research_roundups(self):
+        self.assertFalse(translate.usable('Jobs with salaries from every crawled listing',
+                                          '從每個爬行的上市中分類，並帶有薪水。'))
+        self.assertTrue(translate.usable('Job listings updated daily', '每日更新職缺'))
+        self.assertEqual(translate.prepare('World Models for Autonomous Driving')[1],
+                         ['世界模型', '自動駕駛'])
+
     def test_preserve_figures_units_and_order(self):
         source = 'Improve speed by 1.5% from 2 to 3'
         self.assertTrue(translate.usable(source, '速度提高 1.5％，從 2 到 3'))
