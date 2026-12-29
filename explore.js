@@ -22,15 +22,15 @@ function nextRun(ts){
   return Math.floor((ts-17*60000)/scheduleMs+1)*scheduleMs+17*60000;
 }
 function renderStatus(){
-  const {sources,generatedAt,stale,statuses={}}=state.collection;
+  const {sources,generatedAt,stale,feedFallback,statuses={}}=state.collection;
   const missing=!apiItems().length;
   const errors=Object.values(sources).some(p=>p.partial||p.error)||Object.values(statuses).some(s=>s&&s!=='ok');
   const delayed=stale||generatedAt&&now()-generatedAt>InsightUpdates.staleAfter;
   const live=Object.values(sources).some(p=>p.via==='live');
   const clock=generatedAt?taipeiTime.format(generatedAt):'';
   $('syncLabel').textContent=state.loading?'更新中…':missing?'暫時無法取得資料':delayed?'蒐集延遲 '+clock:
-    errors?'部分來源未更新':generatedAt?(live?'已補查 · ':'更新 ')+clock:live?'即時查詢':'顯示快取';
-  $('status').classList.toggle('warning',!state.loading&&(missing||delayed||errors||!generatedAt));
+    errors?'部分來源未更新':feedFallback?'備援資料 '+clock:generatedAt?(live?'已補查 · ':'更新 ')+clock:live?'即時查詢':'顯示快取';
+  $('status').classList.toggle('warning',!state.loading&&(missing||delayed||errors||feedFallback||!generatedAt));
   $('status').classList.toggle('busy',state.loading);
   $('sourceDetails').innerHTML=InsightFeed.keys.map(key=>{
     const p=sources[key],via={cache:'瀏覽器快取',live:'即時補查',feed:'蒐集檔'}[p.via];

@@ -104,7 +104,7 @@ function rememberCache(){
   for(const [key, part] of Object.entries(state.collection.sources)){
     sources[key] = {items:part.items.slice(0,350),ts:part.ts,partial:part.partial};
   }
-  try{localStorage.setItem(CACHEKEY,JSON.stringify({sources}));return true}
+  try{localStorage.setItem(CACHEKEY,JSON.stringify({sources,generatedAt:state.collection.generatedAt}));return true}
   catch{return false}
 }
 function notify(s){const x=$('toast');x.textContent=s;x.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>x.classList.remove('show'),3200)}
@@ -117,14 +117,15 @@ async function refresh(force=false){
   $('refreshLabel').textContent='更新中';
   renderStatus();
   try{
-    state.collection=await InsightUpdates.update({url:feedURL,prior:state.collection.sources,force});
+    state.collection=await InsightUpdates.update({url:feedURL,prior:state.collection.sources,
+      priorGeneratedAt:state.collection.generatedAt??cached?.generatedAt,force});
     if(!state.collection.generatedAt && state.period==='batch')state.period='all';
     if(!rememberCache())notify('快取保存失敗，本次資料仍可瀏覽。');
     else if(force){
-      const {sources,statuses={},stale,generatedAt}=state.collection;
+      const {sources,statuses={},stale,generatedAt,feedFallback}=state.collection;
       const incomplete=Object.values(sources).some(p=>p.error||p.partial)||Object.values(statuses).some(s=>s!=='ok');
       notify(!generatedAt?'未取得蒐集檔，請檢查各來源與快取狀態。':stale?'排程資料已過期，請檢查各來源的補查結果。':
-        incomplete?'部分查詢未完成，請展開來源狀態查看。':'已從公開來源更新本機資料。');
+        feedFallback?'無法確認最新版本，已改讀公開資料檔。':incomplete?'部分查詢未完成，請展開來源狀態查看。':'已從公開來源更新本機資料。');
     }
   }finally{
     state.loading=false;

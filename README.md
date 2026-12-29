@@ -36,7 +36,7 @@
 
 GitHub Pages 使用 main 根目錄。[工作流程](.github/workflows/collect.yml) 先跑離線測試，再用 GitHub 內建的 GITHUB_TOKEN 更新 insight-data 分支，無須翻譯金鑰。修改蒐集腳本、資料處理或工作流程時也會觸發。歷史快照可從該分支查閱。
 
-單一來源失敗時保留未過期資料。瀏覽器讀到損壞的單一來源時，仍可顯示其餘資料並優先保留有效的本機快取。全部失敗或舊檔損壞時中止並保留原檔。快照缺少、超過 8 小時或部分查詢失敗時，瀏覽器會嘗試補查 GitHub 和 HN。RSS 僅從蒐集檔讀取。點探索頁更新時間可看來源狀態。「即時更新」會重讀檔案並補查，只更新本機。排程發生問題可在 Actions 選 Collect AI insights → Run workflow → main。
+單一來源失敗時保留未過期資料。瀏覽器讀到損壞的單一來源時，仍可顯示其餘資料並優先保留有效的本機快取。全部失敗或舊檔損壞時中止並保留原檔。快照缺少、超過 8 小時或部分查詢失敗時，瀏覽器會嘗試補查 GitHub 和 HN。RSS 僅從蒐集檔讀取。點探索頁更新時間可看來源狀態。一般開站使用 GitHub Raw。「即時更新」或發現檔案比本機上次讀取的版本更舊時，會嘗試向 GitHub Contents API 讀取排程檔。受限時會改讀公開快取並提示，手動補查只更新本機。排程發生問題可在 Actions 選 Collect AI insights → Run workflow → main。
 
 ## 本機開發
 

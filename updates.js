@@ -54,18 +54,33 @@
     return mergeItems(part.items, extras, now);
   }
 
-  async function update({url, prior = {}, force = false, fetchImpl = globalThis.fetch, now = Date.now()}) {
-    let feed;
+  async function readSnapshot(url, fetchImpl, now, headers={}) {
+    try {
+      const response=await fetchImpl(url, {headers, cache:'no-store', signal:AbortSignal.timeout(8000)});
+      if (response.ok) return readFeed(await response.json(), now, {allowPartial:true});
+    } catch {
+      // A missing or incompatible snapshot must not prevent live access.
+    }
+  }
+
+  async function update({url, prior = {}, priorGeneratedAt, force = false, fetchImpl = globalThis.fetch, now = Date.now()}) {
+    let feed, feedFallback=false;
     if (url) {
-      try {
-        // no-store bypasses the browser cache, not GitHub Raw's shared cache.
-        // Only an explicit refresh requests a fresh copy, at most one key per minute.
-        const target = force && url.startsWith('https://raw.githubusercontent.com/')
-          ? url + '?refresh=' + Math.floor(now / 60000) : url;
-        const response = await fetchImpl(target, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
-        if (response.ok) feed = readFeed(await response.json(), now, {allowPartial: true});
-      } catch {
-        // A missing, malformed or incompatible file must not prevent live access.
+      // GitHub Raw can serve the same cached revision even with a new query.
+      // Reserve the rate-limited Contents API for explicit refresh or a known rollback.
+      const repo=url.match(/^https:\/\/raw\.githubusercontent\.com\/([\w.-]+\/[\w.-]+)\/insight-data\/feed\.json$/);
+      if (!force || !repo) feed=await readSnapshot(url,fetchImpl,now);
+      if (repo && (force || (feed && priorGeneratedAt>feed.generatedAt))) {
+        const target='https://api.github.com/repos/'+repo[1]+'/contents/feed.json?ref=insight-data';
+        const latest=await readSnapshot(target,fetchImpl,now,{Accept:'application/vnd.github.raw+json'});
+        if (latest && (!feed || latest.generatedAt>=feed.generatedAt)) feed=latest;
+        if (!latest || latest.generatedAt<priorGeneratedAt) {
+          feedFallback=true;
+          if (force) {
+            const raw=await readSnapshot(url,fetchImpl,now);
+            if (raw && (!feed || raw.generatedAt>feed.generatedAt)) feed=raw;
+          }
+        }
       }
     }
 
@@ -102,7 +117,7 @@
       }
       sources[key] = current;
     }));
-    return {sources, generatedAt: feed?.generatedAt, stale,
+    return {sources, generatedAt: feed?.generatedAt, stale, feedFallback,
       statuses: Object.fromEntries(keys.map(k => [k, feed?.sources[k]?.status]))};
   }
 

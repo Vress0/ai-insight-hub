@@ -138,17 +138,22 @@ test('one malformed source does not discard healthy sources or replace a usable 
   assert.equal(result.statuses.hn, 'failed');
 });
 
-test('manual refresh gets a fresh GitHub Raw URL without changing ordinary page loads', async () => {
-  const raw = feedURL(new URL('https://vress0.github.io/ai-insight-hub/'));
-  for (const force of [false, true]) {
+test('manual refresh and older cached revisions use GitHub Contents while cold starts keep using Raw', async () => {
+  const raw = 'https://raw.githubusercontent.com/vress0/ai-insight-hub/insight-data/feed.json';
+  const api = 'https://api.github.com/repos/vress0/ai-insight-hub/contents/feed.json?ref=insight-data';
+  for (const mode of ['cold','manual','rollback','limited']) {
     const urls = [];
-    const result = await update({url: raw, now, force, fetchImpl: async target => {
-      if (!target.startsWith(raw)) return {ok: false, status: 503};
-      urls.push(target);
-      return response(snapshot());
-    }});
-    assert.deepEqual(urls, [force ? raw + '?refresh=' + Math.floor(now / 60000) : raw]);
-    assert.equal(result.generatedAt, snapshot().generatedAt);
+    const result = await update({url: raw, now, force:mode==='manual'||mode==='limited',
+      priorGeneratedAt:mode==='rollback'?now:undefined, fetchImpl: async (target, options) => {
+        if (![raw,api].includes(target)) return {ok:false,status:503};
+        urls.push(target);
+        if (target===raw) return response(snapshot());
+        if (mode==='limited') return {ok:false,status:403};
+        return options.headers.Accept==='application/vnd.github.raw+json'?response(snapshot(now)):response({});
+      }});
+    assert.deepEqual(urls, {cold:[raw],manual:[api],rollback:[raw,api],limited:[api,raw]}[mode]);
+    assert.equal(result.generatedAt,mode==='cold'||mode==='limited'?now-hour:now);
+    assert.equal(result.feedFallback,mode==='limited');
   }
 });
 
