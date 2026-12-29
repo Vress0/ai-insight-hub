@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
-import urllib.request
+import subprocess
 import zipfile
 
 MODEL = 'translate-en_zh-1_9'
@@ -33,8 +33,15 @@ def translate(strings, archive, directory):
     import ctranslate2
     import sentencepiece
     if not archive.is_file():
-        with urllib.request.urlopen(URL, timeout=60) as stream:
-            archive.write_bytes(stream.read(100_000_000))
+        # The publisher rejects urllib's default HTTP client. Cache only verified downloads.
+        download = directory / 'download.part'
+        subprocess.run(['curl', '--fail', '--location', '--silent', '--show-error', '--retry', '2',
+                        '--proto', '=https', '--max-time', '100', '--max-filesize', '100000000',
+                        URL, '--output', str(download)], check=True)
+        if hashlib.sha256(download.read_bytes()).hexdigest() != SHA:
+            raise ValueError('下載的翻譯模型檢查失敗')
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        archive.write_bytes(download.read_bytes())
     if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA:
         raise ValueError('翻譯模型檢查失敗')
     with zipfile.ZipFile(archive) as bundle:
@@ -49,6 +56,12 @@ def translate(strings, archive, directory):
         value = ''.join(result.hypotheses[0]).replace('▁', ' ').strip()
         value = re.sub(r'(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])', '', value)
         yield value
+
+
+def save(path, feed):
+    target = path.with_suffix('.translated.tmp')
+    target.write_text(json.dumps(feed, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    target.replace(path)
 
 
 def enrich(path, model_zip=None):
@@ -78,6 +91,8 @@ def enrich(path, model_zip=None):
                         item[field] = convert(text)
                 elif len(work) < 650:
                     work.setdefault(text, []).append((item, field))
+    # Authored briefs and Chinese conversions are useful even when model delivery fails.
+    save(path, feed)
     if work:
         with tempfile.TemporaryDirectory() as tmp:
             archive = model_zip or Path(tmp) / 'en_zh.zip'
@@ -92,9 +107,7 @@ def enrich(path, model_zip=None):
                     continue
                 for item, field in work[text]:
                     item[field] = convert(result).replace('人工智慧代理', 'AI 代理').replace('暫存器打包','儲存庫打包')
-    target = path.with_suffix('.translated.tmp')
-    target.write_text(json.dumps(feed, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
-    target.replace(path)
+    save(path, feed)
     print('英中導讀處理', len(work), '段')
 
 

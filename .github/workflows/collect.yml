@@ -65,13 +65,21 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Cache the verified translation model
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ai-insight-model
+          key: argos-en-zh-1.9-433e7c4f034d
+
       - name: Translate public excerpts to Traditional Chinese
+        id: translation
         timeout-minutes: 9
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/translate"
           "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
-          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py
+          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
 
       - name: Validate final feed
         run: node -e "require('./feed.js').readFeed(require('./data/feed.json'))"
@@ -92,3 +100,9 @@ jobs:
           fi
           commit=$(git commit-tree "$tree" "${parents[@]}" -m "Update AI insights")
           git push origin "$commit:$FEED_REF"
+
+      - name: Report missing translations after preserving public content
+        if: steps.translation.outcome == 'failure'
+        run: |
+          echo "::error::Published the original feed but translation failed. Review the translation step before retrying."
+          exit 1
