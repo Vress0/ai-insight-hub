@@ -393,7 +393,7 @@ function renderReading(x){
     const body=`<p dir="auto">${html(desc)}</p>`;
     // Keep original paragraphs within reach, without repeating the visible guide.
     if(hn&&answers.length&&$('extendedReading').querySelector('.hn-post-body'))original.hidden=true;
-    else if((gh&&(x.zhBrief||x.zhSummary||x.readme||x.release))||(!gh&&answers.length)){
+    else if((gh&&(brief||x.zhBrief||x.zhSummary||x.readme||x.release))||(!gh&&answers.length)){
       const opened=original.querySelector('details')?.open;
       original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>${body}</details>`;
     }else original.innerHTML=`<div class="source-excerpt"><div class="block-title">${readingIcon('file',21)}<h2>${label}</h2></div>${body}</div>`;
@@ -428,13 +428,22 @@ async function loadReadmeOutline(x){
   const outline=$('readerFive');
   // Keep the catalog off the home page. A slow README API must not block
   // translations, and finishing that request must not close an open quote.
-  readmeCatalog??=fetch('readme/zh-TW.json?v=20261230t',{signal:AbortSignal.timeout(9500)})
+  readmeCatalog??=fetch('readme/zh-TW.json?v=20261230u',{signal:AbortSignal.timeout(9500)})
     .then(r=>{if(!r.ok)throw new Error();return r.json()})
     .catch(()=>{readmeCatalog=undefined;return null});
   const catalog=await readmeCatalog;
   if(!outline.isConnected||state.itemId!==x.id)return;
   const pair=InsightReader.translatedReadme(x,catalog);
   if(pair){
+    const intro=catalog?.[x.id]?.brief;
+    if(!pair.automatic&&!x.zhBrief&&typeof intro==='string'&&intro.trim()){
+      const lead=$('readerBrief');
+      lead.textContent=intro;
+      lead.hidden=false;
+      lead.parentElement.querySelector('small')?.remove();
+      const original=$('readerOriginal');
+      if(original.querySelector('.source-excerpt'))renderReading(x);
+    }
     outline.innerHTML=readmeOutline(pair);
     outline.hidden=false;
   }else if(!catalog){
