@@ -1,0 +1,77 @@
+name: Collect AI insights
+
+on:
+  schedule:
+    # 台灣時間每天 08:17
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/collect.yml
+      - scripts/**
+      - sources.js
+      - feed.js
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insight-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      FEED_REF: refs/heads/insight-data
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test
+
+      - name: Read previous collection
+        id: previous
+        run: |
+          mkdir -p data
+          # 首次執行時分支不存在。若連線失敗，則中止以免遺失歷史資料。
+          remote=$(git ls-remote --heads origin "$FEED_REF")
+          if [[ -n "$remote" ]]; then
+            git fetch --no-tags --depth=1 origin "$FEED_REF"
+            if [[ "$(git ls-tree --name-only FETCH_HEAD)" != feed.json ]]; then
+              echo "::error::Expected only feed.json on insight-data"
+              exit 1
+            fi
+            git cat-file blob FETCH_HEAD:feed.json > data/feed.json
+            echo "parent=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect public sources
+        run: node scripts/collect.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Publish feed.json
+        env:
+          PARENT: ${{ steps.previous.outputs.parent }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 只提交資料檔，無須切換分支或執行資料分支內的程式。
+          blob=$(git hash-object -w data/feed.json)
+          tree=$(printf '100644 blob %s\tfeed.json\n' "$blob" | git mktree)
+          parents=()
+          if [[ -n "$PARENT" ]]; then
+            [[ "$tree" != "$(git rev-parse "$PARENT^{tree}")" ]] || exit 0
+            parents=(-p "$PARENT")
+          fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Update AI insights")
+          git push origin "$commit:$FEED_REF"

@@ -1,0 +1,127 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const vm = require('node:vm');
+const {fetchSource, validItem} = require('../sources.js');
+
+const now = Date.parse('2026-05-20T12:00:00Z');
+const date = '2026-05-20T11:00:00Z';
+const repo = {
+  id: 12, full_name: 'research/agents', html_url: 'https://github.com/research/agents',
+  description: 'Open source agent framework', pushed_at: date, created_at: '2024-01-01T00:00:00Z',
+  language: 'Python', stargazers_count: 29, private: false,
+};
+const story = {
+  objectID: '123', title: 'New LLM benchmark', created_at: date, url: 'https://example.org/post',
+  points: 23, num_comments: 4,
+};
+const response = data => ({ok: true, json: async () => data});
+
+test('GitHub keeps public, recent repositories and exposes incomplete search results', async () => {
+  const {items, partial} = await fetchSource('gh', {
+    now, token: 'github-only',
+    fetchImpl: async (url, options) => {
+      const {origin, searchParams} = new URL(url);
+      assert.equal(origin, 'https://api.github.com');
+      assert.match(searchParams.get('q'), /is:public/);
+      assert.match(searchParams.get('q'), /pushed:>=2026-05-06/);
+      assert.equal(options.headers.Authorization, 'Bearer github-only');
+      assert.equal(options.redirect, 'error');
+      assert.ok(options.signal instanceof AbortSignal);
+      return response({incomplete_results: true, items: [
+        repo, repo, null, {...repo, id: 13, private: true}, {...repo, id: 14, visibility: 'internal'},
+        {...repo, id: 15, archived: true}, {...repo, id: 16, pushed_at: '2026-05-06T11:59:59Z'},
+        {...repo, id: 17, pushed_at: '2026-05-21T11:59:59Z'}, {...repo, id: 18, pushed_at: 'bad'},
+        {...repo, id: 19, html_url: 'https://github.com.evil.test/research/agents'},
+      ]});
+    },
+  });
+  assert.equal(partial, true);
+  assert.deepEqual(items, [{
+    id: 'gh-12', source: 'gh', sourceName: 'GitHub', title: repo.full_name,
+    url: repo.html_url, desc: repo.description, date, created: repo.created_at,
+    category: 'AI Agent', metric: 29, comments: 0, lang: 'Python', eventLabel: '最近推送', origin: '公開 API',
+  }]);
+});
+
+test('new GitHub projects complement recent pushes without counting duplicates', async () => {
+  const {items, partial} = await fetchSource('gh', {now, fetchImpl: async url => {
+    const params = new URL(url).searchParams;
+    if (params.get('sort') === 'updated') return response({items: [repo]});
+    assert.equal(params.get('sort'), 'stars');
+    assert.match(params.get('q'), /created:>=2026-05-06/);
+    return response({items: [repo, {...repo, id: 22, full_name: 'ai/demo', html_url: 'https://github.com/ai/demo'}]});
+  }});
+  assert.equal(partial, false);
+  assert.deepEqual(items.map(x => x.id), ['gh-12', 'gh-22']);
+});
+
+test('Hacker News merges matches by ID and never receives the GitHub token', async () => {
+  const calls = [];
+  const {items, partial} = await fetchSource('hn', {
+    now, token: 'github-only',
+    fetchImpl: async (url, options) => {
+      calls.push({url, options});
+      return response({hits: [
+        story, {...story, objectID: '145', title: 'Unrelated item'},
+        {...story, objectID: 'xyz'}, {...story, objectID: '1234', created_at: null, created_at_i: 1e30},
+        {...story, objectID: '456', title: 'Ask HN: AI tools?', url: 'javascript:alert(1)',
+          story_text: '<p>Any <b>tools</b> for R&amp;D?</p><p>What&#x27;s new&#63;</p>',
+          created_at: null, created_at_i: now / 1000, points: -1},
+      ]});
+    },
+  });
+  assert.equal(calls.length, 3);
+  for (const {url, options} of calls) {
+    assert.equal(new URL(url).origin, 'https://hn.algolia.com');
+    assert.equal(new URL(url).searchParams.get('tags'), 'story');
+    assert.doesNotMatch(JSON.stringify({url, options}), /github-only/);
+  }
+  assert.equal(partial, false);
+  assert.deepEqual(items.map(item => item.id), ['hn-123', 'hn-456']);
+  assert.equal(items[0].url, story.url);
+  assert.equal(items[0].metric, 23);
+  assert.equal(items[0].comments, 4);
+  assert.equal(items[0].category, '模型／LLM');
+  assert.equal(items[1].desc, "Any tools for R&D? What's new?");
+  assert.equal(items[1].metric, 0);
+  assert.equal(items[1].date, new Date(now).toISOString());
+  assert.equal(items[1].url, 'https://news.ycombinator.com/item?id=456');
+});
+
+test('HN keeps successful searches and flags partial HTTP or malformed responses', async () => {
+  const {items, partial} = await fetchSource('hn', {now, fetchImpl: async url => {
+    const query = new URL(url).searchParams.get('query');
+    if (query === 'LLM') return response({hits: [story]});
+    if (query === 'AI agent') return {ok: false, status: 503};
+    return response({hits: null});
+  }});
+  assert.equal(partial, true);
+  assert.deepEqual(items.map(item => item.id), ['hn-123']);
+});
+
+test('failed, malformed and empty searches reject so the last snapshot can be retained', async () => {
+  for (const key of ['gh', 'hn']) {
+    for (const result of [null, {ok: false, status: 429}, response({}), response({hits: [], items: []})]) {
+      await assert.rejects(fetchSource(key, {now, fetchImpl: async () => result}));
+    }
+  }
+  await assert.rejects(fetchSource('unknown', {now, fetchImpl: async () => response({})}));
+});
+
+test('browser and Node use the same validation for persisted items', async () => {
+  const context = {URL};
+  vm.runInNewContext(readFileSync(require.resolve('../sources.js'), 'utf8'), context);
+  const {items: [item]} = await fetchSource('hn', {now, fetchImpl: async () => response({hits: [story]})});
+  for (const validate of [validItem, context.InsightSources.validItem]) {
+    assert.equal(validate(item, 'hn'), true);
+    assert.equal(validate(item, 'gh'), false);
+    for (const change of [
+      {id: 'hn-abc'}, {date: 'invalid'}, {title: ' '}, {desc: null}, {category: undefined},
+      {url: 'data:text/html,unsafe'}, {url: 'https://user:password@example.org/'},
+      {discussion: 'https://example.org/'}, {metric: Infinity}, {comments: -1},
+    ]) assert.equal(validate({...item, ...change}, 'hn'), false);
+  }
+});

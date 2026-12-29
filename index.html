@@ -237,28 +237,110 @@ footer.footer{font-size:10px;color:var(--quiet);opacity:.75}
 .more-pop{right:0;min-width:155px}.top-actions{gap:6px}
 }
 </style>
+<link rel="stylesheet" href="discovery.css">
 </head>
 <body>
-<header class="top"><a href="#explore" class="brand" id="homeBrand"><div class="logo">✦</div><div><b>AI Insight Hub</b><small>找新知 · 看重點 · 存筆記</small></div></a><div class="top-actions"><button id="refreshBtn" class="btn sm" aria-label="更新公開資料">⟳ 更新</button><button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色">☾</button><details class="more-menu" id="moreMenu"><summary aria-label="更多功能">更多 <span aria-hidden="true">⌄</span></summary><div class="more-pop"><button data-nav="overview">資料總覽</button><button data-nav="manage">自行新增／管理</button><button data-nav="about">系統說明</button><button id="createBtn" data-create="1">＋ 新增一則資訊</button></div></details></div></header>
-<nav class="mobile-nav" aria-label="主要功能"><button class="nav-btn active" data-nav="explore">探索新知</button><button class="nav-btn" data-nav="library">我的收藏</button><button class="nav-btn" data-nav="report">雙週精選</button></nav>
-<div class="shell"><aside class="sidebar" hidden></aside>
+<header class="top">
+  <a href="#explore" class="brand" id="homeBrand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#624bc6"/>
+      <g stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round">
+        <path d="M28 18a10 10 0 1 1-10-10M23 18a5 5 0 1 1-5-5M18 18 27 9"/>
+      </g>
+      <circle cx="27" cy="9" r="2.6" fill="#9dffdb"/>
+    </svg>
+    <b>AI Insight Hub</b>
+  </a>
+  <nav class="mobile-nav" aria-label="主要功能">
+    <button class="nav-btn active" data-nav="explore">探索新知</button>
+    <button class="nav-btn" data-nav="library">我的收藏</button>
+    <button class="nav-btn" data-nav="report">雙週精選</button>
+  </nav>
+  <div class="top-actions">
+    <button id="refreshBtn" class="btn sm" title="重新讀取蒐集結果，並直接查詢公開來源" aria-label="即時更新公開資料">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.25 8.25 0 1 0-.8 7M20 4v6h-6"/></svg>
+      <span id="refreshLabel">即時更新</span>
+    </button>
+    <button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色">☾</button>
+    <details class="more-menu" id="moreMenu">
+      <summary aria-label="更多功能">更多 <span aria-hidden="true">⌄</span></summary>
+      <div class="more-pop">
+        <button data-nav="overview">資料總覽</button>
+        <button data-nav="manage">自行新增／管理</button>
+        <button data-nav="about">系統說明</button>
+        <button id="createBtn" data-create="1">＋ 新增一則資訊</button>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
 <main class="main">
-<div class="status" id="status" role="status" aria-live="polite"><span>準備載入 GitHub 與 Hacker News 公開資料…</span><small>最近 14 天 · 資料樣本</small></div>
-<section class="page" id="page-overview"><div class="hero"><div class="hero-copy"><h1>每天 5 分鐘，<em>掌握 AI 新知</em></h1><p class="intro">搜尋 AI 開源專案與技術消息，閱讀重點、收藏文章，留下自己的學習筆記。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 天收錄數量</h3><div id="dailyChart" class="chart"></div><p class="subline">GitHub 日期以最近推送時間為準；Hacker News 以貼文日期為準。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">以標題及簡介做關鍵字分類，未經 AI 語意判讀。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>分別從各來源的目前樣本選出關注度較高的項目；不是跨來源的總排行。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
-<section class="page active" id="page-explore"><div class="hero-simple"><span class="eyebrow">AI INSIGHT HUB</span><h1>探索 <em>AI 新知</em></h1><p class="intro">搜尋新技術，快速看懂重點，收藏值得研究的文章。</p></div><div class="toolbar"><input id="searchInput" class="control search" type="search" placeholder="搜尋 agent、LLM、開源工具…" aria-label="搜尋新知"><select class="control" id="sourceSelect" aria-label="篩選資料來源"><option value="all">所有來源</option><option value="gh">GitHub</option><option value="hn">Hacker News</option><option value="manual">自行收錄</option></select><details class="filter-extra" id="topicFilter"><summary>更多篩選</summary><select class="control" id="categorySelect" aria-label="主題分類"><option value="all">所有主題</option><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select></details><select class="control" id="sortSelect" aria-label="排序方式"><option value="newest">最新優先</option><option value="popular">熱門優先（來源內）</option></select></div><div class="filter-summary"><span id="searchCount"></span><span id="sampleNotice">僅供本次搜尋參考</span></div><div class="cards" id="exploreGrid"></div><div class="load-more"><button id="moreBtn" class="btn" hidden>顯示更多 ↓</button></div></section>
+<section class="page" id="page-overview"><div class="hero"><div class="hero-copy"><h1>每天 5 分鐘，<em>掌握 AI 新知</em></h1><p class="intro">搜尋 AI 開源專案與技術消息，閱讀重點、收藏文章，留下自己的學習筆記。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 個日曆日的活動量</h3><div id="dailyChart" class="chart"></div><p class="subline">依台灣日期統計專案最近推送與貼文發布時間。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">以標題及簡介做關鍵字分類，未經 AI 語意判讀。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>分別從各來源的目前樣本選出關注度較高的項目；不是跨來源的總排行。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
+<section class="page active" id="page-explore">
+  <div class="discovery-head">
+    <h1>探索 AI 新知</h1>
+    <button class="sync-summary" id="status" aria-expanded="false" aria-controls="sourceDetails">
+      <span class="signal"></span>
+      <span id="syncLabel" role="status" aria-live="polite">正在讀取蒐集結果…</span>
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+  </div>
+  <div id="sourceDetails" hidden></div>
+  <div class="periods" role="group" aria-label="收錄範圍">
+    <button data-period="all" aria-pressed="true">近 14 天 <span id="allCount"></span></button>
+    <button data-period="day" aria-pressed="false">近 24 小時 <span id="dayCount"></span></button>
+    <button data-period="batch" aria-pressed="false" id="batchBtn">本批新增 <span id="batchCount"></span></button>
+  </div>
+  <div class="toolbar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+      <input id="searchInput" class="control" type="search" placeholder="搜尋專案、文章或關鍵字" aria-label="搜尋新知">
+    </label>
+    <select class="control" id="sourceSelect" aria-label="篩選資料來源">
+      <option value="all">所有來源</option><option value="gh">GitHub</option><option value="hn">Hacker News</option><option value="manual">自行收錄</option>
+    </select>
+    <select class="control" id="categorySelect" aria-label="主題分類">
+      <option value="all">所有主題</option><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option>
+    </select>
+    <select class="control" id="sortSelect" aria-label="排序方式">
+      <option value="newest">最新優先</option><option value="popular">各來源熱門</option>
+    </select>
+  </div>
+  <div class="filter-summary"><span id="searchCount" role="status"></span><span id="sampleNotice"></span></div>
+  <div class="cards" id="exploreGrid"></div>
+  <div class="load-more"><button id="moreBtn" class="btn" hidden>顯示更多 ↓</button></div>
+</section>
 <section class="page" id="page-reader"><button class="btn sm" id="readerBack">← 返回上一頁</button><article class="reader" id="readerContent"></article></section>
 <section class="page" id="page-library"><h1>我的 <em>AI 知識庫</em></h1><p class="intro">收藏與筆記保存在此瀏覽器，與雲端帳號不同步。可自行下載 Markdown、TXT 或 JSON 備份。</p><div class="buttons" style="flex-wrap:wrap;margin-bottom:20px"><button class="btn sm" data-export="md">↓ Markdown 筆記</button><button class="btn sm" data-export="txt">↓ TXT 筆記</button><button class="btn sm" id="backupBtn">↓ JSON 備份</button><button class="btn sm" id="restoreBtn">↑ 匯入 JSON 還原</button><input type="file" id="restoreInput" accept=".json,application/json" hidden></div><div class="filter-summary" id="libraryCount"></div><div class="cards" id="libraryGrid"></div></section>
 <section class="page" id="page-report"><h1>編輯 <em>雙週精選</em></h1><p class="intro">系統提供來源內的熱門候選文章，由你挑選、調整順序並補充個人分析。報告為模板整理，並非 LLM 自動摘要，也不會自動寄信。</p><div class="two-col"><div class="small-stack"><div class="panel"><h3>① 本期候選文章</h3><p class="hint">各來源最多推薦 3 篇近 14 天的高關注度資料；請先確認原始來源。</p><div id="suggestions" class="aside-list"></div></div><div class="panel"><h3>② 精選清單與順序</h3><div id="reportList" class="report-list" style="margin-top:13px"></div></div></div><div class="panel"><h3>③ 編輯與輸出報告</h3><div class="field"><label for="reportTitle">報告標題</label><input id="reportTitle" class="control" maxlength="120" placeholder="AI 雙週新知精選"></div><div class="field"><label for="reportIntro">前言／整體心得（人工編寫）</label><textarea id="reportIntro" class="control" maxlength="4000" placeholder="我認為這期值得注意的方向是…"></textarea></div><div class="buttons" style="flex-wrap:wrap;margin:14px 0"><button id="previewBtn" class="btn primary sm">產生預覽</button><button class="btn sm" data-report-download="md">↓ .md</button><button class="btn sm" data-report-download="txt">↓ .txt</button></div><textarea id="reportPreview" class="control digest-preview" readonly aria-label="報告預覽"></textarea><p class="hint">報告內含原始網址與「待查證」提醒；修改清單後需重新產生預覽。</p></div></div></section>
 <section class="page" id="page-manage"><h1>自行收錄 <em>資訊管理</em></h1><p class="intro">手動新增的文章只存在你的瀏覽器；可以編輯或刪除，不會更動 GitHub／Hacker News 原始資料。</p><button class="btn primary" data-create="1" style="margin-bottom:19px">＋ 新增一則文章</button><div id="manualGrid" class="cards"></div></section>
-<section class="page" id="page-about"><h1>資訊可信度與 <em>網站說明</em></h1><div class="two-col"><div class="panel"><h3>本次作業能做到什麼？</h3><p class="muted">網站在瀏覽器內直接查詢 GitHub 公開儲存庫，以及 Hacker News 的 Algolia 搜尋資料。可搜尋、依規則分類、排序、讀取 GitHub 已排版 README 與 Hacker News 貼文及部分留言、收藏筆記、管理手動收錄內容、編輯雙週報告與匯出備份。</p><h3 style="margin-top:18px">這不是什麼？</h3><p class="muted">不是全網 AI 新聞資料庫，也沒有呼叫 LLM 自動摘要、事實查核、自動寄送電子報或跨裝置同步。技術名詞解釋是網站內建規則對來源內容進行選取，沒有 LLM 自動撰寫中文分析。</p></div><div class="panel"><h3>資料來源與閱讀守則</h3><p class="muted">GitHub Stars 是累積量、Hacker News Points 是平台票數，彼此不可直接比較。「最新」以 GitHub 最近推送活動與 HN 貼文時間顯示；不保證是產品發布日期。GitHub README 可能含專案宣傳資訊，Hacker News 不提供外部文章全文；所有來源仍應連到原文自行查證，尤其是價格、性能、Benchmark 與廠商宣稱。</p><p class="muted">公開 API 可能有速率限制、CORS 或網路錯誤；網站會顯示部分來源成功、快取時間，或空白狀態，絕不假裝已取得未成功讀取的即時資料。</p></div></div><div class="panel" style="margin-top:17px"><h3>單檔技術與資料安全</h3><p class="muted">全部 HTML／CSS／JavaScript 寫在單一 index.html，能直接以 GitHub Pages 靜態部署。無私人 Token、無後端。筆記及自行新增文章放在 localStorage，僅供此瀏覽器使用；開啟外部來源會使用安全連結，備份資料請自行妥善保存。</p><button class="btn sm" id="helpBtn">查看操作引導</button></div></section>
+<section class="page" id="page-about">
+  <h1>關於 AI Insight Hub</h1>
+  <div class="two-col">
+    <div class="panel"><h3>如何蒐集新知？</h3>
+      <p>每批搜尋近 14 天有推送紀錄、至少 5 顆星的 GitHub 公開 AI 專案，分別查看最近更新和新建立的熱門專案。也會搜尋 Hacker News 的 AI、LLM 和 AI Agent 相關貼文。每個來源最多保留 1,500 筆，並依來源 ID 去重。</p>
+      <p>「本批新增」只列出這次蒐集首次出現的項目。按「即時更新」則從你的瀏覽器補查公開資料，結果只會更新本機。</p>
+      <p>若蒐集結果太舊或來源中斷，網站會嘗試直接查詢。點選探索頁的更新時間可檢查各來源與快取狀態。</p>
+    </div>
+    <div class="panel"><h3>如何判讀資料？</h3>
+      <p>GitHub 顯示最近推送時間和累積星數，Hacker News 顯示貼文時間與社群票數。兩者分開排名。新近活動不一定代表產品剛發布。</p>
+      <p>主題分類與閱讀重點依關鍵字和原文摘錄整理。Hacker News 討論不包含外部新聞全文，請回到原始來源查證。</p>
+      <h3>我的筆記存在哪裡？</h3>
+      <p>收藏、筆記、雙週精選和手動收錄只存放在這個瀏覽器。換裝置前，請從「我的收藏」下載 JSON 備份。</p>
+      <button class="btn sm" id="helpBtn">查看操作引導</button>
+    </div>
+  </div>
+</section>
 <footer class="footer"><span>© 2026 AI Insight Hub · TAICA Vibe Coding Project</span><span>GitHub + Hacker News · 有來源的資料樣本 ≠ 已查證事實</span></footer>
 </main></div>
 <dialog id="editDialog"><div class="between" style="justify-content:space-between"><h2 id="editTitle">新增 AI 新知</h2><button class="icon-btn" data-close="editDialog" aria-label="關閉">×</button></div><p class="hint">自行收錄不代表已由本站查證，請填寫可追溯的原始來源。</p><form id="editForm"><input type="hidden" id="manualId"><div class="field"><label for="manualTitle">文章標題 *</label><input class="control" id="manualTitle" maxlength="180" required></div><div class="field"><label for="manualUrl">原始網址（http／https） *</label><input class="control" id="manualUrl" type="url" maxlength="1000" required placeholder="https://..."></div><div class="field"><label for="manualTopic">主題</label><select class="control" id="manualTopic"><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select></div><div class="field"><label for="manualDesc">文章描述／自行整理的重點</label><textarea class="control" id="manualDesc" maxlength="2000"></textarea></div><p class="form-error" id="manualError"></p><div class="buttons" style="margin-top:18px"><button class="btn primary" type="submit">儲存文章</button><button class="btn" type="button" data-close="editDialog">取消</button></div></form></dialog>
 <dialog id="helpDialog"><div class="between" style="justify-content:space-between"><h2>歡迎使用 AI Insight Hub</h2><button class="icon-btn" data-close="helpDialog" aria-label="關閉">×</button></div><p class="muted">只要三步：① 搜尋新知 → ② 看五個問題的來源重點 → ③ 收藏或寫筆記。需要時才使用「雙週精選」與其他進階功能。</p><div class="notice">資料來自公開 API，讀不到時請稍後重試；沒有取得的內容不會編造。</div><button id="finishHelp" class="btn primary">開始探索 →</button></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="sources.js"></script>
+<script src="feed.js"></script>
+<script src="updates.js"></script>
 <script>
 'use strict';
-// AI Insight Hub single-file app — no private API keys, frameworks, or remote script dependencies.
 const $=id=>document.getElementById(id);
 const TOPICS=['AI Agent','模型／LLM','Computer Vision','開源工具','AI 工具','研究技術','產業動態','其他／未分類'];
 const GLOSSARY=[
@@ -306,33 +388,173 @@ const shortFmt=d=>{const t=new Date(d);return Number.isFinite(t.getTime())?new I
 const int=n=>new Intl.NumberFormat('zh-TW').format(Number(n)||0);
 const readJSON=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
 const savedData=readJSON(DATAKEY,{}), cached=readJSON(CACHEKEY,{});
-const state={view:'explore',from:'explore',itemId:null,search:'',source:'all',topic:'all',sort:'newest',shown:12,loading:false,fetchError:[],liveFrom:{gh:'',hn:''},sourceTs:{gh:0,hn:0},items:{gh:[],hn:[]},manual:Array.isArray(savedData.manual)?savedData.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))):[],saved:new Set(Array.isArray(savedData.saved)?savedData.saved:[]),notes:savedData.notes&&typeof savedData.notes==='object'?savedData.notes:{},snapshots:savedData.snapshots&&typeof savedData.snapshots==='object'?savedData.snapshots:{},reportIds:Array.isArray(savedData.reportIds)?savedData.reportIds:[],reportNotes:savedData.reportNotes&&typeof savedData.reportNotes==='object'?savedData.reportNotes:{},reportTitle:typeof savedData.reportTitle==='string'?savedData.reportTitle:'AI 雙週新知精選',reportIntro:typeof savedData.reportIntro==='string'?savedData.reportIntro:'',guideSeen:!!savedData.guideSeen};
+const state={view:'explore',from:'explore',itemId:null,search:'',source:'all',topic:'all',sort:'newest',shown:12,loading:false,period:'all',collection:{sources:InsightUpdates.fromCache(cached)},manual:Array.isArray(savedData.manual)?savedData.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))):[],saved:new Set(Array.isArray(savedData.saved)?savedData.saved:[]),notes:savedData.notes&&typeof savedData.notes==='object'?savedData.notes:{},snapshots:savedData.snapshots&&typeof savedData.snapshots==='object'?savedData.snapshots:{},reportIds:Array.isArray(savedData.reportIds)?savedData.reportIds:[],reportNotes:savedData.reportNotes&&typeof savedData.reportNotes==='object'?savedData.reportNotes:{},reportTitle:typeof savedData.reportTitle==='string'?savedData.reportTitle:'AI 雙週新知精選',reportIntro:typeof savedData.reportIntro==='string'?savedData.reportIntro:'',guideSeen:!!savedData.guideSeen};
 function persist(){try{localStorage.setItem(DATAKEY,JSON.stringify({manual:state.manual,saved:[...state.saved],notes:state.notes,snapshots:state.snapshots,reportIds:state.reportIds,reportNotes:state.reportNotes,reportTitle:state.reportTitle,reportIntro:state.reportIntro,guideSeen:state.guideSeen}))}catch{notify('儲存失敗：請檢查瀏覽器儲存空間。')}}
-function rememberCache(){try{localStorage.setItem(CACHEKEY,JSON.stringify({sources:{gh:{items:state.items.gh,ts:state.sourceTs.gh},hn:{items:state.items.hn,ts:state.sourceTs.hn}}}))}catch{notify('快取保存失敗，但本次資料仍可瀏覽。')}}
-for(const s of ['gh','hn']){const p=cached.sources?.[s];if(p&&Array.isArray(p.items)&&Number(p.ts)>0){state.items[s]=p.items.filter(x=>x&&x.id&&x.title&&validUrl(x.url)).slice(0,240);state.sourceTs[s]=p.ts;state.liveFrom[s]='快取';}}
+function rememberCache(){
+  const sources = {};
+  for(const [key, part] of Object.entries(state.collection.sources)){
+    sources[key] = {items:part.items.slice(0,350),ts:part.ts,partial:part.partial};
+  }
+  try{localStorage.setItem(CACHEKEY,JSON.stringify({sources}))}
+  catch{notify('快取保存失敗，本次資料仍可瀏覽。')}
+}
 function notify(s){const x=$('toast');x.textContent=s;x.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>x.classList.remove('show'),3200)}
-function classify(s,source){let t=String(s||'').toLowerCase();if(/\b(agent|agentic|autonomous|multi.agent|mcp)\b/.test(t))return'AI Agent';if(/\b(llm|language model|transformer|gpt|llama|qwen|gemini|claude|inference|reasoning model)\b/.test(t))return'模型／LLM';if(/\b(computer vision|vision|image recognition|object detection|yolo|segmentation)\b/.test(t))return'Computer Vision';if(/\b(arxiv|research|paper|benchmark|dataset|preprint|training method)\b/.test(t))return'研究技術';if(/\b(funding|acquisition|regulation|partnership|startup|industry|company)\b/.test(t))return'產業動態';if(/\b(tool|app|assistant|copilot|workflow|image generator|video generator)\b/.test(t))return'AI 工具';if(/\b(open.source|repository|framework|library|sdk|github)\b/.test(t)||source==='gh')return'開源工具';return'其他／未分類'}
-function aiRelevant(t){return /\b(ai|artificial intelligence|machine learning|deep learning|agentic|ai agent|llm|gpt|chatgpt|openai|claude|gemini|qwen|llama|diffusion|transformer|neural|pytorch|hugging face|computer vision|rag|model context protocol|mcp)\b/i.test(String(t||''))}
-function ghRecord(r){if(!r?.id||!r.full_name||!validUrl(r.html_url))return null;const date=r.pushed_at||r.updated_at||r.created_at;if(!Number.isFinite(new Date(date).getTime()))return null;const desc=String(r.description||'').trim();return{id:'gh-'+r.id,source:'gh',sourceName:'GitHub',title:String(r.full_name),desc:desc||'此儲存庫沒有提供說明，請開啟原始專案檢查。',url:r.html_url,date,created:r.created_at||'',category:classify(r.full_name+' '+desc,'gh'),metric:Math.max(0,Number(r.stargazers_count)||0),comments:0,lang:r.language||'',eventLabel:'最近推送',origin:'公開 API'};}
-function hnRecord(r){if(!r?.objectID||!r.title)return null;const title=String(r.title).trim();if(!aiRelevant(title+' '+(r.story_text||'')))return null;const date=r.created_at||new Date((Number(r.created_at_i)||0)*1000).toISOString();if(!Number.isFinite(new Date(date).getTime()))return null;return{id:'hn-'+r.objectID,source:'hn',sourceName:'Hacker News',title,desc:plainHN(r.story_text||'').slice(0,240)||'Hacker News 技術社群貼文。搜尋 API 未提供外部新聞全文，請開啟原始來源閱讀及核對。',url:validUrl(r.url)?r.url:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),discussion:'https://news.ycombinator.com/item?id='+encodeURIComponent(r.objectID),date,category:classify(title,'hn'),metric:Math.max(0,Number(r.points)||0),comments:Math.max(0,Number(r.num_comments)||0),eventLabel:'貼文發布',origin:'公開 API'};}
 const unique=a=>{const seen=new Set();return a.filter(x=>{if(!x||seen.has(x.id))return false;seen.add(x.id);return true})};
 async function getJSON(url,headers={}){const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,{signal:c.signal,headers});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
-async function getGH(){const d=new Date(now()-14*86400000).toISOString().slice(0,10);const q='topic:artificial-intelligence pushed:>='+d;const u='https://api.github.com/search/repositories?'+new URLSearchParams({q,sort:'updated',order:'desc',per_page:'70'});const data=await getJSON(u,{Accept:'application/vnd.github+json'});return unique((data.items||[]).map(ghRecord).filter(Boolean));}
-async function getHN(){const cutoff=Math.floor((now()-14*86400000)/1000);const qs=['artificial intelligence','LLM','AI agent'];const result=await Promise.allSettled(qs.map(async q=>{const u='https://hn.algolia.com/api/v1/search_by_date?'+new URLSearchParams({query:q,tags:'story',numericFilters:'created_at_i>'+cutoff,hitsPerPage:'70'});const d=await getJSON(u);return(d.hits||[]).map(hnRecord).filter(Boolean)}));const good=result.filter(x=>x.status==='fulfilled');if(!good.length)throw new Error('Hacker News 搜尋皆失敗');return unique(good.flatMap(x=>x.value));}
-async function refresh(force=false){if(state.loading)return;const age=now()-Math.min(...['gh','hn'].filter(s=>state.sourceTs[s]).map(s=>state.sourceTs[s]));if(!force&&state.sourceTs.gh&&state.sourceTs.hn&&age<15*60000){renderAll();return}state.loading=true;state.fetchError=[];$('refreshBtn').disabled=true;$('refreshBtn').textContent='◌ 載入中';renderStatus();const jobs=await Promise.allSettled([getGH(),getHN()]);jobs.forEach((r,i)=>{const s=['gh','hn'][i];if(r.status==='fulfilled'){state.items[s]=r.value.filter(x=>new Date(x.date).getTime()>=now()-14*86400000);state.sourceTs[s]=now();state.liveFrom[s]='本次取得';}else{state.fetchError.push(s==='gh'?'GitHub':'Hacker News');if(state.sourceTs[s])state.liveFrom[s]='舊快取';else state.liveFrom[s]='失敗';}});rememberCache();state.loading=false;$('refreshBtn').disabled=false;$('refreshBtn').textContent='⟳ 更新資料';renderAll();notify(state.fetchError.length?'部分資料來源未成功更新，請查看狀態提示。':'已更新公開資料樣本。');}
-function apiItems(){return unique([...state.items.gh,...state.items.hn]);}
+const feedURL=InsightUpdates.feedURL(location);
+async function refresh(force=false){
+  if(state.loading)return;
+  state.loading=true;
+  $('refreshBtn').disabled=true;
+  $('refreshLabel').textContent='更新中';
+  renderStatus();
+  try{
+    state.collection=await InsightUpdates.update({url:feedURL,prior:state.collection.sources,force});
+    if(!state.collection.generatedAt && state.period==='batch')state.period='all';
+    rememberCache();
+    if(force){
+      const parts=Object.values(state.collection.sources);
+      const errors=parts.filter(p=>p.error || p.partial);
+      notify(errors.length?'部分查詢未完成，請展開來源狀態查看。':'已從公開來源更新本機資料。');
+    }
+  }finally{
+    state.loading=false;
+    $('refreshBtn').disabled=false;
+    $('refreshLabel').textContent='即時更新';
+    renderAll();
+  }
+}
+function apiItems(){return InsightFeed.keys.flatMap(k=>state.collection.sources[k].items)}
 function allItems(includeArchived=false){const base=unique([...apiItems(),...state.manual]);if(includeArchived){const ids=new Set(base.map(x=>x.id));for(const [id,x]of Object.entries(state.snapshots)){if((state.saved.has(id)||state.reportIds.includes(id)||state.notes[id])&&!ids.has(id)&&x&&x.id&&validUrl(x.url)){base.push(x);ids.add(id);}}}return base;}
 const lookup=id=>allItems(true).find(x=>x.id===id);
-function within14(x){const ts=new Date(x.date).getTime();return Number.isFinite(ts)&&ts>=now()-14*86400000&&ts<=now()+86400000;}
+function within14(x){const ts=new Date(x.date).getTime();return Number.isFinite(ts)&&ts>=now()-InsightFeed.windowMs&&ts<=now();}
 function currentItems(){return allItems().filter(within14)}
 function sortItems(items,hot=false){return [...items].sort((a,b)=>hot?(b.metric||0)-(a.metric||0)||new Date(b.date)-new Date(a.date):new Date(b.date)-new Date(a.date))}
-function renderStatus(){let chunks=['GitHub','Hacker News'].map((name,i)=>{const s=['gh','hn'][i],n=state.items[s].filter(within14).length,t=state.sourceTs[s]?dateFmt(state.sourceTs[s])+' '+new Date(state.sourceTs[s]).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'尚未成功取得';return `${name}：${n} 筆（${state.liveFrom[s]||'等待載入'}，${t}）`});let cl=state.loading?'':state.fetchError.length?'error':state.sourceTs.gh&&state.sourceTs.hn?'good':'';const msg=state.loading?'正在連線至公開 API…':chunks.join('　｜　');$('status').className='status '+cl;$('status').innerHTML=`<span><strong>${state.loading?'正在更新資料':state.fetchError.length?'部分來源失敗／可能顯示舊快取':'公開資料狀態'}</strong><div>${html(msg)}</div>${state.fetchError.length?`<div style="color:var(--red)">更新失敗：${html(state.fetchError.join('、'))}。若快取存在則保留，否則該來源為空。</div>`:''}</span><small>近 14 天 · 有限查詢樣本</small>`;}
-function renderStats(){const items=currentItems(),gn=items.filter(x=>x.source==='gh').length,hn=items.filter(x=>x.source==='hn').length;const stats=[['本期收錄',items.length,'目前成功取得的樣本','✦'],['GitHub 專案',gn,'最近推送的 AI 專案','⌘'],['Hacker News',hn,'近期 AI 討論貼文','◈'],['我的收藏',state.saved.size,'本機儲存的收藏','☆']];$('stats').innerHTML=stats.map(([label,n,h,sym])=>`<div class="metric"><div class="metric-label">${html(label)}<span>${sym}</span></div><strong>${int(n)}</strong><small>${html(h)}</small></div>`).join('');const counts=Array.from({length:14},(_,i)=>{const date=new Date(now()-(13-i)*86400000).toISOString().slice(0,10);return{date,count:items.filter(x=>new Date(x.date).toISOString().slice(0,10)===date).length}});const max=Math.max(1,...counts.map(x=>x.count));$('dailyChart').innerHTML=counts.map((x,i)=>`<div class="chart-col" title="${x.date}：${x.count} 筆"><div class="chart-bar" style="height:${Math.max(3,Math.round(x.count/max*100))}%"></div>${[0,3,6,9,13].includes(i)?`<small>${x.date.slice(5)}</small>`:''}</div>`).join('');const totals=TOPICS.map(t=>[t,items.filter(x=>x.category===t).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6);$('topicBars').innerHTML=totals.length?totals.map(([t,n])=>`<div class="meter"><div class="meter-line"><span>${html(t)}</span><span>${n} 筆</span></div><div class="meter-track"><div style="width:${n/items.length*100}%"></div></div></div>`).join(''):'<p class="muted">尚未取得符合範圍的資料，無法繪製分布。</p>';const picks=['gh','hn'].flatMap(s=>sortItems(items.filter(x=>x.source===s),true).slice(0,2));$('featured').innerHTML=picks.length?picks.map(card).join(''):empty('目前沒有近 14 天的公開資料。請嘗試更新，或手動新增有來源的新知。');}
+const taipeiTime=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const batchItem=x=>!!state.collection.generatedAt&&x.source!=='manual'&&x.firstSeenAt===state.collection.generatedAt;
+function renderStatus(){
+  const {sources,generatedAt,stale,statuses={}}=state.collection;
+  const parts=Object.values(sources);
+  const missing=parts.every(p=>!p.items.length);
+  const error=parts.some(p=>p.error||p.partial)||Object.values(statuses).some(s=>s&&s!=='ok');
+  const live=parts.some(p=>p.via==='live');
+  const clock=generatedAt?taipeiTime.format(generatedAt):'';
+  let summary;
+  if(state.loading)summary='正在更新資料…';
+  else if(missing)summary='暫時無法取得資料，查看來源狀態';
+  else if(stale)summary='蒐集延遲，上次 ' + clock;
+  else if(error)summary='部分來源未更新，查看詳情';
+  else if(generatedAt)summary=(live?'已即時補查，上次蒐集 ':'上次蒐集 ')+clock;
+  else summary=live?'即時查詢，尚無蒐集紀錄':'目前顯示快取';
+  $('syncLabel').textContent=summary;
+  $('status').classList.toggle('warning',!state.loading&&(missing||stale||error||!generatedAt));
+  $('status').classList.toggle('busy',state.loading);
+  const rows=InsightFeed.keys.map(key=>{
+    const p=sources[key];
+    const sourceName=key==='gh'?'GitHub':'Hacker News';
+    const status={ok:'蒐集成功',partial:'部分蒐集成功',failed:'本批蒐集失敗'}[statuses[key]];
+    const via={cache:'瀏覽器快取',live:'即時查詢',feed:'蒐集檔'}[p.via];
+    const note=p.error?'即時查詢失敗':p.partial?'部分查詢成功':'';
+    const items=p.items.filter(within14);
+    const total=int(items.length)+' 筆'+(generatedAt?'，新增 '+int(items.filter(batchItem).length)+' 筆':'');
+    return `<div class="source-row"><strong>${sourceName}</strong><span>${total}</span>
+      <span>${[status,note].filter(Boolean).join('，')}</span><span>${p.ts?via+' '+taipeiTime.format(p.ts):'尚未取得'}</span></div>`;
+  });
+  const schedule=location.hostname.endsWith('.github.io')?'預定每天 08:17 蒐集一次。':'';
+  const description=generatedAt?'上次蒐集 '+clock+'。':feedURL?'尚未讀到蒐集檔。':'直接開啟檔案時使用即時查詢。';
+  $('sourceDetails').innerHTML=rows.join('')+`<p>${schedule}${description}時間以台灣為準。即時更新只會補查本機資料。</p>`;
+}
+function renderStats(){const items=currentItems(),gn=items.filter(x=>x.source==='gh').length,hn=items.filter(x=>x.source==='hn').length;const stats=[['本期收錄',items.length,'目前成功取得的樣本','✦'],['GitHub 專案',gn,'最近推送的 AI 專案','⌘'],['Hacker News',hn,'近期 AI 討論貼文','◈'],['我的收藏',state.saved.size,'本機儲存的收藏','☆']];$('stats').innerHTML=stats.map(([label,n,h,sym])=>`<div class="metric"><div class="metric-label">${html(label)}<span>${sym}</span></div><strong>${int(n)}</strong><small>${html(h)}</small></div>`).join('');const dateKey=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
+const days=new Map();
+for(const item of items){
+  const key=dateKey(Date.parse(item.date));
+  days.set(key,(days.get(key)||0)+1);
+}
+const counts=Array.from({length:14},(_,i)=>{
+  const date=dateKey(now()-(13-i)*86400000);
+  return {date,count:days.get(date)||0};
+});
+const max=Math.max(1,...counts.map(x=>x.count));$('dailyChart').innerHTML=counts.map((x,i)=>`<div class="chart-col" title="${x.date}：${x.count} 筆"><div class="chart-bar" style="height:${Math.max(3,Math.round(x.count/max*100))}%"></div>${[0,3,6,9,13].includes(i)?`<small>${x.date.slice(5)}</small>`:''}</div>`).join('');const totals=TOPICS.map(t=>[t,items.filter(x=>x.category===t).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6);$('topicBars').innerHTML=totals.length?totals.map(([t,n])=>`<div class="meter"><div class="meter-line"><span>${html(t)}</span><span>${n} 筆</span></div><div class="meter-track"><div style="width:${n/items.length*100}%"></div></div></div>`).join(''):'<p class="muted">尚未取得符合範圍的資料，無法繪製分布。</p>';const picks=['gh','hn'].flatMap(s=>sortItems(items.filter(x=>x.source===s),true).slice(0,2));$('featured').innerHTML=picks.length?picks.map(card).join(''):empty('目前沒有近 14 天的公開資料。請嘗試更新，或手動新增有來源的新知。');}
 function metricText(x){return x.source==='gh'?`★ ${int(x.metric)} 累積 Stars`:x.source==='hn'?`▲ ${int(x.metric)} Points · ${int(x.comments)} 留言`:'自行收錄 · 未查證'}
-function card(x){return`<article class="news-card"><div class="card-top"><span class="source-pill">${html(x.sourceName)} · ${html(x.eventLabel||'收錄')}</span><button class="star-btn ${state.saved.has(x.id)?'on':''}" data-save="${html(x.id)}" aria-label="${state.saved.has(x.id)?'取消收藏':'加入收藏'}" title="收藏文章">${state.saved.has(x.id)?'★':'☆'}</button></div><div><span class="tag ${x.source==='manual'?'manual':''}">${html(x.category||'其他／未分類')}</span><span class="card-time">　${dateFmt(x.date)}</span></div><h3>${html(x.title)}</h3><p>${html(x.desc)}</p><div class="card-foot"><small>${html(metricText(x))}</small><div class="card-actions"><button class="btn primary sm" data-open="${html(x.id)}">看重點 →</button></div></div></article>`}
+function card(x){
+  const saved=state.saved.has(x.id);
+  const label=saved?'取消收藏':'加入收藏';
+  const name=html(x.sourceName);
+  const stamp=Number.isFinite(Date.parse(x.date))?taipeiTime.format(new Date(x.date)):'日期未提供';
+  const domain=x.source==='hn'&&validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
+  const snippet=domain&&x.desc?.startsWith('Hacker News 技術社群貼文。')?'':x.desc;
+  const logo=x.source==='gh'
+    ?'<svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"><circle cx="5" cy="4" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="5" cy="16" r="2"/><path d="M5 6v8m0 0c0-5 10-1 10-7"/></svg>'
+    :x.source==='hn'?'<span class="hn-icon">Y</span>':'';
+  const metric=x.source==='gh'?'★ '+int(x.metric)+(x.lang?'　'+x.lang:''):x.source==='hn'?'▲ '+int(x.metric)+' 票　'+int(x.comments)+' 則留言':'自行收錄';
+  return `<article class="news-card">
+    <div class="card-top">
+      <span class="source-label">${logo}${name}</span>
+      <span class="card-time" title="${html(x.eventLabel)}">${stamp}</span>
+      <button class="star-btn ${saved?'on':''}" data-save="${html(x.id)}" aria-label="${label}" aria-pressed="${saved}" title="${label}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="${saved?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.9 5.9 6.6 1-4.8 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.8-4.6 6.6-1z"/></svg>
+      </button>
+    </div>
+    <h3><button data-open="${html(x.id)}">${html(x.title)}</button></h3>
+    ${snippet?`<p>${html(snippet)}</p>`:''}
+    ${domain?`<a class="domain" href="${cleanUrl(x.url)}" target="_blank" rel="noopener noreferrer">${html(domain)} ↗</a>`:''}
+    <div class="card-foot">
+      <span class="tag">${html(x.category||'其他／未分類')}</span>
+      <small title="${html(metricText(x))}">${html(metric)}</small>
+      <button class="read-link" data-open="${html(x.id)}">看重點 <span aria-hidden="true">→</span></button>
+    </div>
+  </article>`;
+}
 function empty(message){return`<div class="empty"><div style="font-size:30px;color:var(--purple)">◇</div><b>目前沒有符合條件的項目</b><p>${html(message)}</p><button class="btn sm" data-nav="manage">手動新增有來源的新知</button></div>`}
 function filtered(){let a=currentItems();const kw=state.search.trim().toLowerCase();if(kw)a=a.filter(x=>[x.title,x.desc,x.category,x.sourceName,x.lang].join(' ').toLowerCase().includes(kw));if(state.source!=='all')a=a.filter(x=>x.source===state.source);if(state.topic!=='all')a=a.filter(x=>x.category===state.topic);return a}
-function renderExplore(){const a=filtered();let content='';if(state.sort==='popular'&&state.source==='all'){for(const [s,title]of [['gh','GitHub · 依累積 Stars 排序'],['hn','Hacker News · 依 Points 排序'],['manual','自行收錄 · 不適用熱門排名']]){const rows=sortItems(a.filter(x=>x.source===s),true);if(rows.length)content+=`<div class="source-title">${title}（${rows.length} 筆）</div>`+rows.map(card).join('');}content=content||empty('換個關鍵字或來源試試看。');}else{const list=sortItems(a,state.sort==='popular');const shown=list.slice(0,state.shown);content=shown.length?shown.map(card).join(''):empty('可以清除搜尋字詞、切換分類，或重新整理資料。');$('moreBtn').hidden=list.length<=state.shown;}$('exploreGrid').innerHTML=content;if(state.sort==='popular'&&state.source==='all')$('moreBtn').hidden=true;$('searchCount').textContent=`符合條件 ${a.length} 筆；最近 14 天`;$('sampleNotice').textContent='GitHub Stars 與 HN Points 不直接比較';}
+function renderExplore(){
+  const matched=filtered();
+  const periods={
+    all:matched,
+    day:matched.filter(x=>Date.parse(x.date)>=now()-86400000),
+    batch:matched.filter(batchItem),
+  };
+  $('batchBtn').disabled=!state.collection.generatedAt;
+  $('batchBtn').title=state.collection.generatedAt?'只列出本批首次收錄的項目':'尚未讀到蒐集紀錄';
+  for(const button of document.querySelectorAll('[data-period]')){
+    const key=button.dataset.period;
+    button.setAttribute('aria-pressed',String(state.period===key));
+    $(key+'Count').textContent=key==='batch'&&$('batchBtn').disabled?'—':int(periods[key].length);
+  }
+  const rows=periods[state.period];
+  const hot=state.sort==='popular';
+  let content='',more=false;
+  if(hot&&state.source==='all'){
+    for(const [key,title]of [['gh','GitHub 依累積星數排序'],['hn','Hacker News 依票數排序'],['manual','自行收錄']]){
+      const group=sortItems(rows.filter(x=>x.source===key),true);
+      const limit=state.shown/2;
+      if(group.length)content+=`<div class="source-title">${title}（${int(group.length)} 筆）</div>`+group.slice(0,limit).map(card).join('');
+      if(group.length>limit)more=true;
+    }
+  }else{
+    const list=sortItems(rows,hot);
+    content=list.slice(0,state.shown).map(card).join('');
+    more=list.length>state.shown;
+  }
+  const loading=state.loading&&!apiItems().length;
+  const noItems=!currentItems().length;
+  const message=loading?'正在取得最新資料…':noItems?'暫時無法讀取新知':state.period==='batch'&&!matched.some(batchItem)?'本批沒有符合條件的新項目':'沒有符合篩選條件的項目';
+  const action=noItems?'重新查詢':'查看近 14 天全部項目';
+  $('exploreGrid').innerHTML=content||`<div class="empty"><b>${message}</b>${loading?'':`<button class="link-btn" data-reset-search>${action}</button>`}</div>`;
+  $('moreBtn').hidden=!more;
+  $('searchCount').textContent='共 '+int(rows.length)+' 筆';
+  $('sampleNotice').textContent=state.period==='batch'?'首次收錄時間以蒐集紀錄為準':hot?'各來源分開排名':'依專案推送或貼文發布時間排序';
+}
+$('exploreGrid').addEventListener('click',event=>{
+  if(!event.target.closest('[data-reset-search]'))return;
+  state.search=$('searchInput').value='';
+  state.topic=$('categorySelect').value='all';
+  state.source=$('sourceSelect').value='all';
+  state.period='all';
+  state.shown=12;
+  if(!currentItems().length)refresh(true);
+  else renderExplore();
+});
 function renderLibrary(){const items=allItems(true).filter(x=>state.saved.has(x.id));$('libraryCount').textContent=`收藏 ${items.length} 筆（其中 ${items.filter(x=>state.notes[x.id]).length} 筆有閱讀筆記）`;$('libraryGrid').innerHTML=items.length?sortItems(items).map(card).join(''):empty('尚未收藏任何文章。到探索頁點選 ☆ 即可收藏。')}
 function renderManage(){const items=sortItems(state.manual);$('manualGrid').innerHTML=items.length?items.map(x=>`<article class="news-card"><div><span class="tag manual">自行收錄 · 待查證</span><span class="card-time">　${dateFmt(x.date)}</span></div><h3>${html(x.title)}</h3><p>${html(x.desc)}</p><p style="color:var(--quiet);font-size:11px;overflow-wrap:anywhere">${html(x.url)}</p><div class="buttons" style="margin-top:auto;flex-wrap:wrap"><button class="btn sm" data-edit="${html(x.id)}">編輯</button><button class="btn sm danger" data-delete="${html(x.id)}">刪除</button><button class="btn sm" data-open="${html(x.id)}">閱讀</button></div></article>`).join(''):empty('還沒有自行收錄的文章。')}
 // v2.4: source-grounded article highlights and contextual terminology. No LLM/API key.
@@ -664,7 +886,7 @@ function renderFiveQuestions(x){
   rows.push(`<article class="five-card"><h4><span class="five-step">05 · Value</span>對學習／專題有何價值？</h4><p class="five-question">根據專案特性提出可探索的方向（非已證實成果）</p>${value?`<ul class="value-list">${value.items.map(t=>`<li>${html(t)}</li>`).join('')}</ul><p class="five-source">${html(value.provenance)} · 規則式推論，非 AI 生成</p>`:`<p class="five-missing">目前取得的來源不足以辨識這項資訊對學習或專題的具體價值，暫不推測。</p>`}</article>`);
   node.innerHTML=`<div class="five-head"><div><h3>快速掌握重點</h3><p>${isHN?'HN 以貼文內容為依據，無法替代外部新聞全文。':'只列出 README 或專案簡介有明確證據的內容。'}以下為來源原文摘錄，非 AI 生成的中文摘要。</p></div><span class="five-badge">${isHN?'Hacker News':x.source==='gh'?'GitHub README':'自行收錄'}</span></div><div class="five-grid">${rows.join('')}</div><p class="five-end">找不到明確證據時保留空缺；作者描述與網友觀點不等於獨立驗證。</p>`;
 }
-function readerOpen(id){const x=lookup(id);if(!x){notify('找不到文章，可能已從最新資料移除。');return}state.from=state.view==='reader'?state.from:state.view;state.itemId=id;const link=cleanUrl(x.url),translate='https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});$('readerContent').innerHTML=`<div class="eyebrow">${html(x.sourceName)} · ${html(x.category)}</div><h2 class="title">${html(x.title)}</h2><div class="meta-row"><span class="meta-chip">${html(x.eventLabel||'收錄')}：${dateFmt(x.date)}</span><span class="meta-chip">${html(metricText(x))}</span>${x.lang?`<span class="meta-chip">語言：${html(x.lang)}</span>`:''}${x.source==='manual'?'<span class="meta-chip">使用者自行收錄／待查證</span>':''}</div><div class="desc">${html(x.desc)}</div><section class="five-reader" id="readerFive" aria-live="polite"><h3>五個核心問題｜來源內容讀取中</h3><p class="muted">完成載入後，這裡會顯示來源可支持的重點與待查證事項。</p></section><h3 style="margin-top:23px" class="note-label">記下你的想法</h3><div class="field"><label for="readerNote">內容只儲存在這個瀏覽器</label><textarea class="control" id="readerNote" maxlength="5000" placeholder="這篇內容對你的學習或專題有什麼啟發？">${html(state.notes[id]||'')}</textarea></div><div class="reader-buttons"><button class="btn primary" data-save-note="${html(id)}">儲存筆記</button><button class="btn" data-save="${html(id)}">${state.saved.has(id)?'★ 已收藏':'☆ 收藏'}</button><a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">原始來源 ↗</a><details class="reader-more"><summary>其他操作</summary><div class="reader-more-actions"><button class="btn sm" data-report-add="${html(id)}">加入雙週精選</button><a class="btn sm" href="${html(translate)}" target="_blank" rel="noopener noreferrer">標題翻譯 ↗</a>${x.source==='hn'&&x.discussion?`<a class="btn sm" href="${cleanUrl(x.discussion)}" target="_blank" rel="noopener noreferrer">HN 討論串 ↗</a>`:''}${x.source==='manual'?`<button class="btn sm" data-edit="${html(x.id)}">編輯此文章</button>`:''}</div></details></div><details class="summary-panel" id="readerSummary" aria-live="polite"><h3>${x.source==='hn'?'HN 貼文／社群討論重點':'這篇文章的重點摘要'}</h3><p class="muted">正在讀取來源資料並擷取重點…</p></details><details class="terms-panel"><summary>這篇內容的核心術語</summary><h3 class="sr-only">${x.source==='hn'?'這則 HN 資訊的相關技術主題':'這個專案的核心技術概念'}</h3><p class="glossary-sub" id="glossaryCount">來源載入中</p><div class="glossary" id="readerGlossary"></div><p class="glossary-sub">${x.source==='hn'?'術語僅依 HN 標題、貼文或留言提及的內容選取；留言屬個人觀點，不能當成文章結論。':'僅顯示能在來源中找到依據的專案架構、元件與關鍵技術，不把 Docker、API、CLI 等通用工具硬湊成核心術語；不是 AI 自動分析。'}</p></details><details class="extended-reader" id="extendedReading" aria-live="polite"><summary>展開 README／HN 原始內容</summary><h3>完整來源內容 · 正在載入</h3><p class="muted">正在讀取 GitHub README 或 Hacker News 貼文與討論，稍候片刻…</p></details><p class="hint" style="margin-top:20px">外部翻譯按鈕會將「標題」送至 Google 翻譯頁面，不會自動翻譯完整原文；請保留專有名詞並自行核對。</p>`;switchView('reader');updateGlossary(x,'',true);loadExtendedContent(x)}
+function readerOpen(id){const x=lookup(id);if(!x){notify('找不到文章，可能已從最新資料移除。');return}state.from=state.view==='reader'?state.from:state.view;state.itemId=id;const link=cleanUrl(x.url),translate='https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});$('readerContent').innerHTML=`<div class="eyebrow">${html(x.sourceName)} · ${html(x.category)}</div><h2 class="title">${html(x.title)}</h2><div class="meta-row"><span class="meta-chip">${html(x.eventLabel||'收錄')}：${dateFmt(x.date)}</span><span class="meta-chip">${html(metricText(x))}</span>${Number.isSafeInteger(x.firstSeenAt)&&x.firstSeenAt>0&&x.firstSeenAt<=now()+300000?`<span class="meta-chip">首次收錄 ${taipeiTime.format(x.firstSeenAt)}</span>`:''}${x.lang?`<span class="meta-chip">語言：${html(x.lang)}</span>`:''}${x.source==='manual'?'<span class="meta-chip">使用者自行收錄／待查證</span>':''}</div><div class="desc">${html(x.desc)}</div><section class="five-reader" id="readerFive" aria-live="polite"><h3>五個核心問題｜來源內容讀取中</h3><p class="muted">完成載入後，這裡會顯示來源可支持的重點與待查證事項。</p></section><h3 style="margin-top:23px" class="note-label">記下你的想法</h3><div class="field"><label for="readerNote">內容只儲存在這個瀏覽器</label><textarea class="control" id="readerNote" maxlength="5000" placeholder="這篇內容對你的學習或專題有什麼啟發？">${html(state.notes[id]||'')}</textarea></div><div class="reader-buttons"><button class="btn primary" data-save-note="${html(id)}">儲存筆記</button><button class="btn" data-save="${html(id)}">${state.saved.has(id)?'★ 已收藏':'☆ 收藏'}</button><a class="btn" href="${link}" target="_blank" rel="noopener noreferrer">原始來源 ↗</a><details class="reader-more"><summary>其他操作</summary><div class="reader-more-actions"><button class="btn sm" data-report-add="${html(id)}">加入雙週精選</button><a class="btn sm" href="${html(translate)}" target="_blank" rel="noopener noreferrer">標題翻譯 ↗</a>${x.source==='hn'&&x.discussion?`<a class="btn sm" href="${cleanUrl(x.discussion)}" target="_blank" rel="noopener noreferrer">HN 討論串 ↗</a>`:''}${x.source==='manual'?`<button class="btn sm" data-edit="${html(x.id)}">編輯此文章</button>`:''}</div></details></div><details class="summary-panel" id="readerSummary" aria-live="polite"><h3>${x.source==='hn'?'HN 貼文／社群討論重點':'這篇文章的重點摘要'}</h3><p class="muted">正在讀取來源資料並擷取重點…</p></details><details class="terms-panel"><summary>這篇內容的核心術語</summary><h3 class="sr-only">${x.source==='hn'?'這則 HN 資訊的相關技術主題':'這個專案的核心技術概念'}</h3><p class="glossary-sub" id="glossaryCount">來源載入中</p><div class="glossary" id="readerGlossary"></div><p class="glossary-sub">${x.source==='hn'?'術語僅依 HN 標題、貼文或留言提及的內容選取；留言屬個人觀點，不能當成文章結論。':'僅顯示能在來源中找到依據的專案架構、元件與關鍵技術，不把 Docker、API、CLI 等通用工具硬湊成核心術語；不是 AI 自動分析。'}</p></details><details class="extended-reader" id="extendedReading" aria-live="polite"><summary>展開 README／HN 原始內容</summary><h3>完整來源內容 · 正在載入</h3><p class="muted">正在讀取 GitHub README 或 Hacker News 貼文與討論，稍候片刻…</p></details><p class="hint" style="margin-top:20px">外部翻譯按鈕會將「標題」送至 Google 翻譯頁面，不會自動翻譯完整原文；請保留專有名詞並自行核對。</p>`;switchView('reader');updateGlossary(x,'',true);loadExtendedContent(x)}
 
 // v2.1: deeper reading from official public APIs, without AI hallucinations or CORS proxies.
 const readingMemory=new Map();
@@ -853,7 +1075,10 @@ function renderReport(){const chosen=state.reportIds.map(lookup).filter(Boolean)
 function makeReport(markdown=true){const arr=state.reportIds.map(lookup).filter(Boolean),lines=[];lines.push(markdown?'# '+state.reportTitle:state.reportTitle,`產出日期：${dateFmt(new Date())}`,`資料範圍：以最近 14 天的公開資料為主；人工保存項目可能來自較早日期。`,`已選文章：${arr.length} 筆`,'','說明：本報告由使用者人工選題、編寫評論，程式按模板排版，未自動查證內容或呼叫 LLM。','');if(state.reportIntro)lines.push(markdown?'## 我的整體觀察':'我的整體觀察',state.reportIntro,'');arr.forEach((x,i)=>{lines.push(markdown?`## ${i+1}. ${x.title}`:`${i+1}. ${x.title}`,`來源：${x.sourceName}｜${dateFmt(x.date)}｜${x.category}`,`來源連結：${x.url}`,`來源資料／描述：${x.desc}`,`我的分析：${state.reportNotes[x.id]||'尚未填寫'}`,x.source==='manual'?'※ 本則由使用者自行收錄，網站未驗證內容。':'※ 資訊來自公開來源索引，客觀細節請回到原文核對。','');});if(!arr.length)lines.push('尚未挑選文章。請先從候選清單或探索頁加入。','');lines.push('— AI Insight Hub · 重要事實應以原始來源查證 —');return lines.join('\n')}
 function renderAll(){renderStatus();renderStats();renderExplore();renderLibrary();renderManage();if(state.view==='report')renderReport();}
 function switchView(view){if(!['overview','explore','reader','library','report','manage','about'].includes(view))return;state.view=view;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id==='page-'+view));document.querySelectorAll('[data-nav]').forEach(e=>e.classList.toggle('active',e.dataset.nav===view));if($('moreMenu'))$('moreMenu').open=false;if(view==='report')renderReport();if(view==='library')renderLibrary();if(view==='manage')renderManage();try{history.replaceState(null,'','#'+(view==='reader'?'reader':view))}catch{}window.scrollTo({top:0,behavior:'instant'});}
-function toggleSave(id){const x=lookup(id);if(!x)return;if(state.saved.has(id)){state.saved.delete(id)}else{state.saved.add(id);state.snapshots[id]={...x};}persist();renderAll();if(state.view==='reader')readerOpen(id);notify(state.saved.has(id)?'已收藏文章。':'已取消收藏。')}
+function toggleSave(id){const x=lookup(id);if(!x)return;if(state.saved.has(id)){state.saved.delete(id)}else{state.saved.add(id);state.snapshots[id]={...x};}persist();renderAll();if(state.view==='reader'){
+  const button=$('readerContent').querySelector('button[data-save]');
+  if(button)button.textContent=state.saved.has(id)?'★ 已收藏':'☆ 收藏';
+}notify(state.saved.has(id)?'已收藏文章。':'已取消收藏。')}
 function editOpen(id=''){const x=state.manual.find(i=>i.id===id);$('editTitle').textContent=x?'編輯自行收錄的新知':'新增 AI 新知';$('manualId').value=x?.id||'';$('manualTitle').value=x?.title||'';$('manualUrl').value=x?.url||'';$('manualTopic').value=x?.category||'AI Agent';$('manualDesc').value=x?.desc||'';$('manualError').textContent='';$('editDialog').showModal();}
 function download(name,content,type='text/plain;charset=utf-8'){const blob=new Blob([content],{type}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function exportLibrary(md){const items=allItems(true).filter(x=>state.saved.has(x.id));let content=(md?'# ':'')+'AI Insight Hub｜我的知識庫\n\n';items.forEach((x,i)=>content+=`${md?'## ':''}${i+1}. ${x.title}\n來源：${x.sourceName}｜${dateFmt(x.date)}\n網址：${x.url}\n分類：${x.category}\n筆記：${state.notes[x.id]||'尚未撰寫'}\n\n`);return content}
@@ -861,6 +1086,15 @@ function backup(){return JSON.stringify({format:'AIInsightHubBackup',version:2,e
 function restore(s){const obj=JSON.parse(s);if(obj?.format!=='AIInsightHubBackup'||obj.version!==2||!obj.data||!Array.isArray(obj.data.manual)||!Array.isArray(obj.data.saved))throw new Error('檔案不是 AI Insight Hub v2 的有效備份');const a=obj.data;if(a.manual.length>500||a.saved.length>1500)throw new Error('備份資料筆數超過安全上限');state.manual=a.manual.filter(x=>x&&String(x.id||'').startsWith('manual-')&&validUrl(x.url)&&Number.isFinite(Date.parse(x.date))&&String(x.title||'').length<=180).map(x=>({...x,source:'manual',sourceName:'自行收錄',eventLabel:'收錄',metric:0,category:TOPICS.includes(x.category)?x.category:'其他／未分類'}));state.saved=new Set(a.saved.filter(x=>typeof x==='string'&&x.length<=150));const cleanNotes={};for(const [k,v] of Object.entries(a.notes||{})){if(k.length<160&&typeof v==='string')cleanNotes[k]=v.slice(0,5000)}state.notes=cleanNotes;const snaps={};for(const [k,v] of Object.entries(a.snapshots||{})){if(v&&k.length<160&&v.id===k&&validUrl(v.url)&&typeof v.title==='string')snaps[k]={...v,title:v.title.slice(0,180),desc:String(v.desc||'').slice(0,2500)}}state.snapshots=snaps;state.reportIds=(Array.isArray(a.reportIds)?a.reportIds:[]).filter(x=>typeof x==='string'&&x.length<160).slice(0,60);state.reportNotes={};for(const [k,v] of Object.entries(a.reportNotes||{})){if(k.length<160&&typeof v==='string')state.reportNotes[k]=v.slice(0,2500)}state.reportTitle=String(a.reportTitle||'AI 雙週新知精選').slice(0,120);state.reportIntro=String(a.reportIntro||'').slice(0,4000);persist();renderAll();}
 // All controls are real actions: routed through click delegation, never illustrative buttons.
 document.addEventListener('click',e=>{const jump=e.target.closest('[data-write-five]');if(jump){const n=$('readerNote');if(n){n.scrollIntoView({behavior:'smooth',block:'center'});n.focus({preventScroll:true})}return}const cp=e.target.closest('[data-copy-summary]');if(cp){copyAISummary(cp.dataset.copySummary);return}const nav=e.target.closest('[data-nav]');if(nav){switchView(nav.dataset.nav);return}const x=e.target.closest('[data-close]');if(x){$(x.dataset.close)?.close();return}const retry=e.target.closest('[data-retry-read]');if(retry){const target=lookup(retry.dataset.retryRead);if(target)loadExtendedContent(target);return}const open=e.target.closest('[data-open]');if(open){readerOpen(open.dataset.open);return}const save=e.target.closest('[data-save]');if(save){toggleSave(save.dataset.save);return}const note=e.target.closest('[data-save-note]');if(note){state.notes[note.dataset.saveNote]=$('readerNote').value;const item=lookup(note.dataset.saveNote);if(item)state.snapshots[item.id]={...item};persist();notify('已儲存筆記至此瀏覽器。');return}const add=e.target.closest('[data-report-add]');if(add){if(!state.reportIds.includes(add.dataset.reportAdd)){const item=lookup(add.dataset.reportAdd);if(item){state.reportIds.push(item.id);state.snapshots[item.id]={...item};persist();renderReport();notify('已加入雙週精選。')}}return}const move=e.target.closest('[data-report-move]');if(move){const id=move.dataset.reportMove,i=state.reportIds.indexOf(id),j=i+(move.dataset.direction==='up'?-1:1);if(i>=0&&j>=0&&j<state.reportIds.length){[state.reportIds[i],state.reportIds[j]]=[state.reportIds[j],state.reportIds[i]];persist();renderReport()}return}const remove=e.target.closest('[data-report-remove]');if(remove){state.reportIds=state.reportIds.filter(x=>x!==remove.dataset.reportRemove);persist();renderReport();return}const edit=e.target.closest('[data-edit]');if(edit){editOpen(edit.dataset.edit);return}const del=e.target.closest('[data-delete]');if(del){const id=del.dataset.delete;if(!confirm('確定刪除此則自行新增的資訊嗎？'))return;state.manual=state.manual.filter(x=>x.id!==id);state.saved.delete(id);state.reportIds=state.reportIds.filter(x=>x!==id);delete state.snapshots[id];delete state.notes[id];delete state.reportNotes[id];persist();renderAll();if(state.view==='reader')switchView('manage');notify('已刪除自行新增項目。');return}const exp=e.target.closest('[data-export]');if(exp){const md=exp.dataset.export==='md';download('AI_Insight_Hub_我的筆記.'+(md?'md':'txt'),exportLibrary(md));return}const dl=e.target.closest('[data-report-download]');if(dl){const md=dl.dataset.reportDownload==='md';download('AI_Insight_Hub_雙週精選.'+(md?'md':'txt'),makeReport(md));return}const create=e.target.closest('[data-create]');if(create){editOpen();return}});
+$('status').addEventListener('click',()=>{
+  $('sourceDetails').hidden=!$('sourceDetails').hidden;
+  $('status').setAttribute('aria-expanded',String(!$('sourceDetails').hidden));
+});
+document.querySelectorAll('[data-period]').forEach(btn=>btn.addEventListener('click',()=>{
+  state.period=btn.dataset.period;
+  state.shown=12;
+  renderExplore();
+}));
 $('refreshBtn').addEventListener('click',()=>refresh(true));$('createBtn').addEventListener('click',()=>editOpen());$('homeBrand').addEventListener('click',e=>{e.preventDefault();switchView('explore')});$('readerBack').addEventListener('click',()=>switchView(state.from==='reader'?'explore':state.from));
 $('searchInput').addEventListener('input',e=>{state.search=e.target.value;state.shown=12;renderExplore()});$('sourceSelect').addEventListener('change',e=>{state.source=e.target.value;state.shown=12;renderExplore()});$('categorySelect').addEventListener('change',e=>{state.topic=e.target.value;state.shown=12;renderExplore()});$('sortSelect').addEventListener('change',e=>{state.sort=e.target.value;state.shown=12;renderExplore()});$('moreBtn').addEventListener('click',()=>{state.shown+=12;renderExplore()});
 $('editForm').addEventListener('submit',e=>{e.preventDefault();const title=$('manualTitle').value.trim(),url=$('manualUrl').value.trim(),id=$('manualId').value,category=$('manualTopic').value,desc=$('manualDesc').value.trim();if(!title||!validUrl(url)){$('manualError').textContent='請填寫標題及有效的 http(s) 原始網址。';return}if(id){const i=state.manual.findIndex(x=>x.id===id);if(i>=0){state.manual[i]={...state.manual[i],title,url,category,desc:desc||'使用者自行收錄，未提供描述。'};if(state.snapshots[id])state.snapshots[id]={...state.manual[i]}}}else{const x={id:'manual-'+now()+'-'+Math.random().toString(36).slice(2,7),source:'manual',sourceName:'自行收錄',title,url,category,desc:desc||'使用者自行收錄，未提供描述。',date:new Date().toISOString(),eventLabel:'收錄',metric:0,origin:'人工新增'};state.manual.unshift(x)}persist();$('editDialog').close();renderAll();switchView('manage');notify(id?'已更新文章。':'已新增文章。')});
@@ -869,7 +1103,7 @@ $('backupBtn').addEventListener('click',()=>download('AI_Insight_Hub_完整備�
 $('themeBtn').addEventListener('click',()=>{const light=document.documentElement.dataset.theme==='light';document.documentElement.dataset.theme=light?'dark':'light';$('themeBtn').textContent=light?'☀':'☾';try{localStorage.setItem(THEMEKEY,light?'dark':'light')}catch{}});
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('finishHelp').addEventListener('click',()=>{$('helpDialog').close();state.guideSeen=true;persist();switchView('explore')});for(const id of ['helpDialog','editDialog'])$(id).addEventListener('click',e=>{if(e.target.id===id)e.target.close()});
 try{const pref=localStorage.getItem(THEMEKEY);document.documentElement.dataset.theme=pref==='dark'?'dark':'light';$('themeBtn').textContent=pref==='dark'?'☀':'☾'}catch{document.documentElement.dataset.theme='light';$('themeBtn').textContent='☾'}
-renderAll();switchView(['overview','explore','library','report','manage','about'].includes(location.hash.slice(1))?location.hash.slice(1):'explore');refresh();
+switchView(['overview','explore','library','report','manage','about'].includes(location.hash.slice(1))?location.hash.slice(1):'explore');refresh();renderAll();
 </script>
 </body>
 </html>
