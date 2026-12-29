@@ -14,6 +14,23 @@ class TranslationTest(unittest.TestCase):
         self.assertEqual(translate.prepare('World Models for Autonomous Driving')[1],
                          ['世界模型', '自動駕駛'])
 
+    def test_reviewed_brief_catalog_has_unique_source_urls_and_readable_text(self):
+        path = Path(translate.__file__).with_name('briefs.json')
+        entries = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=list)
+        self.assertEqual(len(dict(entries)), len(entries))
+        for url, brief in entries:
+            with self.subTest(url=url):
+                self.assertRegex(url, r'^https?://\S+$')
+                self.assertRegex(brief, translate.HAN)
+                self.assertEqual(brief.strip(), brief)
+                self.assertNotIn('�', brief)
+
+    def test_memory_and_access_terms_have_distinct_translations(self):
+        labels = translate.prepare('Agent memory with access control and data masking')[1]
+        self.assertEqual(labels, ['代理記憶', '存取控制', '資料遮蔽'])
+        self.assertTrue(translate.usable('Extensible cloud-native runtime', '可擴充的雲端原生執行環境'))
+        self.assertFalse(translate.usable('Sovereign agents', '君主代理'))
+
     def test_preserve_figures_units_and_order(self):
         source = 'Improve speed by 1.5% from 2 to 3'
         self.assertTrue(translate.usable(source, '速度提高 1.5％，從 2 到 3'))

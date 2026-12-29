@@ -67,6 +67,7 @@ def excerpt(raw):
 GLOSSARY = {
     'AI-powered': 'AI 驅動的', 'AI-driven': 'AI 驅動的', 'AI-assisted': 'AI 輔助的',
     'AI prompts?': 'AI 提示詞', 'AI chats?': 'AI 對話', 'embodied AI': '具身 AI',
+    'agent memory': '代理記憶',
     'AI coding agents?': 'AI 程式設計代理', 'coding agents?': '程式設計代理',
     'coding tools?': '程式設計工具', 'AI agents?': 'AI 代理', 'subagents?': '子代理',
     'agentic AI': '代理式 AI', 'agent skills?': '代理技能', 'agent orchestration': '代理協調',
@@ -97,6 +98,11 @@ GLOSSARY = {
     'updated daily': '每日更新', 'world models?': '世界模型', 'autonomous driving': '自動駕駛',
     'operating systems?': '作業系統', 'pair program(?:ming)?': '結對程式設計',
     'vulnerability disclosure': '漏洞揭露', 'AI updates?': 'AI 更新',
+    'access controls?': '存取控制', 'data masking': '資料遮蔽', 'shared memory': '共享記憶體',
+    'long[- ]term memory': '長期記憶', 'memory layers?': '記憶層',
+    'extensible': '可擴充的', 'distributed systems?': '分散式系統', 'cloud[- ]native': '雲端原生',
+    'reinforcement learning': '強化學習', 'imitation learning': '模仿學習',
+    'deadlines?': '截止日期', 'from scratch': '從頭開始', 'real[- ]time': '即時',
     'AI slop': 'AI 生成的低品質內容', 'sycophancy': '迎合行為',
     'fine[- ]tuning': '微調', 'honeypots?': '誘捕系統', 'orchestration': '協調管理',
 }
@@ -239,6 +245,7 @@ def usable(source, result):
         (r'\b(?:payment|pays?)\b', r'鐵路'),
         (r'\b(?:security|secrets?)\b', r'全權證書'),
         (r'\bon the fly\b', r'蒼蠅'),
+        (r'\bsovereign\b', r'君主'),
         (r'\b(?:jobs?|salaries|careers?)\b', r'爬行的上市|爬行的列表|工作日更新'),
         (r'\boverwhelm\b', r'覆蓋'),
         (r'\bmade[- ]up\b', r'化妝'),

@@ -345,7 +345,7 @@ select.control { height: 46px }
     border-radius: 18px;
   }
   .digest-list::-webkit-scrollbar { display: none }
-  .digest-list article { flex: none; width: 100%; scroll-snap-align: start; min-width: 0 }
+  .digest-list article { flex: none; width: 100%; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0 }
   .digest-list article:first-child a {
     padding: 22px;
     background: linear-gradient(100deg,#1c1646f5 2%,#231a56ad 41%,#281f6200 73%),
