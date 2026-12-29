@@ -2,8 +2,8 @@ name: Collect AI insights
 
 on:
   schedule:
-    # 台灣時間每天 08:17
-    - cron: '17 0 * * *'
+    # 台灣時間每天 02:17、08:17、14:17、20:17
+    - cron: '17 */6 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,6 +12,7 @@ on:
       - scripts/**
       - sources.js
       - feed.js
+      - updates.js
 
 permissions:
   contents: write
@@ -24,7 +25,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     defaults:
       run:
         shell: bash
@@ -58,6 +59,22 @@ jobs:
         run: node scripts/collect.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+
+      - name: Translate public excerpts to Traditional Chinese
+        timeout-minutes: 9
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/translate"
+          "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
+          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py
+
+      - name: Validate final feed
+        run: node -e "require('./feed.js').readFeed(require('./data/feed.json'))"
 
       - name: Publish feed.json
         env:

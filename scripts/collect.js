@@ -2,8 +2,41 @@
 
 const {mkdir, readFile, rename, writeFile} = require('node:fs/promises');
 const path = require('node:path');
-const {fetchSource} = require('../sources.js');
-const {keys, mergeItems, readFeed} = require('../feed.js');
+const {fetchSource, publishers, validRelease, storyText} = require('../sources.js');
+const {keys, mergeItems, readFeed, windowMs} = require('../feed.js');
+const {fetchRSS} = require('./rss.js');
+
+// Optional enrichment, limited to eight repositories actually returned by this batch.
+// A successful search remains usable when releases are unavailable or throttled.
+async function addReleases(items, {fetchImpl, token, now}) {
+  const targets = items.filter(x => x.observedAt === now)
+    .sort((a, b) => b.metric - a.metric).slice(0, 8);
+  const headers = {Accept: 'application/vnd.github+json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  for (const item of targets) {
+    try {
+      const response = await fetchImpl('https://api.github.com/repos/' + item.title + '/releases/latest', {
+        headers, signal: AbortSignal.timeout(8000), redirect: 'error',
+      });
+      if ([403, 429].includes(response.status)) break;
+      if (response.status === 404) delete item.release;
+      if (!response.ok) continue;
+      const release = await response.json();
+      if (!release || release.draft || release.prerelease) continue;
+      const data = {
+        tag: release.tag_name, url: release.html_url, date: release.published_at,
+        title: storyText(release.name), desc: storyText(release.body).slice(0, 500),
+      };
+      const ts = Date.parse(data.date);
+      if (item.release?.zhSummary && item.release.url === data.url && item.release.desc === data.desc) {
+        data.zhSummary = item.release.zhSummary;
+      }
+      if (validRelease(data, item.url) && ts <= now && ts >= now - windowMs) item.release = data;
+    } catch {
+      // Retain any previously verified release within the 14-day window.
+    }
+  }
+}
 
 async function collect({file = path.join(__dirname, '../data/feed.json'),
                         now = Date.now(), fetchImpl = globalThis.fetch, token = ''} = {}) {
@@ -16,7 +49,9 @@ async function collect({file = path.join(__dirname, '../data/feed.json'),
   }
   if (previous?.generatedAt > now) throw new Error('現有資料較新，取消覆寫');
 
-  const jobs = await Promise.allSettled(keys.map(key => fetchSource(key, {now, fetchImpl, token})));
+  const jobs = await Promise.allSettled(keys.map(key => Object.hasOwn(publishers, key)
+    ? fetchRSS(key, {now, fetchImpl})
+    : fetchSource(key, {now, fetchImpl, token, scheduled: true})));
   const sources = {};
   for (const [index, key] of keys.entries()) {
     const result = jobs[index];
@@ -32,6 +67,7 @@ async function collect({file = path.join(__dirname, '../data/feed.json'),
   if (jobs.every(job => job.status === 'rejected')) {
     throw new Error('全部來源失敗，保留原始檔案。' + jobs.map(job => job.reason.message).join(' / '));
   }
+  if (sources.gh.status !== 'failed') await addReleases(sources.gh.items, {fetchImpl, token, now});
   const feed = readFeed({version: 1, generatedAt: now, sources}, now);
   await mkdir(path.dirname(file), {recursive: true});
   const temporary = file + '.' + process.pid + '.tmp';

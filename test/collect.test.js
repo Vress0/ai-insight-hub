@@ -38,7 +38,8 @@ test('collection merges IDs, updates metrics, retains missed records and expires
   const updated = {...repo, pushed_at: iso(next), stargazers_count: 15};
   const second = await run(next, [updated], [{...story, objectID: '4', created_at: iso(next)}]);
   assert.deepEqual(second.sources.gh.items, [
-    {...first.sources.gh.items[0], date: iso(next), metric: 15, firstSeenAt: start},
+    {...first.sources.gh.items[0], date: iso(next), metric: 15, firstSeenAt: start,
+      starGain: 5, starGainSince: start, observedAt: next, trend: [[start, 10], [next, 15]]},
   ]);
   assert.deepEqual(second.sources.hn.items.map(x => [x.id, x.firstSeenAt]), [
     ['hn-4', next], ['hn-2', start],
@@ -83,4 +84,58 @@ test('invalid or newer feeds are rejected without overwriting them', async t => 
     await assert.rejects(run(start + 1000));
     assert.equal(await readFile(file, 'utf8'), bad);
   }
+});
+
+test('repeated observations track net star and discussion gains without inventing counts', async t => {
+  const {run} = await fixture(t);
+  const hour = 3600000;
+  const first = await run(start, [repo], [{...story, num_comments: 4}]);
+  assert.equal(first.sources.hn.items[0].commentGain, undefined);
+  const next = await run(start + 6 * hour, [{...repo, stargazers_count: 15}], [{...story, num_comments: 10}]);
+  assert.equal(next.sources.hn.items[0].commentGain, 6);
+  assert.equal(next.sources.hn.items[0].commentGainSince, start);
+  const third = await run(start + 12 * hour, [{...repo, stargazers_count: 19}], [{...story, num_comments: 2}]);
+  assert.equal(third.sources.gh.items[0].starGain, 9);
+  assert.equal(third.sources.hn.items[0].commentGain, 0);
+  const missed = await run(start + 18 * hour, null);
+  assert.deepEqual(missed.sources.gh.items, third.sources.gh.items);
+  const late = await run(start + 37 * hour);
+  assert.equal(late.sources.gh.items[0].starGain, undefined);
+  assert.deepEqual(late.sources.gh.items[0].trend, [[start + 37 * hour, 10]]);
+});
+
+test('only actual recent releases may enrich matching GitHub repositories', async t => {
+  const {file} = await fixture(t);
+  const release = {
+    published_at: iso(start), tag_name: 'v2.5', name: 'Update', body: 'A faster <b>tool</b>.',
+    html_url: repo.html_url + '/releases/tag/v2.5',
+  };
+  const attempts = [];
+  const run = (now, data) => collect({file, now, token: 'only-github', fetchImpl: async (url, options) => {
+    const {hostname, pathname} = new URL(url);
+    attempts.push({hostname, pathname, headers: options.headers});
+    if (hostname !== 'api.github.com') return {ok: false, status: 503};
+    if (pathname === '/search/repositories') return Response.json({items: [repo]});
+    if (pathname === '/repos/ai/tools/releases/latest') return Response.json(data);
+    throw new Error('unexpected request');
+  }});
+  for (const extra of [{draft: true}, {prerelease: true}, {html_url: 'https://example.org/v2.5'},
+    {published_at: iso(start - 15 * 86400000)}, {published_at: iso(start + 1000)}]) {
+    const feed = await run(start, {...release, ...extra});
+    assert.equal(feed.sources.gh.items[0].release, undefined);
+  }
+  const feed = await run(start + 2000, release);
+  const [entry] = feed.sources.gh.items;
+  assert.deepEqual(entry.release, {title: 'Update', tag: 'v2.5', desc: 'A faster tool.',
+    date: iso(start), url: release.html_url});
+  for (const {hostname, headers} of attempts) {
+    assert.equal(headers.Authorization, hostname === 'api.github.com' ? 'Bearer only-github' : undefined);
+  }
+  const translated = {...entry, zhTitle: '專案', zhSummary: '已翻譯的介紹'};
+  const updated = {...entry};
+  delete updated.release;
+  const [retained] = mergeItems([translated], [updated], start + 3000);
+  assert.deepEqual(retained.release, entry.release);
+  assert.equal(retained.zhSummary, translated.zhSummary);
+  assert.equal(mergeItems([translated], [{...updated, desc: 'changed'}], start + 4000)[0].zhSummary, undefined);
 });

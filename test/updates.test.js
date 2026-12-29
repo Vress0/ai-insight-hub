@@ -12,7 +12,7 @@ const hn = 'hn.algolia.com';
 const response = data => ({ok: true, json: async () => data});
 
 function snapshot(ts = now - hour) {
-  const shared = {firstSeenAt: ts, date: new Date(ts).toISOString(), desc: 'LLM', category: '工具',
+  const shared = {firstSeenAt: ts, date: new Date(ts).toISOString(), desc: 'LLM', category: '工具', tags: ['工具'], hasBody: true,
     eventLabel: '更新', metric: 10, comments: 0};
   const part = item => ({status: 'ok', ts, items: [{...shared, ...item}]});
   return {version: 1, generatedAt: ts, sources: {
@@ -45,8 +45,8 @@ test('Pages uses the project data branch, local HTTP uses the file, file mode sk
   assert.equal(feedURL(new URL('file:///index.html')), null);
 });
 
-test('fresh snapshots suppress live requests through the 26 hour boundary', async () => {
-  const feed = snapshot(now - 26 * hour);
+test('fresh snapshots suppress live requests through the 8 hour boundary', async () => {
+  const feed = snapshot(now - 8 * hour);
   const result = await run(feed);
   assert.equal(result.hosts.size, 0);
   assert.equal(result.stale, false);
@@ -55,7 +55,7 @@ test('fresh snapshots suppress live requests through the 26 hour boundary', asyn
 });
 
 test('missing, invalid and overdue feeds trigger live lookup without fabricating a run', async () => {
-  const stale = snapshot(now - 26 * hour - 1);
+  const stale = snapshot(now - 8 * hour - 1);
   for (const feed of [null, {version: 0}, stale]) {
     const result = await run(feed);
     assert.deepEqual(result.hosts, new Set([github, hn]));
@@ -91,4 +91,33 @@ test('manual refresh bypasses fresh cache and merges live items without assignin
   const recovered = await run(feed, {prior: fromCache(result, now), force: true, offline: true});
   assert.equal(recovered.sources.gh.error, true);
   assert.equal(recovered.sources.gh.items[0].metric, 50);
+});
+
+test('older two-source snapshots and browser caches drop placeholder descriptions before search', async () => {
+  const feed = snapshot();
+  const {items: [item]} = feed.sources.hn;
+  delete item.hasBody;
+  delete item.tags;
+  item.desc = 'Hacker News 技術社群貼文。搜尋 API 未提供外部新聞全文，請開啟原始來源閱讀及核對。';
+  const result = await run(feed);
+  for (const sources of [result.sources, fromCache(feed, now)]) {
+    assert.equal(sources.hn.items[0].desc, '');
+    assert.equal(sources.hn.items[0].hasBody, false);
+    assert.ok(sources.hn.items[0].tags.length);
+    for (const key of ['official', 'research', 'tw']) assert.deepEqual(sources[key].items, []);
+  }
+});
+
+test('a delayed 24-hour snapshot refreshes public APIs and retains scheduled publisher content', async () => {
+  const feed = snapshot(now - 25 * hour);
+  const {ts} = feed.sources.gh;
+  const article = {...feed.sources.gh.items[0], source: 'official', sourceName: 'OpenAI',
+    id: 'official-12345678901234567890', url: 'https://openai.com/index/sample'};
+  feed.sources.official = {ts, status: 'ok', items: [article]};
+  const result = await run(feed);
+  assert.equal(result.stale, true);
+  assert.deepEqual(result.hosts, new Set([github, hn]));
+  assert.deepEqual(result.sources.official.items, [article]);
+  assert.equal(result.sources.gh.items[0].date, new Date(now).toISOString());
+  assert.equal(result.sources.hn.items[0].date, new Date(now).toISOString());
 });

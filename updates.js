@@ -4,8 +4,8 @@
 
   const inNode = typeof module !== 'undefined' && module.exports;
   const {keys, mergeItems, readFeed} = inNode ? require('./feed.js') : globalThis.InsightFeed;
-  const {validItem, fetchSource} = inNode ? require('./sources.js') : globalThis.InsightSources;
-  const staleAfter = 26 * 60 * 60 * 1000;
+  const {validItem, fetchSource, publishers} = inNode ? require('./sources.js') : globalThis.InsightSources;
+  const staleAfter = 8 * 60 * 60 * 1000;
   const cacheFor = 15 * 60 * 1000;
 
   function feedURL(location) {
@@ -30,7 +30,7 @@
     return sources;
   }
 
-  async function update({url, prior, force = false, fetchImpl = globalThis.fetch, now = Date.now()}) {
+  async function update({url, prior = {}, force = false, fetchImpl = globalThis.fetch, now = Date.now()}) {
     let feed;
     if (url) {
       try {
@@ -45,8 +45,8 @@
     const sources = {};
     await Promise.all(keys.map(async key => {
       const part = feed?.sources[key];
-      const previous = prior[key];
-      let current = {...previous, via: 'cache', error: false};
+      const previous = prior[key] || {items: [], ts: 0, partial: false};
+      let current = {...previous, items: mergeItems([], previous.items, now), via: 'cache', error: false};
       if (part) {
         const newer = previous.ts > part.ts;
         current = {
@@ -56,12 +56,17 @@
           partial: newer ? previous.partial : part.status === 'partial',
         };
       }
+      if (Object.hasOwn(publishers, key)) {
+        // RSS publishers are fetched by the scheduled collector only, not by every visitor.
+        sources[key] = current;
+        return;
+      }
       const needsLive = !part || stale || part.status !== 'ok' || !current.items.length;
       const recentCache = current.via === 'cache' && now - current.ts < cacheFor && current.items.length;
       if (force || (needsLive && !recentCache)) {
         try {
           const {items, partial} = await fetchSource(key, {now, fetchImpl});
-          current = {items: mergeItems(current.items, items, now), ts: now, via: 'live', partial};
+          current = {items: mergeItems(current.items, items, now, false, true), ts: now, via: 'live', partial};
         } catch {
           current.error = true;
         }
@@ -69,10 +74,10 @@
       sources[key] = current;
     }));
     return {sources, generatedAt: feed?.generatedAt, stale,
-      statuses: Object.fromEntries(keys.map(k => [k, feed?.sources[k].status]))};
+      statuses: Object.fromEntries(keys.map(k => [k, feed?.sources[k]?.status]))};
   }
 
-  const api = {feedURL, fromCache, update};
+  const api = {feedURL, fromCache, update, staleAfter};
   if (inNode) module.exports = api;
   else globalThis.InsightUpdates = api;
 })();

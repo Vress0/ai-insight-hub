@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
 const {fetchSource, validItem} = require('../sources.js');
+const {fetchRSS} = require('../scripts/rss.js');
 
 const now = Date.parse('2026-05-20T12:00:00Z');
 const date = '2026-05-20T11:00:00Z';
@@ -42,6 +43,7 @@ test('GitHub keeps public, recent repositories and exposes incomplete search res
   assert.deepEqual(items, [{
     id: 'gh-12', source: 'gh', sourceName: 'GitHub', title: repo.full_name,
     url: repo.html_url, desc: repo.description, date, created: repo.created_at,
+    hasBody: true, tags: ['AI Agent', '研究技術', '開源工具'],
     category: 'AI Agent', metric: 29, comments: 0, lang: 'Python', eventLabel: '最近推送', origin: '公開 API',
   }]);
 });
@@ -56,6 +58,20 @@ test('new GitHub projects complement recent pushes without counting duplicates',
   }});
   assert.equal(partial, false);
   assert.deepEqual(items.map(x => x.id), ['gh-12', 'gh-22']);
+});
+
+test('scheduled discovery also covers new LLM and AI agent projects without duplicate IDs', async () => {
+  const queries = [];
+  const {items} = await fetchSource('gh', {now, scheduled: true, fetchImpl: async url => {
+    const params = new URL(url).searchParams;
+    queries.push(params.get('q'));
+    return response({items: [repo]});
+  }});
+  assert.equal(queries.length, 4);
+  for (const topic of ['llm', 'ai-agents']) {
+    assert.ok(queries.some(q => q.startsWith('topic:' + topic + ' ') && q.includes('created:>=2026-05-06')));
+  }
+  assert.equal(items.length, 1);
 });
 
 test('Hacker News merges matches by ID and never receives the GitHub token', async () => {
@@ -124,4 +140,56 @@ test('browser and Node use the same validation for persisted items', async () =>
       {discussion: 'https://example.org/'}, {metric: Infinity}, {comments: -1},
     ]) assert.equal(validate({...item, ...change}, 'hn'), false);
   }
+});
+
+test('no HN post is represented as absence and real descriptions contribute multiple tags', async () => {
+  const {items} = await fetchSource('hn', {now, fetchImpl: async () => response({hits: [
+    story, {...story, objectID: '124', title: 'What changed?', story_text: 'A Claude AI agent SDK.'},
+  ]})});
+  assert.equal(items[0].hasBody, false);
+  assert.equal(items[0].desc, '');
+  assert.equal(items[1].hasBody, true);
+  assert.deepEqual(items[1].tags, ['AI Agent', '模型／LLM', '開源工具']);
+});
+
+const xml = (url, description, extra = '') =>
+  '<rss version="2.0"><channel><item><title><![CDATA[AI &amp; LLM]]></title><link>' + url +
+  '</link><description>' + description + '</description><pubDate>Wed, 20 May 2026 11:00:00 GMT</pubDate>' +
+  extra + '</item></channel></rss><!-- Publisher cache -->';
+
+test('RSS reads only allowed publishers, strips markup, and preserves a working official publisher', async () => {
+  const request = async (url, options) => {
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.headers.Authorization, undefined);
+    if (new URL(url).hostname === 'openai.com') return new Response('offline', {status: 500});
+    return new Response(xml('https://blog.google/ai/model', '&lt;img src="a"&gt;Product &amp; research'));
+  };
+  const run = () => fetchRSS('official', {now, fetchImpl: request});
+  const {items, partial} = await run();
+  assert.equal(partial, true);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, 'AI & LLM');
+  assert.equal(items[0].desc, 'Product & research');
+  assert.equal(items[0].sourceName, 'Google AI');
+  assert.match(items[0].id, /^official-[0-9a-f]{20}$/);
+  assert.equal(items[0].id, (await run()).items[0].id);
+  for (const input of [xml('https://example.org/', 'wrong host'), '<html>blocked</html>',
+    xml('https://technews.tw/ai', 'article').split('</channel>')[0]]) {
+    await assert.rejects(fetchRSS('tw', {now, fetchImpl: async () => new Response(input)}));
+  }
+});
+
+test('RSS separates preprint revisions from news and rejects stale publication dates', async () => {
+  const article = xml('https://arxiv.org/abs/1234.56789', 'arXiv:1234.56789v2 Announce Type: replace Abstract: Learning',
+    '<arxiv:announce_type>replace</arxiv:announce_type>');
+  const run = when => fetchRSS('research', {now: when, fetchImpl: async () => new Response(article)});
+  const {items: [paper]} = await run(now);
+  assert.equal(paper.category, '研究技術');
+  assert.equal(paper.eventLabel, '預印本修訂');
+  assert.equal(paper.desc, 'Learning');
+  assert.deepEqual((await run(now + 14 * 86400000)).items, []);
+  const tw = xml('https://technews.tw/model', '<![CDATA[<p>AI 助理與模型訓練</p>]]>');
+  const news = await fetchRSS('tw', {now, fetchImpl: async () => new Response(tw)});
+  assert.equal(news.items[0].desc, 'AI 助理與模型訓練');
+  assert.deepEqual(news.items[0].tags, ['模型／LLM', 'AI 工具', '研究技術']);
 });

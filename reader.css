@@ -1,0 +1,63 @@
+/* Article actions and provenance stay ahead of notes, including in narrow views. */
+#readerBack, #readerContent .btn { min-height: 44px }
+#readerContent { max-width: 820px; overflow-wrap: anywhere }
+#readerContent .title { margin: 10px 0 13px; text-wrap: pretty; line-height: 1.32; scroll-margin-top: 125px }
+#readerContent .reader-links { padding: 0; margin: 0 0 16px }
+#readerContent .reader-buttons .btn { font-size: 14px; line-height: 1.5; padding: 8px 14px }
+#readerContent .meta-row { gap: 4px 15px; margin-bottom: 16px }
+#readerContent .meta-chip { font-size: 13px; padding: 0; border: 0; font-variant-numeric: tabular-nums }
+#readerContent .eyebrow { font-size: 13px; line-height: 1.6 }
+#readerContent .reader-translation { margin: 18px 0; padding: 14px 18px; border-radius: 10px; background: var(--chip) }
+#readerContent .reader-translation h3 { color: var(--purple); font-size: 13px }
+#readerContent .reader-translation small { margin-left: 5px; font-size: 12px }
+#readerContent .reader-zh-title { font-weight: 700; font-size: 17px; margin: 6px 0 0 }
+#readerBrief { margin: 6px 0 0; line-height: 1.8; font-size: 16px }
+#readerOriginal, #readerSummary, #readerContent .reader-release { margin: 19px 0 }
+#readerOriginal p, #readerSummary p, #readerContent .reader-release p {
+  margin: 7px 0 0;
+  line-height: 1.8;
+  font-size: 16px;
+  white-space: pre-line;
+}
+#readerContent .reader-release { border-left: 3px solid var(--purple); padding-left: 14px }
+#readerContent small { color: var(--muted); font-size: 13px; font-weight: 500 }
+#readerContent .reader-status { color: var(--muted); font-size: 14px; padding: 8px 0 }
+#readerContent .five-card .five-quote, #readerContent .readme-doc,
+#readerContent .comment-reader p { font-size: 16px; line-height: 1.75 }
+#readerContent .five-source { font-size: 13px }
+#readerContent .five-grid .five-card:last-child { padding-bottom: 0 }
+#readerContent .five-card h4 { color: var(--purple); line-height: 1.7; font-size: 15px }
+#readerSummary blockquote { margin: 14px 0; border-left: 2px solid var(--line); padding: 0 0 0 16px }
+#readerSummary strong { color: var(--purple); font-size: 14px }
+#readerContent .terms-panel, #readerContent .extended-reader { padding: 0 16px; margin: 12px 0 }
+#readerContent .terms-panel[open], #readerContent .extended-reader[open] { padding-bottom: 14px }
+#readerContent > details > summary, #readerOriginal summary {
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--purple);
+}
+#readerContent .thread-list { margin: -8px 0 12px }
+#readerContent .thread-list a { display: flex; margin: 8px 0; text-align: start; justify-content: flex-start; font-size: 14px }
+#readerContent .glossary-entry strong { font-size: 15px }
+#readerContent .glossary-entry span { padding: 0; background: none; font-size: 14px }
+#readerContent .glossary-context { font-size: 13px }
+#readerContent .note-label { margin-top: 28px; padding-top: 20px; font-size: 19px; border-top: 1px solid var(--line) }
+#readerStudy { margin: 8px 0; font-size: 15px; line-height: 1.75 }
+#readerContent .field { margin-top: 12px }
+#readerContent .field label { font-size: 13px; font-weight: 500 }
+#readerContent #readerNote { min-height: 130px; font-size: 16px; scroll-margin-top: 130px }
+#readerContent .reader-buttons { margin-top: 6px; padding-top: 0 }
+#readerContent .reader-utilities { margin-top: 0; gap: 18px }
+#readerContent .reader-utilities .btn { color: var(--purple); background: none; padding: 7px 0; border: 0; font-size: 13px }
+#readerContent .reader-utilities .btn:hover { text-decoration: underline }
+@media (max-width: 700px) {
+  #readerContent .five-card h4 { margin-bottom: 3px }
+  #readerContent .terms-panel .glossary { grid-template-columns: 1fr }
+  #readerContent .reader-buttons .btn { font-size: 13px; padding: 8px 11px }
+  #readerContent .reader-links { gap: 6px }
+  #readerContent .meta-chip { font-size: 12px }
+  #readerContent .reader-utilities { gap: 4px 12px }
+  #readerContent .reader-utilities .btn { padding: 6px 0 }
+}

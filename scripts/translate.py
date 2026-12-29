@@ -1,0 +1,106 @@
+"""Translate public headlines and short source excerpts locally. No user data or API keys."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import tempfile
+import urllib.request
+import zipfile
+
+MODEL = 'translate-en_zh-1_9'
+URL = f'https://argos-net.com/v1/{MODEL}.argosmodel'
+SHA = '433e7c4f034d87fbe2353161e05f18646d7999452f801a4e1f0378522b9850ab'
+HAN = re.compile(r'[\u3400-\u9fff]')
+OTHER = re.compile(r'[\u0400-\u052f\u0600-\u06ff\u3040-\u30ff\uac00-\ud7af]')
+ENGLISH = re.compile(r'\b(?:the|a|an|it|and|to|for|on|using|or|of|in|we|our|why|your|how|with|this|that|can|are|from|without|by|is|at|new|into|makes|built|has|you|now|its|about|open.source|faster|models?|tools?|improving)\b', re.I)
+
+
+def excerpt(raw):
+    text = re.sub(r'https?://\S+|[\x00-\x1f]', ' ', raw)
+    text = re.sub(r'^(?:Ask|Tell|Show) HN:\s*', '', text)
+    text = re.sub(r'[\U0001f000-\U0001ffff\u2600-\u27ff\ufe0f]', ' ', text)
+    text = ' '.join(text.split()).strip()
+    if OTHER.search(text) or not text or text.startswith(('Hacker News 技術社群貼文。', '此儲存庫沒有提供說明')):
+        return ''
+    if len(text) > 220:
+        choices = re.split(r'(?<=[.!?。！？])\s+', text)
+        text = choices[0] if 30 < len(choices[0]) < 221 else text[:219].rsplit(' ', 1)[0] + '…'
+    return text if HAN.search(text) or ENGLISH.search(text) else ''
+
+
+def translate(strings, archive, directory):
+    import ctranslate2
+    import sentencepiece
+    if not archive.is_file():
+        with urllib.request.urlopen(URL, timeout=60) as stream:
+            archive.write_bytes(stream.read(100_000_000))
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA:
+        raise ValueError('翻譯模型檢查失敗')
+    with zipfile.ZipFile(archive) as bundle:
+        for name in ['sentencepiece.model','model/config.json','model/model.bin','model/shared_vocabulary.json']:
+            bundle.extract(f'{MODEL}/{name}', directory)
+    root = directory / MODEL
+    sp = sentencepiece.SentencePieceProcessor(model_file=str(root / 'sentencepiece.model'))
+    model = ctranslate2.Translator(str(root / 'model'), device='cpu', compute_type='int8', intra_threads=3)
+    batches = model.translate_batch(sp.encode(strings, out_type=str), beam_size=3, max_batch_size=24,
+                                    max_decoding_length=150, repetition_penalty=1.08)
+    for result in batches:
+        value = ''.join(result.hypotheses[0]).replace('▁', ' ').strip()
+        value = re.sub(r'(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])', '', value)
+        yield value
+
+
+def enrich(path, model_zip=None):
+    from opencc import OpenCC
+    convert = OpenCC('s2twp').convert
+    feed = json.loads(path.read_text(encoding='utf-8'))
+    briefs = json.loads(Path(__file__).with_name('briefs.json').read_text(encoding='utf-8'))
+    work = {}
+    for key in ('official', 'tw', 'gh', 'research', 'hn'):
+        items = feed['sources'].get(key, {}).get('items', [])
+        releases = [x['release'] for x in items if x.get('release')]
+        for item in releases + items:
+            if item.get('url') in briefs:
+                item['zhBrief'] = briefs[item['url']]
+                item.pop('zhSummary', None)
+                item.pop('zhTitle', None)
+                continue
+            for attr, field in [('title','zhTitle'), ('desc','zhSummary')]:
+                if (key == 'gh' and attr == 'title') or item.get(field):
+                    continue
+                raw = item.get(attr, '')
+                text = excerpt(raw)
+                if not text:
+                    continue
+                if HAN.search(text):
+                    if convert(text) != raw:
+                        item[field] = convert(text)
+                elif len(work) < 650:
+                    work.setdefault(text, []).append((item, field))
+    if work:
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = model_zip or Path(tmp) / 'en_zh.zip'
+            for text, result in zip(work, translate(list(work), archive, Path(tmp))):
+                if len(HAN.findall(result)) < 3 or re.search(r'(.{2,12})\1{3,}|<unk>|�|QQ|□|监狱|监禁|特工|墙壁时间|天线流', result):
+                    continue
+                if any(term.lower() in text.lower() and term.lower() not in result.lower()
+                       for term in ('MCP', 'OpenAI', 'Claude', 'Gemini', 'ChatGPT', 'LLM', 'GitHub', 'GPU', 'TensorFlow')):
+                    continue
+                # Reject invented numbers and missing figures in technical claims.
+                if sorted(re.findall(r'\d+', text)) != sorted(re.findall(r'\d+', result)):
+                    continue
+                for item, field in work[text]:
+                    item[field] = convert(result).replace('人工智慧代理', 'AI 代理').replace('暫存器打包','儲存庫打包')
+    target = path.with_suffix('.translated.tmp')
+    target.write_text(json.dumps(feed, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    target.replace(path)
+    print('英中導讀處理', len(work), '段')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('path', type=Path, default=Path('data/feed.json'), nargs='?')
+    parser.add_argument('--model-zip', type=Path)
+    args = parser.parse_args()
+    enrich(args.path, args.model_zip)

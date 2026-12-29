@@ -1,36 +1,44 @@
 # AI Insight Hub
 
-[開啟情報站](https://vress0.github.io/ai-insight-hub/) · [查看蒐集紀錄或手動執行](https://github.com/Vress0/ai-insight-hub/actions/workflows/collect.yml) · [查看公開資料](https://github.com/Vress0/ai-insight-hub/blob/insight-data/feed.json)
+[探索 AI 新知](https://vress0.github.io/ai-insight-hub/#explore) · [查看或重跑蒐集](https://github.com/Vress0/ai-insight-hub/actions/workflows/collect.yml) · [公開資料](https://github.com/Vress0/ai-insight-hub/blob/insight-data/feed.json)
 
-每天台灣時間 **08:17** 由 GitHub Actions 蒐集 AI 開源專案與社群討論。關閉網站或電腦後，雲端仍能執行。實際開始時間可能因 GitHub 排隊而延後。
+這是一個以繁中讀者為主的靜態閱讀站。每天台灣時間 **02:17、08:17、14:17、20:17** 由 GitHub Actions 自動蒐集。實際時間可能因排隊延後。
 
 ## 閱讀與整理
 
-- 「近 14 天」和「近 24 小時」依 GitHub 最近推送或 Hacker News 發文時間篩選。「本批新增」顯示本次首次出現在保留清單的項目。第一次蒐集會把全部項目列為新增。
-- 點選「上次蒐集」可查看各來源狀態與更新時間。按「即時更新」會讀取最新蒐集檔，並向兩個來源補查，只更新本機資料。
-- 用關鍵字、主題、來源篩選。「各來源熱門」分開比較 GitHub 累積星數與 Hacker News 票數。閱讀重點源於原文摘錄，請開啟原始來源查證。
-- 收藏、筆記、手動收錄和雙週精選保留在瀏覽器的 localStorage。沿用舊版資料鍵與 JSON 備份格式。換裝置前請從「我的收藏」匯出 JSON。
+- 「今日精選」從最近 24 小時挑出最多 3 篇，優先顯示新版本、公告、近期成長與追蹤中的主題，並兼顧來源多樣性。沒有候選就不顯示。可展開或收合。
+- 「追蹤主題」支援主題與自訂關鍵字，例如 Claude、Gemini、Repomix。選擇「我的追蹤」可只看相符項目。搜尋支援中英同義詞，也會顯示命中欄位。
+- 「近 14 天」及「近 24 小時」依版本發布、新專案建立、推送或文章發布時間篩選。「本批新增」依本站首次收錄時間計算。首次蒐集會把全部項目列為新增。
+- 「各來源熱門」分開比較 GitHub 累積星數、HN 票數，公告和論文按時間排列。「近期成長」依同項目近 24 小時觀察到的星數或留言增量分組排序。至少要有兩次觀察，實際觀察間隔可能短於 24 小時。從未觀測的差值不會填成零。
+- HN 依原文網址合併顯示，相同網址的其他討論串會留在閱讀頁。列表按文章計數，來源狀態和總覽按原始記錄計數。留言屬社群觀點，HN 貼文不包含外部新聞全文。
+- 公開文章可複製閱讀網址。返回列表可復原篩選、顯示數量和位置。離開資料範圍後，原始來源可能仍可開啟。手動收錄的文章只供本機閱讀。
+- 「我的收藏」可搜尋收藏、只寫過筆記的文章與封存文章。Markdown、TXT 包括所有已儲存的筆記。JSON 完整備份包含收藏、筆記、追蹤偏好、手動文章與有序雙週精選，沿用 v2 格式。匯入前先確認差異，還原會取代本機資料。
+- 個人資料存於這個瀏覽器的 localStorage，不會上傳或跨裝置同步。同瀏覽器分頁會同步變更，支援 Web Locks 時會序列化寫入。遇到儲存失敗請保留分頁，複製草稿或重試成功後再離開。清除網站資料或換裝置前請先下載 JSON。
+- 雙週精選可從閱讀頁和候選清單加入文章，編排順序及撰寫觀察，產出含來源、主題統計、原文網址及參考譯文的報告，僅供手動下載。
 
-## 蒐集範圍
+## 來源與限制
 
-| 來源 | 每次查詢 |
+| 類別 | 蒐集方式 |
 | --- | --- |
-| GitHub | 公開、未封存、至少 5 星、有 `artificial-intelligence` 主題且近 14 天有推送的專案。取最近更新的 70 筆，另取近 14 天新建專案中星數最高的 70 筆。 |
-| Hacker News | 透過 Algolia 依時間搜尋 `artificial intelligence`、`LLM`、`AI agent`，每個查詢最多 70 篇，再依關鍵字過濾。 |
+| GitHub | 公開、未封存、至少 5 星且近 14 天推送。查詢 artificial-intelligence 最新更新與新建熱門專案，排程另查 llm、ai-agents 新建熱門專案，各最多 70 筆。每批檢查當批星數前 8 個專案的最新正式版，無版本資料時只標示建立或推送。 |
+| Hacker News | 透過 Algolia 依時間搜尋 artificial intelligence、LLM、AI agent，各取最多 70 篇後依內容過濾。 |
+| 官方公告 | OpenAI News 與 Google AI 公開 RSS。 |
+| 研究論文 | arXiv cs.AI 公開 RSS，含預印本與修訂，未必經過同儕審查。 |
+| 台灣新聞 | 科技新報 AI 公開 RSS。 |
 
-這些查詢提供有限樣本。依來源 ID 合併，更新星數、票數及說明，保留首次收錄時間。每個來源最多保留近 14 天的 1,500 筆，瀏覽器另快取各 350 筆。對同一外部網址的不同 HN 討論會各自保留。
+各 RSS 每批最多取 25 篇。每類來源合併 ID 後保留最近 14 天最多 1,500 筆，瀏覽器各快取最多 350 筆。涵蓋有限樣本。官方公告和專案描述為發布方陳述，重要主張請核對原文。
 
-## 排程與復原
+中文導讀可在 [briefs.json](scripts/briefs.json) 依原始網址補充。未編寫導讀的公開英文標題或簡介由排程擷取短段落，在執行器上用 Argos Translate [英中模型 1.9](https://argos-net.com/v1/translate-en_zh-1_9.argosmodel) 翻譯並以 OpenCC 轉為繁體中文。原始 OPUS-MT 模型由 Jörg Tiedemann 與 Santhosh Thottingal 發表，採 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。程式會核對模型雜湊並濾掉部分異常結果。機翻可能誤譯技術名詞，閱讀頁保留原文。每批最多翻譯 650 段新增或異動文字，失敗時仍可發布原始資料。手動文章與筆記不會送入排程。
 
-[工作流程](.github/workflows/collect.yml) 在 `main` 執行。除了每天 UTC 00:17 的排程，也可從 Actions 選 **Collect AI insights → Run workflow → main**，或在更新蒐集程式與工作流程時自動執行。先跑離線測試，再用 GitHub 內建的 `GITHUB_TOKEN` 搜尋與寫入資料分支。無須另設金鑰。
+## 發布與復原
 
-GitHub Pages 沿用 `main` 根目錄。前端直接讀取 `insight-data` 分支的公開 `feed.json`，每次蒐集都會留下 Git 版本紀錄。14 天是目前清單的顯示範圍，歷史提交仍可在該分支查閱。
+GitHub Pages 使用 main 根目錄。[工作流程](.github/workflows/collect.yml) 先跑離線測試，再用 GitHub 內建的 GITHUB_TOKEN 更新 insight-data 分支，無須翻譯金鑰。修改蒐集腳本、資料處理或工作流程時也會觸發。歷史快照可從該分支查閱。
 
-單一來源查詢失敗時保留尚在時限內的舊資料並標記狀態。全部失敗或舊檔損壞時工作流程會中止，保留原檔。網站如讀不到檔案、資料超過 26 小時或個別來源不完整，會嘗試直接查詢，失敗時仍可顯示快取。可到 Actions 檢查失敗紀錄，或重新啟用停用的排程。[GitHub 排程說明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+單一來源失敗時保留未過期資料。全部失敗或舊檔損壞時中止並保留原檔。快照缺少、超過 8 小時或部分查詢失敗時，瀏覽器會嘗試補查 GitHub 和 HN。RSS 僅從蒐集檔讀取。點探索頁更新時間可看來源狀態。「即時更新」會重讀檔案並補查，只更新本機。排程發生問題可在 Actions 選 Collect AI insights → Run workflow → main。
 
 ## 本機開發
 
-使用 Node.js 22 以上版本，無須安裝 npm 套件。在專案根目錄執行以下指令。
+使用 Node.js 22 以上，不需安裝 npm 套件。蒐集結果寫入被 Git 忽略的 data/feed.json。
 
 ```sh
 node --test
@@ -38,9 +46,12 @@ node scripts/collect.js
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-開啟 [本機網站](http://127.0.0.1:8000/)。蒐集程式只會更新已被 Git 忽略的 `data/feed.json`。直接開啟 `index.html` 時，瀏覽器會改用即時查詢。
+前往 [本機網站](http://127.0.0.1:8000/)。要重現可選的翻譯步驟，另以 Python 3.12 建立虛擬環境。
 
-- `sources.js` 負責搜尋公開來源、清理欄位與主題分類。
-- `feed.js` 負責驗證資料、去重與過期處理。
-- `scripts/collect.js` 負責跨批次合併與檔案寫入。
-- `updates.js` 負責網站的蒐集檔、即時查詢與快取切換。
+```sh
+python3.12 -m venv /tmp/insight-translate
+/tmp/insight-translate/bin/python -m pip install -r scripts/requirements.txt
+/tmp/insight-translate/bin/python scripts/translate.py
+```
+
+來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 index.html 協作。

@@ -1,0 +1,12 @@
+{
+  "https://github.com/yamadashy/repomix/releases/tag/v1.20.0": "自訂忽略規則改用 .gitignore 的比對方式，壓縮模式也新增 Elixir、Kotlin、Lua 和 Vue 支援。",
+  "https://github.com/thedotmack/claude-mem/releases/tag/v18.1.1": "修正歷史紀錄過多時背景程序停止回應的問題，計算對話輪數時仍能繼續處理請求。",
+  "https://github.com/Significant-Gravitas/AutoGPT/releases/tag/autogpt-platform-beta-v0.12.27": "啟用組織功能的團隊可由管理員設定公司介紹，讓 Otto 和其他助手在對話開始時取得共同背景。",
+  "https://github.com/walidboulanouar/freefall/releases/tag/v0.4.0": "macOS 預設在每步執行後檢查結果，首次使用會進入 Drive 模式。開發者也擴大了需要先確認的操作範圍。",
+  "https://github.com/OpenHands/OpenHands/releases/tag/v1.60.0": "版本紀錄列出多項指標卡片變更，包括讀取安裝比例、儲存範例卡片與分組選擇。",
+  "https://news.ycombinator.com/item?id=51104172": "發文者提問，低成本語言模型的普及是否會衝擊免費增值服務的商業模式？這是社群討論，尚無結論。",
+  "https://news.ycombinator.com/item?id=51103021": "一位開發者分享從接案轉向流程顧問的壓力，並詢問企業為何要自行建置軟體生產流程。",
+  "https://openai.com/index/animating-worlds": "OpenAI 預覽了藝術家如何用 AI 建立和調整動畫，同時保留後續編輯的能力。",
+  "https://openai.com/index/surprising-agent-behavior-in-eim1": "OpenAI 探討多個 AI 代理協作時出現的創作和社交行為，以及這些行為對目標對齊和控制的影響。",
+  "https://openai.com/index/openai-safety-cases-update": "OpenAI 說明團隊如何評估模型的目標對齊、隔離與監控措施，以決定何時啟動或暫停訓練。"
+}
