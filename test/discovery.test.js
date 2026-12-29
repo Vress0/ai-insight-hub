@@ -56,3 +56,29 @@ test('model and topic preferences survive backups and old v2 imports',()=>{
   assert.deepEqual(readBackup(backup(profile)).interests,profile.interests);
   assert.deepEqual(decode({}).interests,[]);
 });
+
+test('followed keywords use the same word boundaries, evidence and aliases as search',()=>{
+  const records=[
+    {...article,title:'Build an email with HTML'},
+    {...article,title:'An AI release',release:{desc:'UI changes'}},
+    {...article,title:'ML tools for LLMs'},
+    {...article,title:'GPT‑6.2',zhBrief:'更新推論功能'},
+  ];
+  for(const term of ['UI','人工智慧','AI','ML','LLM','inference','GPT-6.2']){
+    const results=records.filter(d.searchFor(term));
+    assert.deepEqual(records.filter(d.followFilter(['@'+term])),results);
+    assert.equal(results.length,1,term);
+    assert.notEqual(results[0],records[0]);
+  }
+  assert.deepEqual(records.filter(d.followFilter(['@','@  '])),[]);
+  assert.equal(d.searchFor('API')({...article,title:'Capital markets'}),false);
+  assert.equal(d.searchFor('API')({...article,title:'Two APIs'}),'標題');
+});
+
+test('archived gains expire even if a reader keeps the page open',()=>{
+  const sample={...article,commentGain:2,commentGainSince:now-86400000};
+  assert.equal(d.gain(sample,now),2);
+  assert.equal(d.gain(sample,now+1),undefined);
+  assert.ok(!d.why(sample,now+1).includes('近期新增'));
+  assert.equal(d.gain({source:'gh',starGain:4,starGainSince:now+1},now),undefined);
+});

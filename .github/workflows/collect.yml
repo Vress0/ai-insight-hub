@@ -10,6 +10,7 @@ on:
     paths:
       - .github/workflows/collect.yml
       - scripts/**
+      - test/test_translation.py
       - sources.js
       - feed.js
       - updates.js
@@ -79,6 +80,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/translate"
           "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
+          "$RUNNER_TEMP/translate/bin/python" -B -m unittest discover -s test -p 'test_*.py'
           "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
 
       - name: Validate final feed

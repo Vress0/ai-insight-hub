@@ -8,7 +8,8 @@
 #readerContent .meta-chip { font-size: 13px; padding: 0; border: 0; font-variant-numeric: tabular-nums }
 #readerContent .eyebrow { font-size: 13px; line-height: 1.6 }
 #readerContent .reader-translation { margin: 18px 0; padding: 14px 18px; border-radius: 10px; background: var(--chip) }
-#readerContent .reader-translation h3 { color: var(--purple); font-size: 13px }
+#readerContent > section > h2 { font-size: 16px }
+#readerContent .reader-translation h2 { color: var(--purple); font-size: 13px }
 #readerContent .reader-translation small { margin-left: 5px; font-size: 12px }
 #readerContent .reader-zh-title { font-weight: 700; font-size: 17px; margin: 6px 0 0 }
 #readerBrief { margin: 6px 0 0; line-height: 1.8; font-size: 16px }
@@ -26,9 +27,12 @@
 #readerContent .comment-reader p { font-size: 16px; line-height: 1.75 }
 #readerContent .five-source { font-size: 13px }
 #readerContent .five-grid .five-card:last-child { padding-bottom: 0 }
-#readerContent .five-card h4 { color: var(--purple); line-height: 1.7; font-size: 15px }
+#readerContent .five-head h2 { margin: 0; font-size: 19px }
+#readerContent .five-card h3 { grid-row: 1 / span 3; color: var(--purple); line-height: 1.7; font-size: 15px; margin: 0 }
 #readerSummary blockquote { margin: 14px 0; border-left: 2px solid var(--line); padding: 0 0 0 16px }
 #readerSummary strong { color: var(--purple); font-size: 14px }
+#readerContent .hn-post-body p { white-space: pre-wrap }
+#readerSummary a, #readerContent .hn-comment a { color: var(--purple); text-underline-offset: 3px }
 #readerContent .terms-panel, #readerContent .extended-reader { padding: 0 16px; margin: 12px 0 }
 #readerContent .terms-panel[open], #readerContent .extended-reader[open] { padding-bottom: 14px }
 #readerContent > details > summary, #readerOriginal summary {
@@ -53,7 +57,7 @@
 #readerContent .reader-utilities .btn { color: var(--purple); background: none; padding: 7px 0; border: 0; font-size: 13px }
 #readerContent .reader-utilities .btn:hover { text-decoration: underline }
 @media (max-width: 700px) {
-  #readerContent .five-card h4 { margin-bottom: 3px }
+  #readerContent .five-card h3 { grid-row: auto; margin-bottom: 3px }
   #readerContent .terms-panel .glossary { grid-template-columns: 1fr }
   #readerContent .reader-buttons .btn { font-size: 13px; padding: 8px 11px }
   #readerContent .reader-links { gap: 6px }

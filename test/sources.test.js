@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
-const {fetchSource, validItem} = require('../sources.js');
+const {fetchSource, validItem, normalizeItem, storyText} = require('../sources.js');
 const {fetchRSS} = require('../scripts/rss.js');
 
 const now = Date.parse('2026-05-20T12:00:00Z');
@@ -192,4 +192,40 @@ test('RSS separates preprint revisions from news and rejects stale publication d
   const news = await fetchRSS('tw', {now, fetchImpl: async () => new Response(tw)});
   assert.equal(news.items[0].desc, 'AI 助理與模型訓練');
   assert.deepEqual(news.items[0].tags, ['模型／LLM', 'AI 工具', '研究技術']);
+});
+
+test('clipped excerpts and old snapshots stay valid Unicode for the Python translator', async () => {
+  const hits = [{...story, story_text: 'A'.repeat(239) + '🤔'}];
+  const {items: [hn]} = await fetchSource('hn', {now, fetchImpl: async () => response({hits})});
+  assert.ok(hn.desc.isWellFormed());
+  assert.ok(hn.desc.endsWith('…'));
+  assert.ok(normalizeItem({...hn, desc: 'LLM\uD83D'}).desc.isWellFormed());
+  assert.equal(normalizeItem({...hn, desc: 'a'.repeat(235) + ' puzz'}).desc, 'a'.repeat(235) + '…');
+  assert.equal(storyText('a'.repeat(499) + '🤔', 500), 'a'.repeat(499) + '…');
+  const article = xml('https://technews.tw/model', 'A'.repeat(418) + '🤔' + 'B'.repeat(8));
+  const {items: [tw]} = await fetchRSS('tw', {now, fetchImpl: async () => new Response(article)});
+  assert.ok(tw.desc.isWellFormed());
+  assert.ok(storyText('&#xD83D;').isWellFormed());
+});
+
+test('escaped mathematical comparisons survive RSS markup removal', async () => {
+  const article = xml('https://arxiv.org/abs/1234.56789', 'x &lt; 0.1 and y &gt; 2 in experiments.');
+  const {items: [paper]} = await fetchRSS('research', {now, fetchImpl: async () => new Response(article)});
+  assert.equal(paper.desc, 'x < 0.1 and y > 2 in experiments.');
+});
+
+test('repeated RSS permalinks do not crowd other stories out of the 25-item sample', async () => {
+  const entry = suffix => xml('https://technews.tw/' + suffix, 'AI').match(/<item>.*<\/item>/)[0];
+  const feed = '<rss><channel>' + entry('same').repeat(25) + entry('last') + '</channel></rss>';
+  const {items} = await fetchRSS('tw', {now, fetchImpl: async () => new Response(feed)});
+  assert.deepEqual(items.map(x => x.url), ['https://technews.tw/same','https://technews.tw/last']);
+});
+
+test('older unclassified items can be tagged from multilingual headlines before supporting text', () => {
+  const old = {source:'hn', category:'其他／未分類', tags:['其他／未分類'], hasBody:true, desc:'AI companies'};
+  assert.deepEqual(normalizeItem({...old, title:'Intel GPU for AI models'}).tags,
+    ['模型／LLM', '產業動態', '研究技術']);
+  assert.equal(normalizeItem({...old, title:'AI prompts and assistants'}).category, 'AI 工具');
+  assert.equal(normalizeItem({...old, title:'新一代代理式 AI'}).category, 'AI Agent');
+  assert.equal(normalizeItem({...old, source:'tw', title:'臺積電的半導體技術', desc:''}).category, '產業動態');
 });

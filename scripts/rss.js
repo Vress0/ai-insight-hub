@@ -34,7 +34,7 @@ async function readXML(url, fetchImpl) {
 function field(block, name) {
   const value = block.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>', 'i'))?.[1] || '';
   return storyText(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))
-    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/<\/?[a-z][\w:-]*(?:\s[^<>]*)?\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function parseRSS(xml, key, sourceName, now) {
@@ -44,6 +44,7 @@ function parseRSS(xml, key, sourceName, now) {
     throw new Error('RSS 格式錯誤');
   }
   const items = [];
+  const seen = new Set();
   let parsed = 0;
   for (const [, block] of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     const title = field(block, 'title');
@@ -62,7 +63,10 @@ function parseRSS(xml, key, sourceName, now) {
     });
     if (!validItem(item, key)) continue;
     parsed++;
-    if (ts <= now && ts >= now - windowMs) items.push(item);
+    if (ts <= now && ts >= now - windowMs && !seen.has(id)) {
+      seen.add(id);
+      items.push(item);
+    }
     // Bound any one feed's share of a batch, including arXiv's large daily digest.
     if (items.length >= 25) break;
   }

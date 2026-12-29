@@ -29,10 +29,44 @@ def excerpt(raw):
     return text if HAN.search(text) or ENGLISH.search(text) else ''
 
 
+FIGURES = re.compile(r'\d+(?:[.,]\d+)*(?:\s*[%％])?')
+TERMS = re.compile(
+    r'\b(?:MCP|OpenAI|Claude|Gemini|ChatGPT|LLMs?|GitHub|GPUs?|TensorFlow|Codex|'
+    r'Rust|Python|PyTorch|TypeScript|Kubernetes|React|Llama|Daybreak|GPT|APIs?|SDKs?)\b',
+    re.I,
+)
+NOISE = re.compile(r'(.{2,12})\1{3,}|<unk>|�|QQ|□|监狱|监禁|監獄|監禁|特工|墙壁时间|牆壁時間|天线流|天線流')
+
+
+def usable(source, result):
+    """Screen generated and cached translations against the same source excerpt."""
+    if not source or len(HAN.findall(result)) < 3 or NOISE.search(result):
+        return False
+    if any(term.lower() not in result.lower() for term in TERMS.findall(source)):
+        return False
+    # A decimal, unit or changed order matters even when the digits match.
+    def figures(value):
+        return [re.sub(r'\s+', '', x).replace('％', '%') for x in FIGURES.findall(value)]
+    if figures(source) != figures(result):
+        return False
+    for english, mistaken in [
+        (r'\borchestrat\w*', r'管[弦絃]樂|管弦乐'),
+        (r'\bPRs?\b|pull requests?', r'公關|公关'),
+        (r'\bship(?:ping|ped)?\b', r'運走|运走|航運|装船|船舶'),
+        (r'\bprompts?\b', r'迅速|及時|及时'),
+        (r'\bself[- ]hosted\b', r'自辦|自办'),
+        (r'\b(?:models?|training)\b', r'模特|培訓|培训'),
+        (r'\b(?:generative|generation)\b', r'基因'),
+    ]:
+        if re.search(english, source, re.I) and re.search(mistaken, result):
+            return False
+    return True
+
+
 def translate(strings, archive, directory):
     import ctranslate2
     import sentencepiece
-    if not archive.is_file():
+    if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != SHA:
         # The publisher rejects urllib's default HTTP client. Cache only verified downloads.
         download = directory / 'download.part'
         subprocess.run(['curl', '--fail', '--location', '--silent', '--show-error', '--retry', '2',
@@ -60,7 +94,9 @@ def translate(strings, archive, directory):
 
 def save(path, feed):
     target = path.with_suffix('.translated.tmp')
-    target.write_text(json.dumps(feed, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+    # Preserve old JSON strings with unpaired surrogate escapes without breaking UTF-8 output.
+    data = json.dumps(feed, ensure_ascii=False, separators=(',', ':')) + '\n'
+    target.write_bytes(data.encode('utf-8', errors='backslashreplace'))
     target.replace(path)
 
 
@@ -83,19 +119,23 @@ def enrich(path, model_zip=None):
                 item.pop('zhSummary', None)
                 item.pop('zhTitle', None)
                 continue
+            item.pop('zhBrief', None)
             if key == 'tw':
                 continue
             for attr, field in [('title','zhTitle'), ('desc','zhSummary')]:
-                if (key == 'gh' and attr == 'title') or item.get(field):
+                if key == 'gh' and attr == 'title':
                     continue
                 raw = item.get(attr, '')
-                text = excerpt(raw)
+                text = excerpt(re.sub(r'[\ud800-\udfff]', '', raw))
+                cached = item.pop(field, None)
                 if not text:
                     continue
                 if HAN.search(text):
                     if convert(text) != raw:
                         item[field] = convert(text)
-                elif len(work) < 650:
+                elif cached and usable(text, cached):
+                    item[field] = cached
+                elif text in work or len(work) < 650:
                     work.setdefault(text, []).append((item, field))
     # Authored briefs and Chinese conversions are useful even when model delivery fails.
     save(path, feed)
@@ -103,16 +143,11 @@ def enrich(path, model_zip=None):
         with tempfile.TemporaryDirectory() as tmp:
             archive = model_zip or Path(tmp) / 'en_zh.zip'
             for text, result in zip(work, translate(list(work), archive, Path(tmp))):
-                if len(HAN.findall(result)) < 3 or re.search(r'(.{2,12})\1{3,}|<unk>|�|QQ|□|监狱|监禁|特工|墙壁时间|天线流', result):
-                    continue
-                if any(term.lower() in text.lower() and term.lower() not in result.lower()
-                       for term in ('MCP', 'OpenAI', 'Claude', 'Gemini', 'ChatGPT', 'LLM', 'GitHub', 'GPU', 'TensorFlow')):
-                    continue
-                # Reject invented numbers and missing figures in technical claims.
-                if sorted(re.findall(r'\d+', text)) != sorted(re.findall(r'\d+', result)):
+                result = convert(result)
+                if not usable(text, result):
                     continue
                 for item, field in work[text]:
-                    item[field] = convert(result).replace('人工智慧代理', 'AI 代理').replace('暫存器打包','儲存庫打包')
+                    item[field] = result.replace('人工智慧代理', 'AI 代理').replace('暫存器打包','儲存庫打包')
     save(path, feed)
     print('英中導讀處理', len(work), '段')
 

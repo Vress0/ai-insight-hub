@@ -30,12 +30,40 @@
     return sources;
   }
 
+  function combine(part, previous, now) {
+    // A newer collection time does not mean every article was re-observed.
+    // Preserve live-only discoveries and fresher readings of missed records,
+    // but let the scheduled version supply firstSeenAt and editorial content.
+    const scheduled = new Map(part.items.map(item => [item.id, item]));
+    const extras = [];
+    for (const cached of previous.items) {
+      const item = scheduled.get(cached.id);
+      if (!item) {
+        if (!cached.firstSeenAt || previous.ts > part.ts) extras.push(cached);
+        continue;
+      }
+      if ((cached.observedAt ?? previous.ts) <= (item.observedAt ?? part.ts)) continue;
+      if (cached.title === item.title && cached.url === item.url &&
+          cached.desc === item.desc && cached.date === item.date) {
+        extras.push({...item, metric: cached.metric, comments: cached.comments,
+          observedAt: cached.observedAt, trend: cached.trend});
+      } else {
+        extras.push(cached);
+      }
+    }
+    return mergeItems(part.items, extras, now);
+  }
+
   async function update({url, prior = {}, force = false, fetchImpl = globalThis.fetch, now = Date.now()}) {
     let feed;
     if (url) {
       try {
-        const response = await fetchImpl(url, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
-        if (response.ok) feed = readFeed(await response.json(), now);
+        // no-store bypasses the browser cache, not GitHub Raw's shared cache.
+        // Only an explicit refresh requests a fresh copy, at most one key per minute.
+        const target = force && url.startsWith('https://raw.githubusercontent.com/')
+          ? url + '?refresh=' + Math.floor(now / 60000) : url;
+        const response = await fetchImpl(target, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
+        if (response.ok) feed = readFeed(await response.json(), now, {allowPartial: true});
       } catch {
         // A missing, malformed or incompatible file must not prevent live access.
       }
@@ -50,14 +78,15 @@
       if (part) {
         const newer = previous.ts > part.ts;
         current = {
-          items: mergeItems(part.items, newer ? previous.items : [], now),
+          items: combine(part, previous, now),
           ts: Math.max(part.ts, previous.ts),
           via: newer ? 'cache' : 'feed',
-          partial: newer ? previous.partial : part.status === 'partial',
+          partial: part.status !== 'ok' || (newer && previous.partial),
         };
       }
       if (Object.hasOwn(publishers, key)) {
         // RSS publishers are fetched by the scheduled collector only, not by every visitor.
+        if (!part) current.partial = true;
         sources[key] = current;
         return;
       }

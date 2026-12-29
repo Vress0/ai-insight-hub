@@ -43,8 +43,8 @@ function renderStatus(){
   }).join('')+'<p>'+(clock?'上次蒐集 '+clock+'。':'尚未讀到蒐集檔。')+'台灣時間每 6 小時蒐集，下一次預定 '+taipeiTime.format(nextRun(now()))+'。即時更新會重新讀取蒐集檔並補查 GitHub 與 Hacker News，僅更新本機。</p>';
 }
 function metricText(x){
-  if(x.source==='gh')return '★ '+int(x.metric)+(x.lang?'　'+x.lang:'');
-  if(x.source==='hn')return int(x.metric)+' 票 · '+int(x.comments)+' 則留言';
+  if(x.source==='gh')return (x.countMissing?'星數未提供':'★ '+int(x.metric))+(x.lang?'　'+x.lang:'');
+  if(x.source==='hn')return int(x.metric)+' 票 · '+(x.countMissing?'留言數未提供':int(x.comments)+' 則留言');
   return {manual:'自行收錄',research:'預印本',official:'官方來源',tw:'媒體報導'}[x.source]||'';
 }
 function external(url,label,cls='domain'){
@@ -62,7 +62,7 @@ function card(x,options={}){
   const others=hn?relatedThreads(x).length:0;
   const tags=tagsOf(x).slice(0,2);
   const brief=x.release?.zhBrief||x.zhBrief,translated=brief||x.zhTitle||discoveryBrief(x);
-  const snippet=x.release?.desc||body;
+  const snippet=options.match==='原文簡介'?body:x.release?.desc||body;
   const growth=discover.gain(x),since=x.starGainSince||x.commentGainSince;
   const action=hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
   const origin=hn&&!body&&!x.comments?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
@@ -76,7 +76,7 @@ function card(x,options={}){
     ${options.libraryNote?'<p class="note-preview">筆記 · '+html(options.libraryNote)+'</p>':''}
     ${x.release?external(x.release.url,x.release.tag+' 版本說明'):''}
     ${translated?'<p class="translated"><small>'+(brief?'導讀':'機翻')+'</small> '+html(translated)+'</p>':''}
-    ${snippet&&(!translated||x.release||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
+    ${snippet&&(!translated||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
     ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments?'direct-read':'domain'):''}
     ${others?articleLink(x,'同一篇文章有 '+(1+others)+' 個討論串','thread-count'):''}
     ${Number.isSafeInteger(growth)&&growth>0?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
@@ -87,7 +87,7 @@ function card(x,options={}){
 }
 function renderDigest(items,filtered){
   const digest=$('digest');
-  const picks=filtered?[]:discover.picks(items,state.interests);
+  const picks=filtered?[]:discover.picks(items,state.interests,3,now(),discover.day,GLOSSARY);
   digest.hidden=!picks.length;
   if(!picks.length)return;
   const collapsed=digest.querySelector('details')?.open===false;
@@ -118,11 +118,11 @@ const filterIDs={source:'sourceSelect',topic:'categorySelect',sort:'sortSelect',
 function renderExplore(){
   const all=currentItems(),time=now(),match=discover.searchFor(state.search,GLOSSARY);
   updateThreads(all);
-  const followed=x=>discover.follows(x,state.interests);
+  const followed=discover.followFilter(state.interests,GLOSSARY);
   const results=all.filter(x=>(state.source==='all'||x.source===state.source)&&
     (state.topic==='all'||(state.topic==='followed'?followed(x):tagsOf(x).includes(state.topic)))&&
     (state.event==='all'||discover.eventType(x,time)===state.event)&&
-    (state.sort!=='growth'||Number.isFinite(discover.gain(x)))&&match(x));
+    (state.sort!=='growth'||discover.gain(x)>0)&&match(x));
   const periods={all:results,day:results.filter(x=>discover.eventTime(x,time)>=time-discover.day),batch:results.filter(batchItem)};
   const filtering=!!state.search.trim()||state.topic!=='all'||state.source!=='all'||state.event!=='all'||state.sort!=='newest'||state.period!=='all';
   $('followBtn').textContent='追蹤主題'+(state.interests.length?' ('+state.interests.length+')':'');
@@ -153,7 +153,7 @@ function renderExplore(){
   const load=state.loading&&!apiItems().length,needsTopics=state.topic==='followed'&&!state.interests.length;
   const late=state.period==='day'&&(!state.collection.generatedAt||time-state.collection.generatedAt>InsightUpdates.staleAfter);
   const message=load?'正在讀取資料…':needsTopics?'選擇想追蹤的主題':late?'蒐集尚未更新，近 24 小時可能缺少資料':
-    !all.length?'目前沒有可用資料':state.sort==='growth'?'此範圍還沒有兩次可比較的觀測':state.period==='batch'?'本批沒有符合條件的新項目':'沒有符合條件的項目';
+    !all.length?'目前沒有可用資料':state.sort==='growth'?'尚未觀測到星數或留言增加。成長比較需要至少兩次觀測。':state.period==='batch'?'本批沒有符合條件的新項目':'沒有符合條件的項目';
   const aliases=discover.synonyms(state.search,GLOSSARY).slice(1);
   $('exploreGrid').innerHTML=content||`<div class="empty"><b>${message}</b>
     ${aliases.length?'<p>已一併搜尋 '+html(aliases.join('、'))+'</p>':''}
@@ -162,7 +162,7 @@ function renderExplore(){
     ${filtering?'<button class="link-btn" data-reset-search>查看近 14 天全部項目</button>':''}</div>`;
   $('moreBtn').hidden=!more;
   $('searchCount').textContent='共 '+int(total)+' 篇'+(rows.length>total?'（合併 '+(rows.length-total)+' 則重複連結）':'');
-  $('sampleNotice').textContent=state.sort==='growth'?'近 24 小時內的觀測增量，依來源排名':state.period==='batch'?'首次收錄，不代表首次發布':
+  $('sampleNotice').textContent=state.sort==='growth'?'只列近 24 小時內有成長的項目，依來源排名':state.period==='batch'?'首次收錄，不代表首次發布':
     state.search&&aliases.length?'含 '+aliases.slice(0,3).join('、'):state.sort==='popular'?'各來源分開排名，公告與論文依日期排序':'依事件時間排序';
 }
 function clearFilters(){
@@ -178,8 +178,20 @@ function setupExplore(){
     $('status').setAttribute('aria-expanded',String(!$('sourceDetails').hidden));
   };
   $('refreshBtn').onclick=()=>refresh(true);
-  $('homeBrand').onclick=e=>{e.preventDefault();clearFilters();switchView('explore')};
-  $('moreBtn').onclick=()=>{state.shown+=12;renderExplore()};
+  $('homeBrand').onclick=e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();clearFilters();switchView('explore');
+  };
+  $('moreBtn').onclick=()=>{
+    const ids=new Set([...$('exploreGrid').querySelectorAll('.news-card')].map(x=>x.dataset.id));
+    state.shown+=12;renderExplore();
+    const first=[...$('exploreGrid').querySelectorAll('.news-card')].find(x=>!ids.has(x.dataset.id));
+    // In grouped results new articles can appear far above the button.
+    if(first){
+      first.querySelector('[data-open]')?.focus({preventScroll:true});
+      first.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  };
   $('clearFilters').onclick=clearFilters;
   const follow=()=>{
     $('interestList').innerHTML=TOPICS.map(t=>'<label><input type="checkbox" name="topic" value="'+html(t)+'" '+(state.interests.includes(t)?'checked':'')+'> '+html(t)+'</label>').join('');
@@ -191,7 +203,8 @@ function setupExplore(){
     e.preventDefault();
     const picks=new FormData(e.target).getAll('topic');
     const words=$('watchWords').value.split(/[,，、\n]/).map(t=>t.trim()).filter(Boolean);
-    picks.push(...new Set(words.map(word=>'@'+word)));
+    const distinct=new Map(words.map(word=>[word.normalize('NFKC').toLowerCase(),word]));
+    picks.push(...[...distinct.values()].map(word=>'@'+word));
     if(await persist(p=>{p.interests=picks})){
       $('interestsDialog').close();
       if(!picks.length&&state.topic==='followed')state.topic=$('categorySelect').value='all';

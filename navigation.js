@@ -12,13 +12,18 @@ function articleHash(x){
 }
 function rememberPosition(){
   const options=Object.fromEntries(Object.keys(filterIDs).map(key=>[key,state[key]]));
-  const focus=document.activeElement?.closest('[data-open]')?.dataset.open;
-  history.replaceState({...history.state,view:state.view,scroll:scrollY,focus,
+  const link=document.activeElement?.closest('[data-open]');
+  const focus=link?.dataset.open;
+  const origin=link?.closest('[id]')?.id;
+  const control=link?.className;
+  const digestOpen=$('digest').querySelector('details')?.open;
+  history.replaceState({...history.state,view:state.view,scroll:scrollY,focus,origin,control,digestOpen,
     options:{...options,period:state.period,shown:state.shown,search:state.search}},'');
 }
 function switchView(view){
   if(!pages.includes(view)&&view!=='reader')return;
   const x=view==='reader'?lookup(state.itemId):null;
+  if(!x&&typeof cancelReaderRequest==='function')cancelReaderRequest();
   const hash=x?articleHash(x):'#'+view;
   if(!routing&&location.hash!==hash){
     rememberPosition();
@@ -32,7 +37,8 @@ function switchView(view){
     if(selected)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
   }
   $('moreMenu').open=false;
-  document.title=x?x.title+'｜AI Insight Hub':initialTitle;
+  const headingLabel=document.querySelector('.page.active h1')?.textContent.trim();
+  document.title=x?x.title+'｜AI Insight Hub':view==='explore'||!headingLabel?initialTitle:headingLabel+'｜AI Insight Hub';
   if(view==='report')renderReport();
   if(view==='library')renderLibrary();
   if(view==='manage')renderManage();
@@ -54,7 +60,7 @@ function expiredArticle(id,params){
     }catch{}
   }
   state.itemId=null;
-  $('readerContent').innerHTML='<div class="empty"><h2 class="title">這篇文章已離開近期清單</h2><p>可能已超過保存期限，或來源暫時無法讀取。</p>'+
+  $('readerContent').innerHTML='<div class="empty"><h1 class="title">這篇文章已離開近期清單</h1><p>可能已超過保存期限，或來源暫時無法讀取。</p>'+
     (href?external(href,'前往原始來源','btn'):'')+'<button class="btn" data-nav="explore">探索最新資訊</button></div>';
   switchView('reader');
 }
@@ -73,12 +79,16 @@ function restoreRoute(){
         Object.assign(state,entry.options);
         $('searchInput').value=state.search;
         for(const [key,id] of Object.entries(filterIDs))$(id).value=state[key];
-        if(state.period==='batch'&&!state.collection.generatedAt)state.period='all';
+        if(state.period==='batch'&&!state.loading&&!state.collection.generatedAt)state.period='all';
       }
       switchView(pages.includes(page)?page:'explore');
     }
-    const target=[...document.querySelectorAll('.page.active [data-open]')].find(el=>el.dataset.open===entry.focus);
-    target?.focus({preventScroll:true});
+    const details=$('digest').querySelector('details');
+    if(details&&entry.digestOpen!==undefined)details.open=entry.digestOpen;
+    const links=entry.focus?[...document.querySelectorAll('.page.active [data-open]')].filter(el=>el.dataset.open===entry.focus&&el.getClientRects().length):[];
+    const target=links.find(el=>el.className===entry.control&&el.closest('[id]')?.id===entry.origin)||links[0];
+    if(target)target.focus({preventScroll:true});
+    else if(page==='reader')document.querySelector('#readerContent .title')?.focus({preventScroll:true});
     window.scrollTo({top:entry.scroll||0,behavior:'instant'});
   }finally{routing=false}
 }
@@ -87,6 +97,34 @@ async function startNavigation(){
   if(!location.hash)history.replaceState({view:'explore'},'','#explore');
   $('readerBack').onclick=()=>history.state?.from?history.back():switchView('explore');
   window.addEventListener('popstate',restoreRoute);
+  // On reload, pagehide can fire after the browser has copied the old history entry.
+  const updateListEntry=()=>{
+    if(!routing&&state.view==='explore'){
+      try{rememberPosition()}catch(error){
+        // Some browsers rate-limit history updates during rapid typing.
+        if(error.name!=='SecurityError')throw error;
+      }
+    }
+  };
+  $('homeBrand').addEventListener('click',updateListEntry);
+  $('searchInput').addEventListener('input',updateListEntry);
+  $('page-explore').addEventListener('change',updateListEntry);
+  $('page-explore').addEventListener('click',event=>{
+    if(event.target.closest('[data-period],#clearFilters,#moreBtn,[data-reset-search]'))updateListEntry();
+  });
+  const menu=$('moreMenu');
+  document.addEventListener('click',event=>{
+    if(!menu.contains(event.target)||event.target.closest('button'))menu.open=false;
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&menu.open){
+      menu.open=false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  document.addEventListener('focusin',event=>{
+    if(!menu.contains(event.target))menu.open=false;
+  });
   const initial=location.hash;
   const pending=refresh();
   renderAll();
@@ -97,5 +135,5 @@ async function startNavigation(){
     switchView('reader');routing=false;
   }
   await pending;
-  if(location.hash===initial&&(initial.startsWith('#reader')||history.state?.scroll))restoreRoute();
+  if(location.hash===initial&&(initial.startsWith('#reader')||history.state?.scroll||history.state?.options?.period==='batch'))restoreRoute();
 }

@@ -29,7 +29,7 @@ async function run(feed, {offline = false, ...options} = {}) {
     const host = new URL(target).hostname;
     hosts.add(host);
     if (offline) throw new Error('offline');
-    const date = new Date(now).toISOString();
+    const date = new Date(options.now ?? now).toISOString();
     if (host === github) return response({items: [{id: 1, full_name: 'ai/tools', private: false,
       html_url: 'https://github.com/ai/tools', pushed_at: date, stargazers_count: 50}]});
     if (host === hn) return response({hits: [{objectID: '3', title: 'AI news', created_at: date}]});
@@ -91,6 +91,65 @@ test('manual refresh bypasses fresh cache and merges live items without assignin
   const recovered = await run(feed, {prior: fromCache(result, now), force: true, offline: true});
   assert.equal(recovered.sources.gh.error, true);
   assert.equal(recovered.sources.gh.items[0].metric, 50);
+});
+
+test('a newer scheduled sample neither drops browser-only stories nor rolls back fresher observations', async () => {
+  const initial = await run(snapshot(now - 3 * hour), {force: true, now: now - 2 * hour});
+  const prior = fromCache(initial, now);
+  const newer = snapshot();
+  const gh = newer.sources.gh.items[0];
+  gh.date = new Date(now - 3 * hour).toISOString();
+  gh.firstSeenAt = gh.observedAt = now - 3 * hour;
+  const updated = await run(newer, {prior});
+  assert.equal(updated.sources.gh.items[0].metric, 50);
+  assert.deepEqual(updated.sources.hn.items.map(x => x.id).sort(), ['hn-2', 'hn-3']);
+  assert.equal(updated.sources.hn.items.find(x => x.id === 'hn-3').firstSeenAt, undefined);
+  const published = {...initial.sources.hn.items[0], firstSeenAt: newer.generatedAt};
+  newer.sources.hn.items.push(published);
+  const again = await run(newer, {prior});
+  assert.equal(again.sources.hn.items.filter(x => x.id === 'hn-3').length, 1);
+  assert.equal(again.sources.hn.items.find(x => x.id === 'hn-3').firstSeenAt, newer.generatedAt);
+});
+
+test('an unavailable snapshot signals loss of scheduled-only coverage even after live queries succeed', async () => {
+  const missing = await run(null, {force: true});
+  assert.equal(missing.sources.gh.via, 'live');
+  assert.equal(missing.sources.hn.via, 'live');
+  for (const key of ['tw', 'official', 'research']) assert.equal(missing.sources[key].partial, true);
+});
+
+test('one malformed source does not discard healthy sources or replace a usable local copy', async () => {
+  const feed = snapshot();
+  const {ts} = feed.sources.gh;
+  const article = {...feed.sources.gh.items[0], source: 'tw', sourceName: 'TechNews 科技新報',
+    id: 'tw-12345678901234567890', url: 'https://technews.tw/ai'};
+  feed.sources.tw = {ts, status: 'ok', items: [article]};
+  const prior = fromCache(feed, now);
+  feed.sources.tw.items[0].url = 'https://invalid.example/';
+  feed.sources.hn.items[0].id = 'invalid';
+  const result = await run(feed, {prior, offline: true});
+  assert.equal(result.generatedAt, feed.generatedAt);
+  assert.deepEqual(result.hosts, new Set([hn]));
+  assert.equal(result.sources.gh.via, 'feed');
+  assert.equal(result.sources.hn.items[0].id, 'hn-2');
+  assert.equal(result.sources.tw.items[0].url, 'https://technews.tw/ai');
+  assert.equal(result.sources.tw.via, 'cache');
+  assert.equal(result.statuses.tw, 'failed');
+  assert.equal(result.statuses.hn, 'failed');
+});
+
+test('manual refresh gets a fresh GitHub Raw URL without changing ordinary page loads', async () => {
+  const raw = feedURL(new URL('https://vress0.github.io/ai-insight-hub/'));
+  for (const force of [false, true]) {
+    const urls = [];
+    const result = await update({url: raw, now, force, fetchImpl: async target => {
+      if (!target.startsWith(raw)) return {ok: false, status: 503};
+      urls.push(target);
+      return response(snapshot());
+    }});
+    assert.deepEqual(urls, [force ? raw + '?refresh=' + Math.floor(now / 60000) : raw]);
+    assert.equal(result.generatedAt, snapshot().generatedAt);
+  }
 });
 
 test('older two-source snapshots and browser caches drop placeholder descriptions before search', async () => {

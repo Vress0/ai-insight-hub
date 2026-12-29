@@ -54,3 +54,50 @@ test('Chinese punctuation and source-specific questions work without whitespace'
   assert.equal(select({source:'official'}, news)[0].label, '更新內容');
   assert.equal(select({source:'tw'}, news)[0].label, '事件摘錄');
 });
+
+test('a clipped feed fragment or a description of prior work is not a research finding', () => {
+  const text = [
+    'Existing research results remain scattered across many fields.',
+    'These libraries struggle to keep up with evolving architectures.',
+    'The dataset includes a matrix step involving triangular solves.',
+    'Our experiments show a reduction in memory requirements.',
+    'We propose a method that addresses the limi…',
+  ];
+  const rows = select({source:'research'}, sentences(text.join(' '), '摘要'));
+  assert.deepEqual(rows.map(r => [r.kind,r.text]), [['results', text[3]]]);
+  assert.deepEqual(select({source:'tw'}, sentences('根據科技公司發布的年度報告，產業預計將在 […]', '報導')), []);
+});
+
+test('HN paragraphs stay separate, and a long excerpt includes the evidence for its label', () => {
+  const text = 'This guide discusses several tools, e.g. notebooks and data viewers.\nA second paragraph describes why they are useful.';
+  assert.equal(sentences(text,'HN').length, 2);
+  const long = 'Many libraries have a large ecosystem. '.repeat(11)+'The runtime uses a dedicated scheduler to avoid long delays.';
+  const rows = select({source:'gh'}, [{text:long,section:'Architecture',index:0}]);
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].text, /runtime/);
+  assert.ok(rows[0].text.length <= 312);
+});
+
+test('HN excludes removed comments, keeps nested replies, and marks truncated excerpts', () => {
+  const {commentList}=require('../reader.js');
+  const comments = commentList([
+    {deleted:true, text:'Removed', children:[{id:52, author:'Ada', text:'Good point'}]},
+    {author:'B', text:'[dead]'}, {author:'C', text:'[deleted]'},
+    {id:28, text:'long comment '.repeat(160)},
+  ], s => String(s || ''));
+  assert.equal(comments.length, 2);
+  assert.match(comments[0].text, /…$/);
+  assert.equal(comments[1].text,'Good point');
+  assert.equal(comments[1].id,'52');
+});
+
+test('README links support GitHub root paths, nested documents and fragment anchors', () => {
+  const {readmeUrl}=require('../reader.js');
+  const url = (path, image=false) => readmeUrl(path,'A','repo','docs/README.md',image);
+  assert.equal(url('/A/repo/blob/main/LICENSE'),'https://github.com/A/repo/blob/main/LICENSE');
+  assert.equal(url('./setup.md'),'https://github.com/A/repo/blob/HEAD/docs/setup.md');
+  assert.equal(url('#usage'),'https://github.com/A/repo#usage');
+  assert.equal(url('../images/demo.png',true),'https://raw.githubusercontent.com/A/repo/HEAD/images/demo.png');
+  assert.equal(url('../../outside.md'),'');
+  assert.equal(url('javascript:void(0)'),'');
+});

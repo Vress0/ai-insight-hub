@@ -25,11 +25,13 @@ async function addReleases(items, {fetchImpl, token, now}) {
       if (!release || release.draft || release.prerelease) continue;
       const data = {
         tag: release.tag_name, url: release.html_url, date: release.published_at,
-        title: storyText(release.name), desc: storyText(release.body).slice(0, 500),
+        title: storyText(release.name), desc: storyText(release.body, 500),
       };
       const ts = Date.parse(data.date);
-      if (item.release?.zhSummary && item.release.url === data.url && item.release.desc === data.desc) {
-        data.zhSummary = item.release.zhSummary;
+      const prior = item.release;
+      if (prior?.url === data.url && prior?.desc === data.desc && prior?.title === data.title) {
+        if (prior.zhSummary) data.zhSummary = prior.zhSummary;
+        if (prior.zhBrief) data.zhBrief = prior.zhBrief;
       }
       if (validRelease(data, item.url) && ts <= now && ts >= now - windowMs) item.release = data;
     } catch {

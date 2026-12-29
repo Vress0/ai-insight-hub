@@ -90,23 +90,45 @@
   // Each action applies only its own changes to a freshly read document. A shared
   // lock also protects simultaneous read-modify-write operations across tabs.
   function create(key, getStorage = () => globalThis.localStorage, locks = globalThis.navigator?.locks) {
+    const raw = () => getStorage().getItem(key);
+    const locked = commit => locks ? locks.request(key, commit) : commit();
     function read() {
-      const raw = getStorage().getItem(key);
-      return decode(raw === null ? {} : JSON.parse(raw));
+      const text = raw();
+      return decode(text === null ? {} : JSON.parse(text));
+    }
+    function write(profile) {
+      getStorage().setItem(key, JSON.stringify(encode(profile)));
+      return profile;
     }
     async function update(change) {
-      const commit = () => {
+      return locked(() => {
         const profile = read();
         change(profile);
-        getStorage().setItem(key, JSON.stringify(encode(profile)));
-        return profile;
-      };
-      return locks ? locks.request(key, commit) : commit();
+        // Dropped bookmarks should not permanently consume storage, but old
+        // snapshots still referenced by a note or a report must survive.
+        const picks = new Set(profile.reportIds);
+        for (const id of Object.keys(profile.snapshots)) {
+          if (!profile.saved.has(id) && !picks.has(id) && !profile.notes[id] && !profile.reportNotes[id])
+            delete profile.snapshots[id];
+        }
+        return write(profile);
+      });
     }
-    return {read, update};
+    // Compare the original bytes even when the current document cannot be parsed.
+    async function replace(expected, incoming) {
+      return locked(() => {
+        if (raw() !== expected) throw new Error('另一分頁更新了資料，請重新確認再還原。');
+        return write(incoming);
+      });
+    }
+    return {read, raw, update, replace};
   }
 
   function writeNote(profile, item, original, text) {
+    if (item.source === 'manual') {
+      item = profile.manual.find(row => row.id === item.id);
+      if (!item) throw new Error('這篇手動文章已被刪除。');
+    }
     const stored = profile.notes[item.id] || '';
     if (stored !== original && stored !== text) {
       throw new Error('另一個分頁已更新此筆記。請先核對兩個版本。');
@@ -117,6 +139,31 @@
     } else delete profile.notes[item.id];
   }
 
+  const isHeading = key => key === 'reportTitle' || key === 'reportIntro';
+  function reportValue(profile, key) {
+    return isHeading(key) ? profile[key] : profile.reportNotes[key] || '';
+  }
+  function setReportValue(profile, key, text) {
+    if (isHeading(key)) profile[key] = text;
+    else profile.reportNotes[key] = text;
+  }
+  function writeReport(profile, key, original, text) {
+    if (!isHeading(key) && !profile.reportIds.includes(key))
+      throw new Error('這篇文章已從雙週精選移除。');
+    const stored = reportValue(profile, key);
+    if (stored !== original && stored !== text)
+      throw new Error('另一分頁已更新這個欄位。請先核對兩個版本。');
+    setReportValue(profile, key, text);
+  }
+  function editManual(profile, original, fields) {
+    const item = profile.manual.find(row => row.id === original.id);
+    if (!item) throw new Error('這篇手動文章已被刪除。');
+    if (['title', 'url', 'category', 'desc'].some(key => item[key] !== original[key]))
+      throw new Error('另一分頁已修改文章。請複製你的修改，重新開啟文章並核對。');
+    Object.assign(item, fields);
+    if (profile.snapshots[item.id]) profile.snapshots[item.id] = {...item};
+  }
+
   function library(items, profile, {filter = 'all', query = '', archived = () => false} = {}) {
     const needle = query.trim().normalize('NFKC').toLowerCase();
     return items.filter(x => {
@@ -124,12 +171,13 @@
       if (!saved && !note) return false;
       if (filter === 'notes' && !note || filter === 'saved' && !saved ||
           filter === 'archive' && !archived(x)) return false;
-      return !needle || [x.title, x.zhTitle, x.sourceName, x.category, note]
+      return !needle || [x.title, x.zhTitle, x.sourceName, x.category, ...(x.tags || []), note]
         .some(s => isText(s) && s.normalize('NFKC').toLowerCase().includes(needle));
     });
   }
 
-  const api = {create, decode, encode, backup, readBackup, summary, writeNote, library};
+  const api = {create, decode, encode, backup, readBackup, summary, writeNote, library,
+    reportValue, setReportValue, writeReport, editManual};
   if (inNode) module.exports = api;
   else globalThis.InsightStorage = api;
 })();

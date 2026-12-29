@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create, decode, encode, library, backup, readBackup, summary, writeNote} = require('../storage.js');
+const {create, decode, encode, library, backup, readBackup, summary, writeNote, writeReport, editManual} = require('../storage.js');
 
 function item(n) {
   return {
@@ -131,4 +131,61 @@ test('restore preview highlights replacements even when the number of records st
   const preview = summary(current,incoming);
   assert.match(preview,/收藏.*1 → 1 筆，移除 1 筆/);
   assert.match(preview,/筆記.*1 → 1 筆，更新 1 筆/);
+});
+
+test('a validated backup can replace corrupt local data only if no other tab has written since review', async()=>{
+  const {first, second, storage}=tabs();
+  const incoming=readBackup(backup(decode({reportIntro:'已備份的前言'})));
+  storage.setItem('data','{');
+  assert.throws(()=>first.read());
+  const expected=first.raw();
+  await first.replace(expected,incoming);
+  assert.deepEqual(first.read(),incoming);
+  await second.update(p=>{p.reportIntro='另一分頁重新編輯'});
+  await assert.rejects(first.replace(expected,incoming),/另一分頁/);
+  assert.equal(first.read().reportIntro,'另一分頁重新編輯');
+});
+
+test('unreferenced snapshots are released without removing notes or report picks',async()=>{
+  const {first}=tabs();
+  await first.update(p=>{
+    for(let n=1;n<=3;n++){
+      const x=item(n);
+      p.snapshots[x.id]=x;
+      p.saved.add(x.id);
+    }
+    p.reportIds=['gh-2'];
+    writeNote(p,item(3),'','留下我的文字');
+  });
+  const profile=await first.update(p=>p.saved.clear());
+  assert.deepEqual(Object.keys(profile.snapshots),['gh-2','gh-3']);
+  assert.deepEqual(readBackup(backup(profile)),profile);
+});
+
+test('report fields reject stale writes and do not restore observations removed by another tab', async()=>{
+  const {first,second}=tabs();
+  const base=await first.update(p=>{p.reportIds=['gh-1'];p.snapshots['gh-1']=item(1)});
+  for(const key of ['reportTitle','reportIntro','gh-1']){
+    const original=base[key]||'';
+    await first.update(p=>writeReport(p,key,original,'第一分頁'));
+    await assert.rejects(second.update(p=>writeReport(p,key,original,'第二分頁')),/另一分頁/);
+    await second.update(p=>writeReport(p,key,'第一分頁','已核對'));
+  }
+  const latest=first.read();
+  assert.deepEqual([latest.reportTitle,latest.reportIntro,latest.reportNotes['gh-1']],Array(3).fill('已核對'));
+  await first.update(p=>{p.reportIds=[];delete p.reportNotes['gh-1']});
+  await assert.rejects(second.update(p=>writeReport(p,'gh-1','','未確認')),/已從雙週精選移除/);
+});
+
+test('manual article edits, snapshots and notes follow the latest version across tabs', async()=>{
+  const {first,second}=tabs();
+  const x={...item(1),source:'manual',sourceName:'自行收錄',id:'manual-1',title:'初稿'};
+  await first.update(p=>{p.manual.push(x);p.saved.add(x.id);p.snapshots[x.id]=x});
+  await first.update(p=>editManual(p,x,{title:'更新版本'}));
+  await assert.rejects(second.update(p=>editManual(p,x,{title:'過時版本'})),/另一分頁/);
+  await second.update(p=>writeNote(p,x,'','筆記'));
+  assert.equal(first.read().snapshots[x.id].title,'更新版本');
+  await first.replace(first.raw(),decode({}));
+  await assert.rejects(second.update(p=>writeNote(p,x,'','舊視窗')),/已被刪除/);
+  assert.deepEqual(second.read().notes,{});
 });

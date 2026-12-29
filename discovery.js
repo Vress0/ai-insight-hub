@@ -13,7 +13,7 @@
     ['推理','推論','inference'],['生成式 AI','生成式人工智慧','generative AI','GenAI'],
     ['開源','開放原始碼','open source'],['提示詞','prompt'],['微調','fine tuning','finetuning'],
   ];
-  const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().trim().replace(/[\s_-]+/g,' ');
+  const normalize=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[\s_\u2010-\u2015\u2212-]+/g,' ').trim();
   function synonyms(term,glossary=[]) {
     const key=normalize(term),matches=new Set([key]);
     for (const entry of aliases) {
@@ -32,9 +32,17 @@
     return /^(Hacker News 技術社群貼文。搜尋 API 未提供|此儲存庫沒有提供說明，請開啟|使用者自行收錄，未提供描述。)/.test(raw)?'':raw;
   }
   function searchFor(term,glossary) {
-    const tests=synonyms(term,glossary).map(s=>['ai','ml','rag','ui','git'].includes(s)?new RegExp('\\b'+s+'\\b'):s);
+    return normalize(term)?matcher([term],glossary):()=>true;
+  }
+  // Match abbreviations as words, so "UI" cannot match "build" and "ML" cannot match "HTML".
+  function matcher(terms,glossary) {
+    const tests=[...new Set(terms.flatMap(term=>synonyms(term,glossary)))].map(s=>{
+      if(['ai','ml','rag','ui','git','cli','sql','mcp'].includes(s))return new RegExp('\\b'+s+'\\b');
+      if(['api','llm','gpu','sdk','agent'].includes(s))return new RegExp('\\b'+s+'s?\\b');
+      return s;
+    });
     return x=>{
-      if (!tests.length) return true;
+      if (!tests.length) return false;
       const fields=[
         ['標題',x.title],['原文簡介',description(x)],['中文譯文',[x.zhTitle,x.zhSummary].join(' ')],
         ['中文導讀',[x.zhBrief,x.release?.zhBrief].join(' ')],
@@ -82,33 +90,39 @@
       return true;
     });
   }
-  function gain(x) {
+  function gain(x,now=Date.now()) {
+    // An archived snapshot can outlive the rolling window by months.
+    const since=x.source==='gh'?x.starGainSince:x.commentGainSince;
+    if(since!==undefined&&(since<now-day||since>now))return undefined;
     return x.source==='gh'?x.starGain:x.source==='hn'?x.commentGain:undefined;
   }
   function ranked(items,sort='newest',now=Date.now()) {
-    const delta=(a,b)=>(gain(b)??-1)-(gain(a)??-1);
+    const delta=(a,b)=>(gain(b,now)??-1)-(gain(a,now)??-1);
     return [...items].sort((a,b)=>
       (sort==='growth'?delta(a,b):sort==='popular'?(b.metric||0)-(a.metric||0):0)||
       eventTime(b,now)-eventTime(a,now)||a.id.localeCompare(b.id));
   }
-  function follows(x,topics) {
-    const text=normalize([x.title,x.sourceName,x.desc,x.zhTitle,x.zhSummary].join(' '));
-    return topics.some(t=>t.startsWith('@')?text.includes(normalize(t.slice(1))):(x.tags||[x.category]).includes(t));
+  function followFilter(topics,glossary) {
+    const wanted=new Set(topics.filter(t=>!t.startsWith('@')));
+    const match=matcher(topics.filter(t=>t.startsWith('@')).map(t=>t.slice(1)),glossary);
+    return x=>(x.tags||[x.category]).some(tag=>wanted.has(tag))||!!match(x);
   }
-  function score(x,topics,now) {
+  function follows(x,topics,glossary) {return followFilter(topics,glossary)(x)}
+  function score(x,follow,now) {
     const type=eventType(x,now),age=(now-eventTime(x,now))/day;
     const priority={release:12,official:10,research:7,tw:8,new:8,push:0,hn:3}[type]||0;
     const proof=description(x)?2:0;
-    const followed=follows(x,topics)?9:0;
-    const growth=Math.min(5,Math.log2(1+(gain(x)||0)));
+    const followed=follow(x)?9:0;
+    const growth=Math.min(5,Math.log2(1+(gain(x,now)||0)));
     const discussion=type==='hn'?Math.min(3,Math.log2(1+x.comments)):0;
     return priority+proof+followed+growth+discussion-Math.max(0,age)*3;
   }
-  function picks(items,topics=[],size=3,now=Date.now(),span=day) {
+  function picks(items,topics=[],size=3,now=Date.now(),span=day,glossary) {
+    const follow=followFilter(topics,glossary);
     const pool=items.filter(x=>x.source!=='manual' && eventTime(x,now)>=now-span &&
       eventTime(x,now)<=now && (x.source!=='hn'||description(x)||x.comments>0));
     const grouped=new Set(),out=[];
-    const sorted=distinct(pool.map(x=>({x,v:score(x,topics,now)})).sort((a,b)=>b.v-a.v).map(r=>r.x));
+    const sorted=distinct(pool.map(x=>({x,v:score(x,follow,now)})).sort((a,b)=>b.v-a.v).map(r=>r.x));
     for(const x of sorted) {
       if(grouped.has(x.source))continue;
       grouped.add(x.source);out.push(x);
@@ -119,9 +133,9 @@
   function why(x,now) {
     const type=eventType(x,now);
     if(type==='release')return '已發布 '+x.release.tag+'，可查閱版本差異';
-    if(type==='new')return '近 14 天建立，已有 '+x.metric+' 顆星';
-    if(type==='push')return x.starGain?'觀測期間新增 '+x.starGain+' 顆星':'近期有人推送程式碼，版本變更待確認';
-    if(type==='hn')return x.commentGain?'近期新增 '+x.commentGain+' 則留言':x.comments?'已有 '+x.comments+' 則留言，可比較不同觀點':'作者提供了貼文內容';
+    if(type==='new')return x.countMissing?'近 14 天建立，尚無星數資料':'近 14 天建立，已有 '+x.metric+' 顆星';
+    if(type==='push')return gain(x,now)?'觀測期間新增 '+x.starGain+' 顆星':'近期有人推送程式碼，版本變更待確認';
+    if(type==='hn')return gain(x,now)?'近期新增 '+x.commentGain+' 則留言':x.comments?'已有 '+x.comments+' 則留言，可比較不同觀點':'作者提供了貼文內容';
     return {official:'可直接核對發布方的公告',research:'可查閱論文摘要、方法與實驗',tw:'可直接閱讀繁中報導',manual:'由你自行收錄'}[type]||x.eventLabel;
   }
   function suggestion(x) {
@@ -136,7 +150,7 @@
     if(x.release)return '準備升級時，先確認相容性與遷移步驟。';
     return {gh:'選用套件時，可從文件核對支援環境與授權條件。',hn:'參與討論前，先比較原文與留言中的證據。',research:'閱讀研究時，先核對實驗設計、數據與限制。',official:'評估新功能時，先確認開放對象與可用時間。',tw:'追蹤產業消息時，可交叉核對報導引用的一手資料。'}[x.source]||'';
   }
-  const api={description,searchFor,synonyms,eventType,itemLabel,eventTime,urlKey,distinct,ranked,picks,why,suggestion,gain,day,follows};
+  const api={description,searchFor,synonyms,eventType,itemLabel,eventTime,urlKey,distinct,ranked,picks,why,suggestion,gain,day,follows,followFilter};
   if(typeof module!=='undefined' && module.exports)module.exports=api;
   else globalThis.InsightDiscovery=api;
 })();

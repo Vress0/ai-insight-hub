@@ -104,6 +104,35 @@ test('repeated observations track net star and discussion gains without inventin
   assert.deepEqual(late.sources.gh.items[0].trend, [[start + 37 * hour, 10]]);
 });
 
+test('retained items rebase growth on only the last 24 hours without a fresh observation', async t => {
+  const {run} = await fixture(t);
+  const hour = 3600000;
+  await run(start);
+  await run(start + 20 * hour, [{...repo, stargazers_count: 22}]);
+  const last = await run(start + 23 * hour, [{...repo, stargazers_count: 25}]);
+  assert.equal(last.sources.gh.items[0].starGain, 15);
+  const missed = await run(start + 25 * hour, null);
+  const [retained] = missed.sources.gh.items;
+  assert.equal(retained.starGain, 3);
+  assert.equal(retained.starGainSince, start + 20 * hour);
+  assert.equal(retained.observedAt, start + 23 * hour);
+  assert.equal(mergeItems([retained], [], start + 45 * hour)[0].starGain, undefined);
+  assert.equal(mergeItems([retained], [], start + 45 * hour)[0].starGainSince, undefined);
+});
+
+test('a missing comment count is not a baseline of zero', async t => {
+  const {run} = await fixture(t);
+  const first = await run(start);
+  assert.equal(first.sources.hn.items[0].trend, undefined);
+  const next = await run(start + 1000, [repo], [{...story, num_comments: 19}]);
+  assert.equal(next.sources.hn.items[0].commentGain, undefined);
+  const omitted = await run(start + 2000);
+  assert.equal(omitted.sources.hn.items[0].comments, 19);
+  assert.equal(omitted.sources.hn.items[0].observedAt, start + 1000);
+  const latest = await run(start + 3000, [repo], [{...story, num_comments: 20}]);
+  assert.equal(latest.sources.hn.items[0].commentGain, 1);
+});
+
 test('only actual recent releases may enrich matching GitHub repositories', async t => {
   const {file} = await fixture(t);
   const release = {
@@ -120,6 +149,7 @@ test('only actual recent releases may enrich matching GitHub repositories', asyn
     throw new Error('unexpected request');
   }});
   for (const extra of [{draft: true}, {prerelease: true}, {html_url: 'https://example.org/v2.5'},
+    {tag_name: 'v3'}, {html_url: repo.html_url + '/releases/tag/../other'},
     {published_at: iso(start - 15 * 86400000)}, {published_at: iso(start + 1000)}]) {
     const feed = await run(start, {...release, ...extra});
     assert.equal(feed.sources.gh.items[0].release, undefined);

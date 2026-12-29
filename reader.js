@@ -13,6 +13,56 @@
     return sentence.trim() + '…';
   }
 
+  // Keep the sentence containing the evidence, even in multi-sentence README paragraphs.
+  function evidenceExcerpt(text, pattern) {
+    const lead = excerpt(text);
+    if (!pattern || pattern.test(lead)) return lead;
+    const offset = text.search(pattern);
+    if (offset < 0) return lead;
+    const before = text.slice(0, offset);
+    const stop = Math.max(before.lastIndexOf('. '), before.lastIndexOf('。'));
+    let start = Math.max(0, stop + 1, offset - 110);
+    if (start > stop + 1) {
+      const space = text.indexOf(' ', start);
+      if (space >= 0 && space < offset) start = space + 1;
+    }
+    return (start ? '…' : '') + excerpt(text.slice(start), 309);
+  }
+
+  function commentList(children, plainText, limit = 10) {
+    const queue = Array.isArray(children) ? children.slice() : [], out = [];
+    for (let i = 0; i < queue.length && out.length < limit; i++) {
+      const c = queue[i];
+      if (!c) continue;
+      if (Array.isArray(c.children)) queue.push(...c.children.slice(0,20));
+      if (c.deleted || c.dead) continue;
+      const text = plainText(c.text);
+      if (!text || /^\[(dead|deleted)\]$/i.test(text)) continue;
+      const id = /^[1-9]\d*$/.test(c.id) ? String(c.id) : '';
+      out.push({id, author:String(c.author || '匿名'), text:text.length > 1600 ? text.slice(0,1599) + '…' : text});
+    }
+    return out;
+  }
+
+  function readmeUrl(path, owner, repo, basePath = '', image = false) {
+    const raw = String(path || '').trim();
+    if (!raw || /[\\\x00-\x1F]/.test(raw)) return '';
+    try {
+      if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) {
+        const u = new URL(raw,'https://github.com');
+        if (u.username || u.password || (image && u.protocol !== 'https:')) return '';
+        return u.href;
+      }
+      if (/^[a-z][a-z\d+.-]*:/i.test(raw)) return '';
+      if (raw.startsWith('#')) return image ? '' : 'https://github.com/' + owner + '/' + repo + raw;
+      const root = (image ? 'https://raw.githubusercontent.com/' : 'https://github.com/') +
+        owner + '/' + repo + (image ? '/HEAD/' : '/blob/HEAD/');
+      const folder = basePath.slice(0,basePath.lastIndexOf('/') + 1);
+      const u = new URL(raw,root + folder);
+      return u.href.startsWith(root) ? u.href : '';
+    } catch { return ''; }
+  }
+
   // A feed description often contains only the beginning of a longer passage.
   function overlaps(a, b) {
     const key = text => clean(text).toLowerCase().replace(/[.。…\s]+$/, '');
@@ -24,9 +74,9 @@
 
   function sentences(raw, section) {
     const result = [];
-    for (const part of String(raw || '').split(/(?<=[.!?])\s+|(?<=[。！？])\s*|\n+/)) {
+    for (const part of String(raw || '').split(/(?<=[.!?])(?<!\b(?:e\.g|i\.e|et al|vs|dr|mr|ms)\.)\s+|(?<=[。！？])\s*|\n+/i)) {
       const text = clean(part);
-      if (text.length < (/\p{Script=Han}/u.test(text) ? 12 : 35) || text.length > 900) continue;
+      if (text.length < (/\p{Script=Han}/u.test(text) ? 12 : 35) || text.length > 900 || /(?:…|\.{3})\]?$/.test(text)) continue;
       if (result.some(entry => overlaps(entry.text, text))) continue;
       result.push({text, section, index: result.length});
       if (result.length === 40) break;
@@ -42,6 +92,15 @@
     results: /\b(?:results?|experiments?|findings?|outperforms?|we show|we find)|實驗|結果|研究發現/i,
     limit: /\b(?:limitations?|constraints?|requires?|restricted|unsupported|only available|cannot)|限制|不支援|僅適用/i,
     change: /\b(?:added|introducing|announc(?:ed|ing)|released|now available|launched|improved|updated|fixed)|宣布|推出|發布|上線|開放|新增|更新|改善/i,
+  };
+  // A mention of existing results, an architecture or a requirement is not a
+  // finding, method or limitation of this paper. Leave ambiguous text in the abstract.
+  const researchEvidence = {
+    what: /\b(?:we|this (?:paper|work)) (?:present|propose|introduce|develop)s?\b|本文提出/i,
+    why: /\b(?:open problems?|challenge[sd]?|bottlenecks?|remain(?:s)? (?:difficult|unclear|unknown|unresolved))\b|困難|挑戰|瓶頸/i,
+    how: /\b(?:our (?:method|approach|framework|algorithm)|we (?:use|employ|construct|implement|train|design))\b|我們採用|本研究採用/i,
+    results: /\b(?:we (?:show|find|demonstrate|observe|report|achieve)|(?:experiments?|results?|findings?) (?:show|demonstrate|indicate|reveal)s?)\b|實驗結果|結果顯示|研究發現/i,
+    limit: /\b(?:limitations? of (?:our|this)|our (?:method|approach|model) (?:requires|cannot|fails))\b|研究限制|本文限制/i,
   };
   const headings = {
     what: /overview|introduction|what is|about|description|簡介/i,
@@ -66,7 +125,8 @@
     for (const [kind, label] of topic) {
       const available = candidates.filter(e => !used.has(e.index) && !seen.some(t => overlaps(t, e.text)));
       const score = e => (headings[kind]?.test(e.section) ? 8 : 0) + (e.text.length <= 350 ? 2 : 0);
-      const matching = available.filter(e => evidence[kind].test(e.text));
+      const pattern = item.source === 'research' ? researchEvidence[kind] : evidence[kind];
+      const matching = available.filter(e => pattern.test(e.text));
       let best = matching.sort((a, b) => score(b) - score(a) || a.index - b.index)[0];
       // Reserve the fallback too. A later question must not reuse the opener.
       const opener = !best && kind === 'what' && item.source === 'hn';
@@ -74,7 +134,7 @@
       if (!best) continue;
       used.add(best.index);
       seen.push(best.text);
-      rows.push({kind, label: opener ? '貼文開頭' : label, text: excerpt(best.text), source: best.section});
+      rows.push({kind, label: opener ? '貼文開頭' : label, text: evidenceExcerpt(best.text, pattern), source: best.section});
     }
     return rows;
   }
@@ -100,7 +160,7 @@
     return examples.find(([rule]) => rule.test(subject))?.[1] || '';
   }
 
-  const api = {clean, excerpt, overlaps, sentences, select, studyPrompt};
+  const api = {clean, excerpt, overlaps, sentences, select, studyPrompt, commentList, readmeUrl};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.InsightReader = api;
 })();

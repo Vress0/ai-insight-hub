@@ -16,12 +16,12 @@
   const HN_QUERIES = ['artificial intelligence', 'LLM', 'AI agent'];
   const AI_TERMS = /\b(ai|artificial intelligence|machine learning|deep learning|agentic|llms?|gpt|chatgpt|openai|claude|gemini|qwen|llama|diffusion|transformers?|neural|pytorch|hugging face|computer vision|rag|model context protocol|mcp)\b/i;
   const categories = [
-    ['AI Agent', /\b(agents?|agentic|autonomous|multi[- ]?agents?|mcp|autogpt|model context protocol)\b|代理人|智能體/i],
-    ['模型／LLM', /\b(llms?|language models?|transformers?|(?:chat)?gpt[-\d.]*|llama|qwen|gemini|claude|deepseek|inference|reasoning models?|multimodal|rag)\b|語言模型|多模態|推論/i],
+    ['AI Agent', /\b(agents?|agentic|autonomous|multi[- ]?agents?|mcp|autogpt|model context protocol)\b|代理人|智能體|AI\s*代理|代理式\s*AI/i],
+    ['模型／LLM', /\b(llms?|(?:language|ai|generative) models?|transformers?|(?:chat)?gpt[-\d.]*|llama|qwen|gemini|claude|deepseek|inference|reasoning models?|multimodal|rag)\b|語言模型|多模態|推論|AI\s*模型|生成式\s*AI|模型(?:訓練|部署|發布|龍頭)/i],
     ['Computer Vision', /\b(vision|image recognition|object detection|yolo|segmentation|text.to.image|image generation)\b|電腦視覺|影像辨識|圖片生成/i],
-    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|company|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心/i],
-    ['AI 工具', /\b(tools?|apps?|assistants?|copilot|workflows?|image generator|video generator|chatbots?|codex|plugins?|coding|productivity|automation|editor)\b|工具|助手|助理|工作流|應用程式/i],
-    ['研究技術', /\b(arxiv|research|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval)\b|論文|研究|訓練|深度學習|機器學習|資料集/i],
+    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|compan(?:y|ies)|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright|ai (?:market|infrastructure)|gpu commitments?|shopping deals?|tsmc|asics?)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心|[台臺]積電|半導體|記憶體價格|上市|科技企業|AI\s*(?:產品|經濟|產業)/i],
+    ['AI 工具', /\b(tools?|apps?|assistants?|copilot|workflows?|image generator|video generator|chatbots?|codex|plugins?|coding|productivity|automation|editor|ai (?:chats?|coded|video api|prompts?|mode))\b|工具|助手|助理|工作流|應用程式|提示詞/i],
+    ['研究技術', /\b(arxiv|research|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval|robotics|mlperf|gpus?|ai safety|safety cases)\b|論文|研究|訓練|深度學習|機器學習|資料集|機器人|實體\s*AI|具身智慧/i],
     ['開源工具', /\b(open[- ]source|repository|framework|library|sdk|github)\b|開源|套件/i],
   ];
 
@@ -36,13 +36,33 @@
     gh: '此儲存庫沒有提供說明，請開啟原始專案檢查。',
     hn: 'Hacker News 技術社群貼文。搜尋 API 未提供外部新聞全文，請開啟原始來源閱讀及核對。',
   };
+  // A UTF-16 cut through an emoji leaves a lone surrogate. That JSON value
+  // cannot be written as UTF-8 by the translation job. Repair old snippets too.
+  const cleanUnicode = text => text.replace(/[\uD800-\uDFFF]/gu, '');
+  function snippet(text, limit) {
+    // Older versions cut snippets exactly at the limit without indicating a cut.
+    if (text.length < limit || (text.length === limit && /[.!?。！？…]$/.test(text))) {
+      return cleanUnicode(text);
+    }
+    const head = cleanUnicode(text.slice(0, limit - 1));
+    const end = /\w/.test(text[limit - 1]) ? head.replace(/\s+[\w'-]{1,28}$/, '') : head;
+    return end.trimEnd() + '…';
+  }
   function normalizeItem(item) {
     if (!item || !Object.hasOwn(sourceNames, item.source)) return item;
-    const desc = item.desc === placeholders[item.source] ? '' : item.desc;
-    if (desc === item.desc && item.hasBody === !!desc && item.tags?.length) return item;
+    const desc = item.desc === placeholders[item.source] ? '' :
+      item.source === 'hn' ? snippet(item.desc, 240) : cleanUnicode(item.desc);
+    if (item.release) {
+      const body = snippet(item.release.desc, 500);
+      if (body !== item.release.desc) item = {...item, release: {...item.release, desc: body}};
+    }
+    if (desc === item.desc && item.hasBody === !!desc && item.tags?.length &&
+        item.category !== '其他／未分類') return item;
     const fallback = {gh: '開源工具', research: '研究技術'}[item.source];
     let tags = classifyTags(item.title + ' ' + desc, fallback);
-    if (item.source === 'research') tags = ['研究技術', ...tags.filter(t => t !== '研究技術')];
+    const primary = item.source === 'research' ? '研究技術' :
+      categories.find(([, pattern]) => pattern.test(item.title))?.[0];
+    if (primary) tags = [primary, ...tags.filter(t => t !== primary)];
     return {...item, desc, hasBody: !!desc, tags, category: tags[0]};
   }
 
@@ -62,8 +82,15 @@
   }
 
   function validRelease(r, repoUrl) {
-    return !!r && nonempty(r.tag) && webUrl(r.url) && r.url.startsWith(repoUrl + '/releases/tag/') &&
-      nonempty(r.date) && Number.isFinite(Date.parse(r.date)) &&
+    const prefix = repoUrl + '/releases/tag/';
+    if (!r || !nonempty(r.tag) || !webUrl(r.url) || !r.url.startsWith(prefix)) return false;
+    try {
+      const url = new URL(r.url);
+      if (!url.href.startsWith(prefix) || url.search || url.hash || decodeURIComponent(url.href.slice(prefix.length)) !== r.tag) return false;
+    } catch {
+      return false;
+    }
+    return nonempty(r.date) && Number.isFinite(Date.parse(r.date)) &&
       typeof r.title === 'string' && typeof r.desc === 'string' &&
       (r.zhBrief === undefined || typeof r.zhBrief === 'string') &&
       (r.zhSummary === undefined || typeof r.zhSummary === 'string');
@@ -80,6 +107,7 @@
         (x.zhTitle !== undefined && typeof x.zhTitle !== 'string') ||
         (x.zhBrief !== undefined && typeof x.zhBrief !== 'string') ||
         (x.zhSummary !== undefined && typeof x.zhSummary !== 'string') ||
+        (x.countMissing !== undefined && typeof x.countMissing !== 'boolean') ||
         (x.observedAt !== undefined && !isCount(x.observedAt)) ||
         (x.trend !== undefined && (!Array.isArray(x.trend) || x.trend.length > 6 ||
           !x.trend.every(p => Array.isArray(p) && p.length === 2 && p.every(isCount))))) return false;
@@ -91,6 +119,7 @@
     if (key === 'gh') {
       return /^gh-[1-9]\d*$/.test(x.id) && x.sourceName === 'GitHub' &&
         /^[\w-]+\/(?!\.{1,2}$)[\w.-]+$/.test(x.title) && x.url === 'https://github.com/' + x.title &&
+        (x.created === undefined || x.created === '' || (nonempty(x.created) && Number.isFinite(Date.parse(x.created)))) &&
         (x.lang === undefined || typeof x.lang === 'string');
     }
     if (Object.hasOwn(publishers, key)) {
@@ -113,20 +142,22 @@
       desc,
       url: r.html_url, date: r.pushed_at || r.updated_at || r.created_at, created: r.created_at || '',
       metric: count(r.stargazers_count), comments: 0, lang: r.language || '',
+      ...(!isCount(r.stargazers_count) && {countMissing: true}),
       eventLabel: r.pushed_at ? '最近推送' : '最近更新', origin: '公開 API',
     });
   }
 
   // Produce a short plain-text excerpt without requiring a DOM in Node.
-  function storyText(raw) {
+  function storyText(raw, limit = 8192) {
     if (!nonempty(raw)) return '';
     const entities = {amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' '};
-    return raw.slice(0, 8192).replace(/<[^>]*>/g, ' ')
+    const text = raw.slice(0, 8192).replace(/<\/?[a-z][\w:-]*(?:\s[^<>]*)?\/?>/gi, ' ')
       .replace(/&(amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-fA-F]+);/g, (match, code) => {
         if (code[0] !== '#') return entities[code];
         const n = code[1] === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-        return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match;
+        return n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff) ? String.fromCodePoint(n) : match;
       }).replace(/\s+/g, ' ').replace(/ ([.,!?。！？、，])/g, '$1').trim();
+    return snippet(text, limit);
   }
 
   function hnRecord(r) {
@@ -139,9 +170,10 @@
     const thread = discussion(r.objectID);
     return normalizeItem({
       id: 'hn-' + r.objectID, source: 'hn', sourceName: 'Hacker News', title,
-      desc: text.slice(0, 240),
+      desc: text,
       url: webUrl(r.url) ? r.url : thread, discussion: thread, date,
       metric: count(r.points), comments: count(r.num_comments),
+      ...(!isCount(r.num_comments) && {countMissing: true}),
       eventLabel: '貼文發布', origin: '公開 API',
     });
   }
