@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const TOPICS=['AI Agent','模型／LLM','Computer Vision','開源工具','AI 工具','研究技術','產業動態','其他／未分類'];
+const TOPICS=InsightSources.topicNames;
 const GLOSSARY=[
   ['AI Agent',/\b(?:AI[\s-]*agents?|agents?|agentic)\b/i,'AI 代理系統：可依目標規劃或執行任務，具體能力取決於工具與權限。'],
   ['LLM',/\b(?:LLMs?|large[\s-]+language[\s-]+models?)\b/i,'大型語言模型：以大量語言資料訓練，可分析與產生文字等內容。'],
@@ -166,7 +166,7 @@ function renderLibrary(){
   }else if(state.saved.size||notes){
     $('libraryGrid').innerHTML='<div class="empty"><b>找不到符合條件的項目</b><button class="link-btn" data-library-reset>清除搜尋與篩選</button></div>';
   }else{
-    $('libraryGrid').innerHTML='<div class="empty"><b>尚無收藏或筆記</b><p>按星號收藏文章，或直接在閱讀頁儲存筆記。</p><button class="btn sm" data-nav="explore">探索新知</button></div>';
+    $('libraryGrid').innerHTML='<div class="empty"><b>尚無收藏或筆記</b><p>按書籤圖示收藏文章，或直接在閱讀頁儲存筆記。</p><button class="btn sm" data-nav="explore">探索新知</button></div>';
   }
 }
 $('librarySearch').addEventListener('input',renderLibrary);
@@ -439,9 +439,9 @@ function readerOpen(id){
     gh&&x.created&&'建立 '+dateFmt(x.created),
     Number.isSafeInteger(gain)&&gain>0&&Number.isSafeInteger(since)&&'自 '+taipeiTime.format(since)+' 起新增 '+int(gain)+(gh?' 星':' 則留言'),
     Number.isSafeInteger(x.firstSeenAt)&&x.firstSeenAt>0&&x.firstSeenAt<=now()+300000&&'首次收錄 '+taipeiTime.format(x.firstSeenAt)];
-  const translatedTitle=x.zhTitle!==x.title?cleanSnippet(x.zhTitle):'';
+  const translatedTitle=!x.zhBrief&&x.zhTitle!==x.title?cleanSnippet(x.zhTitle):'';
   const brief=cleanSnippet(discoveryBrief(x));
-  const guide=brief&&!InsightReader.overlaps(brief,x.title)&&brief!==readingDescription(x)&&brief!==translatedTitle?brief:'';
+  const guide=!x.zhBrief&&brief&&!InsightReader.overlaps(brief,x.title)&&brief!==readingDescription(x)&&brief!==translatedTitle?brief:'';
   $('readerContent').innerHTML=`
     <div class="eyebrow">${html([...new Set(status)].join(' · '))}</div>
     <h1 class="title" tabindex="-1" dir="auto">${html(x.title)}</h1>
@@ -461,7 +461,7 @@ function readerOpen(id){
       <p id="readerBrief" ${guide?'':'hidden'}>${html(guide)}</p>
     </section>
     ${release?`<section class="reader-release"><h2>${html(release.title||release.tag)} <small>${dateFmt(release.date)}</small></h2>
-      ${release.zhSummary?`<p><small>版本說明機翻</small> ${html(release.zhSummary)}</p>`:''}
+      ${release.zhSummary&&!release.zhBrief?`<p><small>版本說明機翻</small> ${html(release.zhSummary)}</p>`:''}
       ${release.desc&&!InsightReader.overlaps(release.desc,guide)?`<p dir="auto">${html(release.desc)}</p>`:''}</section>`:''}
     <section id="readerOriginal" hidden></section>
     <div role="status" class="reader-status" id="readerStatus" hidden></div>
@@ -477,7 +477,7 @@ function readerOpen(id){
       <textarea class="control" id="readerNote" maxlength="5000" placeholder="記下想法、疑問或下一步…">${html(noteForReader(id))}</textarea></div>
     <div class="reader-buttons">
       <button class="btn primary" data-save-note="${html(id)}">儲存筆記</button>
-      <button class="btn" data-save="${html(id)}">${state.saved.has(id)?'★ 已收藏':'☆ 收藏'}</button>
+      <button class="btn" data-save="${html(id)}" aria-pressed="${state.saved.has(id)}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.4z"/></svg><span>${state.saved.has(id)?'已收藏':'收藏'}</span></button>
       <button class="btn" data-report-add="${html(id)}">加入雙週精選</button>
       ${manual?`<button class="btn" data-edit="${html(id)}">編輯此文章</button>`:''}
     </div>
@@ -727,7 +727,10 @@ function syncReader(){
   const id=state.itemId, editor=$('readerNote'), message=$('noteStatus');
   if(!id||!editor||!message||editor.dataset.item!==id)return;
   const button=$('readerContent').querySelector('button[data-save]');
-  if(button)button.textContent=state.saved.has(id)?'★ 已收藏':'☆ 收藏';
+  if(button){
+    button.setAttribute('aria-pressed',String(state.saved.has(id)));
+    button.querySelector('span').textContent=state.saved.has(id)?'已收藏':'收藏';
+  }
   const add=$('readerContent').querySelector('[data-report-add]');
   if(add){
     add.disabled=state.reportIds.includes(id);
@@ -1115,8 +1118,7 @@ $('restoreInput').addEventListener('change',async e=>{
 });
 function setTheme(dark){
   document.documentElement.dataset.theme=dark?'dark':'light';
-  document.querySelector('meta[name="theme-color"]').content=dark?'#100e25':'#faf9fd';
-  $('themeBtn').textContent=dark?'☀':'☾';
+  document.querySelector('meta[name="theme-color"]').content=dark?'#191b2b':'#ffffff';
   $('themeBtn').setAttribute('aria-label',dark?'切換至淺色':'切換至深色');
 }
 $('themeBtn').addEventListener('click',()=>{

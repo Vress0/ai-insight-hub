@@ -63,6 +63,17 @@ document.addEventListener('toggle',event=>{
     if(event.target.open)openTranslations.add(key);else openTranslations.delete(key);
   }
 },true);
+const sourceIcons={
+  gh:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18l-6-6 6-6m8 12 6-6-6-6m-2-3-4 18"/></svg>',
+  hn:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 1-2ZM8 9h9m-9 4h5"/></svg>',
+  research:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6M10 2v7L3 20q0 2 2 2h14q2 0 2-2L14 9V2M7 15h10"/></svg>',
+  official:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h5l13-6v16l-13-5H3zM6 14l2 7h4l-2-6"/></svg>',
+  tw:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h15v16H5q-2 0-2-2ZM18 20q3 0 3-3V8M7 8h7m-7 4h7m-7 4h4"/></svg>',
+  manual:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>'
+};
+function sourceLabel(x){
+  return `<span class="source-label src-${html(x.source)}">${sourceIcons[x.source]||''}${html(x.sourceName)}</span>`;
+}
 function card(x,options={}){
   const saved=state.saved.has(x.id),label=saved?'取消收藏':'加入收藏';
   const hn=x.source==='hn',gh=x.source==='gh',body=discover.description(x);
@@ -71,17 +82,17 @@ function card(x,options={}){
   const tags=tagsOf(x).slice(0,2);
   const {brief,original,translation}=discover.eventSummary(x);
   const projectHit=x.release&&options.match==='中文譯文';
-  const translated=projectHit?discoveryBrief(x):translation;
+  const translated=projectHit?discoveryBrief(x):brief&&options.match!=='中文譯文'?'':translation;
   const snippet=options.match==='原文簡介'?body:original;
   const expanded=options.match==='中文譯文'||options.match==='版本說明'||openTranslations.has(x.id);
   const growth=discover.gain(x),since=x.starGainSince||x.commentGainSince;
   const action=hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
   const origin=hn&&!body&&!x.comments?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
   return `<article class="news-card" data-id="${html(x.id)}">
-    <div class="card-top"><span class="source-label src-${html(x.source)}">${html(x.sourceName)}</span>
-    <span class="event-time">${html(type)} · ${Number.isFinite(time)?taipeiTime.format(time):'—'}</span>
+    <div class="card-top">${sourceLabel(x)}
+    <span class="event-time">${gh?html(type)+' · ':''}<span>${Number.isFinite(time)?taipeiTime.format(time):'—'}</span></span>
     <button class="star-btn ${saved?'on':''}" data-save="${html(x.id)}" aria-label="${label} ${html(x.title)}" aria-pressed="${saved}" title="${label}">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="${saved?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.9 5.9 6.6 1-4.8 4.6 1.1 6.5-5.8-3.1L6.2 21l1.1-6.5-4.8-4.6 6.6-1z"/></svg></button></div>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="${saved?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.4z"/></svg></button></div>
     <h3 dir="auto">${articleLink(x,x.title)}</h3>
     ${options.archived?'<small>已封存</small>':''}
     ${options.libraryNote?'<p class="note-preview">筆記 · '+html(options.libraryNote)+'</p>':''}
@@ -97,24 +108,49 @@ function card(x,options={}){
     <small>${html(metricText(x))}</small>${articleLink(x,action,'read-link')}</div>
   </article>`;
 }
+let renderedDigest;
 function renderDigest(items,filtered){
   const digest=$('digest');
   const picks=filtered?[]:discover.picks(items,state.interests,3,now(),discover.day,GLOSSARY);
   digest.hidden=!picks.length;
   if(!picks.length)return;
-  const collapsed=digest.querySelector('details')?.open===false;
-  digest.innerHTML='<details '+(collapsed?'':'open')+'><summary><span id="digestTitle">今日精選</span><small>近 24 小時 · '+picks.length+' 則</small></summary><div class="digest-list">'+
-    picks.map((x,n)=>{
-      const version=x.release?' '+x.release.tag:'';
-      const {brief,original}=discover.eventSummary(x);
-      const summary=brief||(x.release||x.source==='gh'?original:'');
-      return `<article><div class="digest-kicker"><span>${html(itemLabel(x))}</span> ${html(x.sourceName)}</div>
-        <h2>${articleLink(x,x.title+version)}</h2>
-        ${summary?'<p class="digest-translation">'+(brief?'':'原文 · ')+html(summary)+'</p>':''}
-        <p>${html(discover.why(x))}</p>
-        ${n===0?'<p class="study">'+html(discover.suggestion(x))+'</p>':''}</article>`;
-    }).join('')+'</div></details>';
+  const list=digest.querySelector('.digest-list'),pages=digest.querySelector('.digest-pages');
+  const stories=picks.map((x,n)=>{
+    const {brief,original}=discover.eventSummary(x);
+    const summary=brief||original||discover.why(x);
+    const title=(x.source==='gh'?x.title.split('/').pop():x.title)+(x.release?' '+x.release.tag:'');
+    const context=x.source==='gh'?x.title.split('/')[0]:itemLabel(x);
+    const meta=x.source==='hn'||x.source==='gh'?metricText(x):taipeiTime.format(discover.eventTime(x));
+    return `<article>
+      <a href="${html(articleHash(x))}" data-open="${html(x.id)}" aria-label="${html(x.title+(x.release?' '+x.release.tag:''))}">
+        <div class="cover-copy">
+          <div class="byline">${sourceLabel(x)}<span class="context">${html(context)}</span></div>
+          <h2 dir="auto">${html(title)}</h2>
+          <p class="digest-translation">${html(summary)}</p>
+          <span class="cover-link">${x.release?'閱讀版本重點':'閱讀重點'} <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+          <small>${html(meta)}</small>
+        </div>
+      </a>
+    </article>`;
+  }).join('');
+  // Keep the current swipe position and keyboard focus on saves or note updates.
+  if(renderedDigest===stories)return;
+  renderedDigest=stories;
+  list.innerHTML=stories;
+  list.scrollLeft=0;
+  pages.innerHTML=picks.length===1?'':picks.map((x,n)=>
+    `<button type="button" aria-label="第 ${n+1} 則精選" aria-pressed="${n===0}"></button>`).join('');
+  function offset(n){return list.children[n].offsetLeft-list.firstElementChild.offsetLeft}
+  pages.onclick=e=>{
+    const n=[...pages.children].indexOf(e.target);
+    if(n>=0)list.scrollTo({left:offset(n)});
+  };
+  list.onscroll=()=>{
+    const active=picks.length>1?Math.round(list.scrollLeft/(offset(1)||1)):0;
+    [...pages.children].forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===active)));
+  };
 }
+
 function renderStats(){
   const items=currentItems(),stats=[['本期收錄',items.length,'近 14 天樣本'],['GitHub',items.filter(x=>x.source==='gh').length,'開源專案'],['Hacker News',items.filter(x=>x.source==='hn').length,'討論串'],['公告、新聞與論文',items.filter(x=>['official','research','tw'].includes(x.source)).length,'排程蒐集']];
   $('stats').innerHTML=stats.map(([label,n,h])=>'<div class="metric"><div class="metric-label">'+label+'</div><strong>'+int(n)+'</strong><small>'+h+'</small></div>').join('');
@@ -129,6 +165,9 @@ function renderStats(){
 
 const filterIDs={source:'sourceSelect',topic:'categorySelect',sort:'sortSelect',event:'eventSelect'};
 function renderExplore(){
+  const anchor=$('page-explore').querySelector('.toolbar');
+  const top=anchor.getBoundingClientRect().top;
+  const wasHidden=$('digest').hidden;
   const all=currentItems(),time=now(),match=discover.searchFor(state.search,GLOSSARY);
   updateThreads(all);
   const followed=discover.followFilter(state.interests,GLOSSARY);
@@ -138,9 +177,11 @@ function renderExplore(){
     (state.sort!=='growth'||discover.gain(x)>0)&&match(x));
   const periods={all:results,day:results.filter(x=>discover.eventTime(x,time)>=time-discover.day),batch:results.filter(batchItem)};
   const filtering=!!state.search.trim()||state.topic!=='all'||state.source!=='all'||state.event!=='all'||state.sort!=='newest'||state.period!=='all';
-  $('followBtn').textContent='追蹤主題'+(state.interests.length?' ('+state.interests.length+')':'');
+  $('followLabel').textContent='追蹤主題'+(state.interests.length?' ('+state.interests.length+')':'');
   $('clearFilters').hidden=!filtering;
   renderDigest(all,filtering);
+  const count=Object.values(filterIDs).filter(id=>$(id).selectedIndex>0).length;
+  $('filterCount').textContent=count||'';
   $('batchBtn').disabled=!state.collection.generatedAt;
   $('batchBtn').title='本批首次收錄的項目，首次蒐集時包括全部項目';
   for(const button of document.querySelectorAll('[data-period]')){
@@ -177,6 +218,10 @@ function renderExplore(){
   $('searchCount').textContent='共 '+int(total)+' 篇'+(rows.length>total?'（合併 '+(rows.length-total)+' 則重複連結）':'');
   $('sampleNotice').textContent=state.sort==='growth'?'只列近 24 小時內有成長的項目，依來源排名':state.period==='batch'?'首次收錄，不代表首次發布':
     state.search&&aliases.length?'含 '+aliases.slice(0,3).join('、'):state.sort==='popular'?'各來源分開排名，公告與論文依日期排序':'依事件時間排序';
+  if(state.view==='explore'&&wasHidden!==$('digest').hidden&&document.activeElement.closest('.toolbar,.periods,#refinements')){
+    const delta=anchor.getBoundingClientRect().top-top;
+    window.scrollBy({top:delta,behavior:'instant'});
+  }
 }
 function clearFilters(){
   state.search=$('searchInput').value='';
@@ -185,6 +230,13 @@ function clearFilters(){
   renderExplore();
 }
 function setupExplore(){
+  for(const topic of TOPICS){
+    $('categorySelect').add(new Option(topic));
+    $('manualTopic').add(new Option(topic));
+  }
+  const toggle=$('filterToggle');
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  $('searchInput').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
   state.event='all';
   $('status').onclick=()=>{
     $('sourceDetails').hidden=!$('sourceDetails').hidden;

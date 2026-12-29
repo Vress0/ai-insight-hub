@@ -112,8 +112,12 @@
       if (previous && previous.title === item.title && previous.url === item.url) {
         if (previous.release && !item.release) item.release = previous.release;
         if (previous.zhBrief && !item.zhBrief && item.desc === previous.desc) item.zhBrief = previous.zhBrief;
-        if (previous.release?.zhSummary && item.release?.url===previous.release.url && item.release.desc===previous.release.desc) {
-          item.release.zhSummary=previous.release.zhSummary;
+        // Fresh release notes can arrive before the next translation pass. Reuse
+        // only the matching version and never overwrite a newer rendering.
+        if (item.release && item.release.url === previous.release?.url &&
+            item.release.desc === previous.release.desc && !item.release.zhBrief && !item.release.zhSummary) {
+          if (previous.release.zhBrief) item.release = {...item.release, zhBrief: previous.release.zhBrief};
+          else if (previous.release.zhSummary) item.release = {...item.release, zhSummary: previous.release.zhSummary};
         }
         if (previous.zhTitle && !item.zhTitle) item.zhTitle = previous.zhTitle;
         if (previous.desc === item.desc && previous.zhSummary && !item.zhSummary) item.zhSummary = previous.zhSummary;

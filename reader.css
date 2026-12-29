@@ -9,7 +9,7 @@
 #readerContent .eyebrow { font-size: 13px; line-height: 1.6 }
 #readerContent .reader-translation { margin: 18px 0; padding: 14px 18px; border-radius: 10px; background: var(--chip) }
 #readerContent > section > h2 { font-size: 16px }
-#readerContent .reader-translation h2 { color: var(--purple); font-size: 13px }
+#readerContent .reader-translation h2 { color: var(--purple); font-size: 15px }
 #readerContent .reader-translation small { margin-left: 5px; font-size: 12px }
 #readerContent .reader-zh-title { font-weight: 700; font-size: 17px; margin: 6px 0 0 }
 #readerBrief { margin: 6px 0 0; line-height: 1.8; font-size: 16px }

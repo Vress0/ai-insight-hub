@@ -2,8 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#faf9fd">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="art/mark.svg">
 <script>
   // Set the saved theme before the first paint, including on slow connections.
   try {
@@ -126,7 +127,7 @@ body:before{display:none}
 .top{position:sticky;min-height:67px;padding:12px max(20px,calc((100vw - 1180px)/2));background:var(--panel);backdrop-filter:none;box-shadow:none}
 .logo{width:36px;height:36px;border-radius:10px;font-size:21px;background:var(--purple);box-shadow:none;color:#fff}
 .brand b{font-size:18px;letter-spacing:-.02em}.brand small{font-weight:500;font-size:11px;letter-spacing:0;color:var(--muted)}
-.top .btn,.btn,.icon-btn{box-shadow:none;border-radius:9px;transition:background .15s,border-color .15s}
+.top .btn,.btn,.icon-btn{box-shadow:none;border-radius:9px;transition:border-color .15s}
 .btn.primary{background:var(--purple);box-shadow:none;border:1px solid var(--purple);color:white}
 .btn:hover:not(:disabled),.icon-btn:hover,.link-btn:hover{transform:none;background:var(--panel3)}
 .btn.primary:hover:not(:disabled){background:color-mix(in srgb,var(--purple) 83%,var(--bg));color:white}
@@ -244,35 +245,29 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 .more-pop{right:0;min-width:155px}.top-actions{gap:6px}
 }
 </style>
-<link rel="stylesheet" href="discovery.css?v=20261230a">
-<link rel="stylesheet" href="hub.css?v=20261230d">
-<link rel="stylesheet" href="reader.css?v=20261230c">
+<link rel="stylesheet" href="hub.css?v=20261230f">
+<link rel="stylesheet" href="discovery.css?v=20261230f">
+<link rel="stylesheet" href="reader.css?v=20261230f">
 </head>
 <body>
 <header class="top">
   <a href="#explore" class="brand" id="homeBrand">
-    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <rect width="36" height="36" rx="10" fill="#624bc6"/>
-      <g stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round">
-        <path d="M28 18a10 10 0 1 1-10-10M23 18a5 5 0 1 1-5-5M18 18 27 9"/>
-      </g>
-      <circle cx="27" cy="9" r="2.6" fill="#9dffdb"/>
-    </svg>
+    <img src="art/mark.svg" width="36" height="36" alt="">
     <b>AI Insight Hub</b>
   </a>
   <nav class="mobile-nav" aria-label="主要功能">
-    <button class="nav-btn active" data-nav="explore">探索新知</button>
-    <button class="nav-btn" data-nav="library">我的收藏</button>
-    <button class="nav-btn" data-nav="report">雙週精選</button>
+    <button class="nav-btn active" data-nav="explore"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM16 8l-2.3 5.7L8 16l2.3-5.7Z"/></svg>探索新知</button>
+    <button class="nav-btn" data-nav="library"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.4z"/></svg>我的收藏</button>
+    <button class="nav-btn" data-nav="report"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C9 4 6 4 2 4v15q6 0 10 2 4-2 10-2V4q-6 0-10 2v15"/></svg>雙週精選</button>
   </nav>
   <div class="top-actions">
     <button id="refreshBtn" class="btn sm" title="重新讀取蒐集結果，並直接查詢公開來源" aria-label="即時更新公開資料">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.25 8.25 0 1 0-.8 7M20 4v6h-6"/></svg>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8.25 8.25 0 1 0-.8 7M20 4v6h-6"/></svg>
       <span id="refreshLabel">即時更新</span>
     </button>
-    <button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色">☾</button>
+    <button id="themeBtn" class="icon-btn" title="切換深淺色" aria-label="切換深淺色"><span class="light-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13.2A9.1 9.1 0 0 1 10.8 3.1a9.1 9.1 0 1 0 10.1 10.1Z"/></svg></span><span class="dark-icon"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 19l-1.5-1.5M5 19l1.5-1.5M19 5l-1.5 1.5"/></svg></span></button>
     <details class="more-menu" id="moreMenu">
-      <summary aria-label="更多功能">更多 <span aria-hidden="true">⌄</span></summary>
+      <summary aria-label="更多功能"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.5m6.25 0h.5m6.25 0h.5"/></svg></summary>
       <div class="more-pop">
         <button data-nav="overview">資料總覽</button>
         <button data-nav="manage">自行新增／管理</button>
@@ -291,9 +286,8 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 </div>
 <section class="page" id="page-overview"><div class="hero"><div class="hero-copy"><h1>每天 5 分鐘，<em>掌握 AI 新知</em></h1><p class="intro">搜尋 AI 開源專案與技術消息，閱讀重點、收藏文章，留下自己的學習筆記。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 個日曆日的活動量</h3><div id="dailyChart" class="chart"></div><p class="subline">按台灣日期彙整事件，不同於滾動的 14 天篩選。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">依標題及簡介的主題標籤統計，同一筆可屬於多個主題。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>各來源分開挑選，點選文章核對出處。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
 <section class="page active" id="page-explore">
+  <h1 class="sr-only">探索 AI 新知</h1>
   <div class="discovery-head">
-    <h1>探索 AI 新知</h1>
-    <button class="link-btn" id="followBtn" aria-haspopup="dialog">追蹤主題</button>
     <button class="sync-summary" id="status" aria-expanded="false" aria-controls="sourceDetails">
       <span class="signal"></span>
       <span id="syncLabel" role="status" aria-live="polite">正在讀取蒐集結果…</span>
@@ -301,7 +295,17 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     </button>
   </div>
   <div id="sourceDetails" hidden></div>
-  <section id="digest" aria-labelledby="digestTitle" hidden></section>
+  <section id="digest" aria-labelledby="digestTitle" hidden>
+    <details open>
+      <summary><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4Q10 12 2 13q8 1 8 9 1-8 9-9-8-1-9-9ZM19 2v6m-3-3h6"/></svg><span id="digestTitle">今日精選</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="digest-list"></div>
+      <div class="digest-pages" role="group" aria-label="切換精選文章"></div>
+    </details>
+  </section>
+  <div class="feed-heading">
+    <h2>探索新知</h2>
+    <button class="link-btn" id="followBtn" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span id="followLabel">追蹤主題</span></button>
+  </div>
   <div class="periods" role="group" aria-label="收錄範圍">
     <button data-period="all" aria-pressed="true">近 14 天 <span id="allCount"></span></button>
     <button data-period="day" aria-pressed="false">近 24 小時 <span id="dayCount"></span></button>
@@ -310,24 +314,27 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
   <div class="toolbar">
     <label class="search">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
-      <input id="searchInput" class="control" type="search" placeholder="搜尋中英文關鍵字、模型或工具" aria-label="搜尋新知">
+      <input id="searchInput" class="control" type="search" placeholder="搜尋模型或關鍵字" enterkeyhint="search" aria-label="搜尋新知">
     </label>
+    <button id="filterToggle" aria-expanded="false" aria-controls="filterFields"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></svg>篩選<span id="filterCount"></span></button>
+    <div id="filterFields">
     <select class="control" id="sourceSelect" aria-label="篩選資料來源">
       <option value="all">所有來源</option><option value="gh">GitHub</option><option value="hn">Hacker News</option><option value="official">官方公告</option><option value="research">研究論文</option><option value="tw">台灣新聞</option><option value="manual">自行收錄</option>
     </select>
     <select class="control" id="categorySelect" aria-label="主題分類">
-      <option value="all">所有主題</option><option value="followed">我的追蹤</option><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option>
+      <option value="all">所有主題</option><option value="followed">我的追蹤</option>
     </select>
     <select class="control" id="sortSelect" aria-label="排序方式">
       <option value="newest">最新優先</option><option value="popular">各來源熱門</option><option value="growth">近期成長</option>
     </select>
-  </div>
-  <div id="refinements">
     <select class="control" id="eventSelect" aria-label="事件類型">
       <option value="all">所有事件</option><option value="release">版本發布</option><option value="new">新專案</option>
       <option value="push">一般推送</option><option value="official">官方公告</option><option value="research">研究論文</option>
       <option value="tw">科技新聞</option><option value="hn">社群討論</option>
     </select>
+    </div>
+  </div>
+  <div id="refinements">
     <button class="link-btn" id="clearFilters" hidden>清除篩選</button>
     <span id="searchCount" role="status"></span><span id="sampleNotice"></span>
   </div>
@@ -337,9 +344,9 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 </section>
 <section class="page" id="page-reader"><button class="btn sm" id="readerBack">← 返回上一頁</button><article class="reader" id="readerContent"></article></section>
 <section class="page" id="page-library">
-  <h1>我的 <em>AI 知識庫</em></h1>
+  <h1>我的<em>收藏與筆記</em></h1>
   <p class="intro">收藏與筆記都保存在此瀏覽器。換裝置時，請先下載 JSON 完整備份。</p>
-  <div class="buttons" style="flex-wrap:wrap;margin-bottom:18px">
+  <div class="buttons library-tools">
     <button class="btn sm" id="backupBtn">下載完整備份</button>
     <button class="btn sm" id="restoreBtn">匯入 JSON</button>
     <input type="file" id="restoreInput" accept=".json,application/json" hidden>
@@ -371,6 +378,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div class="panel"><h2>如何判讀資料？</h2>
       <p>依版本發布、新專案建立或推送時間顯示 GitHub 動態。星數與社群票數分開排名，近期成長只列出近 24 小時內至少觀察兩次、星數或留言數有增加的項目。</p>
       <p>主題標籤與摘錄依來源文字整理。今日精選優先選近 24 小時有新版本、官方消息或討論成長的項目，也會考量追蹤偏好與來源多樣性。討論串不含外部新聞全文。</p>
+      <p>中文導讀會優先顯示。沒有導讀時，可展開「繁中機翻」對照原文。新文章線索不足時會保留在「其他／未分類」。</p>
       <p>繁中參考由 Argos Translate 的 <a href="https://github.com/Helsinki-NLP/Opus-MT" target="_blank" rel="noopener noreferrer">OPUS-MT</a> 英中模型與 OpenCC 自動轉換。模型作者 Jörg Tiedemann 與 Santhosh Thottingal，授權 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>。專有名詞、數據請對照原文。</p>
       <h2>我的筆記存在哪裡？</h2>
       <p>收藏、筆記、雙週精選和手動收錄只存放在這個瀏覽器。換裝置前，請從「我的收藏」下載 JSON 備份。</p>
@@ -390,15 +398,15 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div class="buttons"><button type="button" class="btn" data-close="interestsDialog">取消</button><button class="btn primary">儲存偏好</button></div>
   </form>
 </dialog>
-<dialog id="editDialog" aria-labelledby="editTitle"><div class="between" style="justify-content:space-between"><h2 id="editTitle">新增 AI 新知</h2><button class="icon-btn" data-close="editDialog" aria-label="關閉">×</button></div><p class="hint">自行收錄不代表已由本站查證，請填寫可追溯的原始來源。</p><form id="editForm"><input type="hidden" id="manualId"><div class="field"><label for="manualTitle">文章標題 *</label><input class="control" id="manualTitle" maxlength="180" required></div><div class="field"><label for="manualUrl">原始網址（http／https） *</label><input class="control" id="manualUrl" type="url" maxlength="1000" required placeholder="https://..."></div><div class="field"><label for="manualTopic">主題</label><select class="control" id="manualTopic"><option>AI Agent</option><option>模型／LLM</option><option>Computer Vision</option><option>開源工具</option><option>AI 工具</option><option>研究技術</option><option>產業動態</option><option>其他／未分類</option></select></div><div class="field"><label for="manualDesc">文章描述／自行整理的重點</label><textarea class="control" id="manualDesc" maxlength="2000"></textarea></div><p class="form-error" id="manualError" role="alert"></p><div class="buttons" style="margin-top:18px"><button class="btn primary" type="submit">儲存文章</button><button class="btn" type="button" data-close="editDialog">取消</button></div></form></dialog>
-<dialog id="helpDialog" aria-labelledby="helpTitle"><div class="between" style="justify-content:space-between"><h2 id="helpTitle">歡迎使用 AI Insight Hub</h2><button class="icon-btn" data-close="helpDialog" aria-label="關閉">×</button></div><p class="muted">先讀今日精選，或以中英文搜尋。開啟文章對照原文，按星號收藏或直接寫筆記。在「我的收藏」可找回筆記，也可以匯出備份。</p><div class="notice">資料來自公開 API，讀不到時請稍後重試；沒有取得的內容不會編造。</div><button id="finishHelp" class="btn primary">開始探索 →</button></dialog>
+<dialog id="editDialog" aria-labelledby="editTitle"><div class="between" style="justify-content:space-between"><h2 id="editTitle">新增 AI 新知</h2><button class="icon-btn" data-close="editDialog" aria-label="關閉">×</button></div><p class="hint">自行收錄不代表已由本站查證，請填寫可追溯的原始來源。</p><form id="editForm"><input type="hidden" id="manualId"><div class="field"><label for="manualTitle">文章標題 *</label><input class="control" id="manualTitle" maxlength="180" required></div><div class="field"><label for="manualUrl">原始網址（http／https） *</label><input class="control" id="manualUrl" type="url" maxlength="1000" required placeholder="https://..."></div><div class="field"><label for="manualTopic">主題</label><select class="control" id="manualTopic"></select></div><div class="field"><label for="manualDesc">文章描述／自行整理的重點</label><textarea class="control" id="manualDesc" maxlength="2000"></textarea></div><p class="form-error" id="manualError" role="alert"></p><div class="buttons" style="margin-top:18px"><button class="btn primary" type="submit">儲存文章</button><button class="btn" type="button" data-close="editDialog">取消</button></div></form></dialog>
+<dialog id="helpDialog" aria-labelledby="helpTitle"><div class="between" style="justify-content:space-between"><h2 id="helpTitle">歡迎使用 AI Insight Hub</h2><button class="icon-btn" data-close="helpDialog" aria-label="關閉">×</button></div><p class="muted">先讀今日精選，或以中英文搜尋。開啟文章對照原文，按書籤圖示收藏或直接寫筆記。在「我的收藏」可找回筆記，也可以匯出備份。</p><div class="notice">資料來自公開 API，讀不到時請稍後重試；沒有取得的內容不會編造。</div><button id="finishHelp" class="btn primary">開始探索 →</button></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230e';
+  const url = name => name + '.js?v=20261230f';
   const groups = [
     ['sources', 'discovery', 'reader', 'navigation', 'report'],
     ['feed', 'storage', 'explore'],

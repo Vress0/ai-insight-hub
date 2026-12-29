@@ -169,3 +169,19 @@ test('only actual recent releases may enrich matching GitHub repositories', asyn
   assert.equal(retained.zhSummary, translated.zhSummary);
   assert.equal(mergeItems([translated], [{...updated, desc: 'changed'}], start + 4000)[0].zhSummary, undefined);
 });
+
+test('refresh keeps reviewed release text only for the same notes and respects corrections', () => {
+  const release = {url: 'https://github.com/ai/tools/releases/tag/v2', tag: 'v2',
+    title: 'Update', date: iso(start), desc: 'Faster search'};
+  const repo = {id: 'gh-1', title: 'ai/tools', url: 'https://github.com/ai/tools',
+    date: iso(start), desc: 'Search', source: 'gh'};
+  function refresh(before, next) {
+    return mergeItems([{...repo, release: {...release, ...before}}],
+      [{...repo, release: Object.freeze({...release, ...next})}], start + 1000)[0].release;
+  }
+  assert.equal(refresh({zhBrief: '改善搜尋速度'}, {}).zhBrief, '改善搜尋速度');
+  assert.equal(refresh({zhSummary: '舊譯'}, {zhSummary: '新版譯文'}).zhSummary, '新版譯文');
+  assert.equal(refresh({zhSummary: '舊譯'}, {zhBrief: '新版導讀'}).zhSummary, undefined);
+  assert.equal(refresh({zhBrief: '舊版導讀'}, {desc: 'Changed notes'}).zhBrief, undefined);
+  assert.equal(refresh({zhBrief: '舊版導讀'}, {url: release.url + '.1'}).zhBrief, undefined);
+});

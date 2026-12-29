@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
-const {fetchSource, validItem, normalizeItem, storyText} = require('../sources.js');
+const {fetchSource, validItem, normalizeItem, storyText, classifyTags, topicNames} = require('../sources.js');
 const {fetchRSS} = require('../scripts/rss.js');
 
 const now = Date.parse('2026-05-20T12:00:00Z');
@@ -228,4 +228,61 @@ test('older unclassified items can be tagged from multilingual headlines before 
   assert.equal(normalizeItem({...old, title:'AI prompts and assistants'}).category, 'AI 工具');
   assert.equal(normalizeItem({...old, title:'新一代代理式 AI'}).category, 'AI Agent');
   assert.equal(normalizeItem({...old, source:'tw', title:'臺積電的半導體技術', desc:''}).category, '產業動態');
+});
+
+test('topic rules distinguish concrete social, security, development and business coverage', () => {
+  for (const [category, examples] of [
+    ['社會與倫理', ['AI personhood and human judgement', 'The consequences of artificial intelligence',
+      'AI slop and job displacement', '印度法院如何用 AI 改善審判效率？']],
+    ['資安與隱私', ['AI records our conversations', 'AI and cyber‑attacks', 'Testing security reviews', '使用 AI 的個資風險']],
+    ['開發實務', ['Show HN: A new programming language', 'A fast web_server', 'AI 與軟體開發']],
+    ['產業動態', ['Customers using AI in new ways', 'Building an OpenAI competitor', '白宮公布ＡＩ政策']],
+    ['AI 工具', ['AI-powered traffic lights', 'Using AI to create editable animations']],
+    ['模型／LLM', ['OpenAI resumes testing model after a pause']],
+    ['研究技術', ['AI and scientific discovery']],
+  ]) {
+    for (const text of examples) assert.equal(classifyTags(text)[0], category, text);
+    assert.ok(topicNames.includes(category));
+  }
+  for (const text of ['AI news', 'An urgent message on Artificial intelligence', 'Show HN: A demo',
+    'AI traffic report', 'AI breaks a record', 'AI security blanket', 'Books about air',
+    'AI and national security', 'OpenAI hires a fashion model', 'AI in the OS']) {
+    assert.deepEqual(classifyTags(text), ['其他／未分類'], text);
+  }
+});
+
+test('article-specific tags apply only to the reviewed URL or an actual arXiv paper', () => {
+  const item = {source: 'hn', title: 'An urgent message on Artificial intelligence', desc: '',
+    category: '其他／未分類', tags: ['其他／未分類'], hasBody: false};
+  const article = 'https://openwisdom.substack.com/p/an-urgent-message-on-artificial-intelligence';
+  const tags = url => normalizeItem({...item, url}).tags;
+  assert.deepEqual(tags(article), ['社會與倫理']);
+  assert.deepEqual(tags(article + '-2'), ['其他／未分類']);
+  assert.deepEqual(tags('https://arxiv.org/abs/2612.20301'), ['研究技術']);
+  assert.deepEqual(tags('https://arxiv.org/pdf/2612.20301v2.pdf'), ['研究技術']);
+  assert.deepEqual(tags('https://arxiv.org.example.org/abs/2612.20301'), ['其他／未分類']);
+  assert.deepEqual(tags('https://arxiv.org/about'), ['其他／未分類']);
+  assert.deepEqual(normalizeItem({...item, title: 'An LLM benchmark',
+    url: 'https://arxiv.org/abs/2612.20301'}).tags, ['研究技術', '模型／LLM']);
+});
+
+test('live and cached records agree in Node and the browser without overwriting custom tags', async () => {
+  const context = {URL};
+  vm.runInNewContext(readFileSync(require.resolve('../sources.js'), 'utf8'), context);
+  assert.deepEqual([...context.InsightSources.topicNames], topicNames);
+  assert.equal(new Set(topicNames).size, topicNames.length);
+  const hit = {...story, title: 'AI and cyberattacks', story_text: 'An LLM benchmark.'};
+  const {items: [fresh]} = await fetchSource('hn', {now, fetchImpl: async () => response({hits: [hit]})});
+  assert.deepEqual(fresh.tags, ['資安與隱私', '模型／LLM', '研究技術']);
+  for (const category of ['其他／未分類', '模型／LLM']) {
+    const cached = {...fresh, category, tags: [category]};
+    assert.deepEqual(normalizeItem(cached), fresh);
+    assert.deepEqual([...context.InsightSources.normalizeItem(cached).tags], fresh.tags);
+    assert.deepEqual(cached.tags, [category]);
+  }
+  assert.deepEqual(normalizeItem(fresh), fresh);
+  const imported = {...fresh, category: '工作筆記', tags: ['工作筆記']};
+  assert.deepEqual(normalizeItem(imported), imported);
+  const manual = {...fresh, source: 'manual', category: 'AI 工具', tags: ['AI 工具']};
+  assert.deepEqual(normalizeItem(manual), manual);
 });

@@ -16,8 +16,11 @@ function rememberPosition(){
   const focus=link?.dataset.open;
   const origin=link?.closest('[id]')?.id;
   const control=link?.className;
+  const digestItem=$('digest').querySelector('.digest-pages [aria-pressed=true]');
+  const slide=digestItem?[...digestItem.parentNode.children].indexOf(digestItem):0;
+  const filtersOpen=$('filterToggle').getAttribute('aria-expanded')==='true';
   const digestOpen=$('digest').querySelector('details')?.open;
-  history.replaceState({...history.state,view:state.view,scroll:scrollY,focus,origin,control,digestOpen,
+  history.replaceState({...history.state,view:state.view,scroll:scrollY,focus,origin,control,digestOpen,slide,filtersOpen,
     options:{...options,period:state.period,shown:state.shown,search:state.search}},'');
 }
 function switchView(view){
@@ -85,6 +88,12 @@ function restoreRoute(){
     }
     const details=$('digest').querySelector('details');
     if(details&&entry.digestOpen!==undefined)details.open=entry.digestOpen;
+    if(page==='explore'){
+      if(entry.filtersOpen!==undefined)$('filterToggle').setAttribute('aria-expanded',String(entry.filtersOpen));
+      const list=$('digest').querySelector('.digest-list');
+      const slide=list.children[entry.slide];
+      if(slide&&list.scrollWidth>list.clientWidth)list.scrollTo({left:slide.offsetLeft,behavior:'instant'});
+    }
     const links=entry.focus?[...document.querySelectorAll('.page.active [data-open]')].filter(el=>el.dataset.open===entry.focus&&el.getClientRects().length):[];
     const target=links.find(el=>el.className===entry.control&&el.closest('[id]')?.id===entry.origin)||links[0];
     if(target)target.focus({preventScroll:true});
@@ -110,7 +119,7 @@ async function startNavigation(){
   $('searchInput').addEventListener('input',updateListEntry);
   $('page-explore').addEventListener('change',updateListEntry);
   $('page-explore').addEventListener('click',event=>{
-    if(event.target.closest('[data-period],#clearFilters,#moreBtn,[data-reset-search]'))updateListEntry();
+    if(event.target.closest('[data-period],#clearFilters,#moreBtn,[data-reset-search],#filterToggle'))updateListEntry();
   });
   const menu=$('moreMenu');
   document.addEventListener('click',event=>{

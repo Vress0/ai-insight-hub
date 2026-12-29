@@ -25,6 +25,79 @@ class TranslationTest(unittest.TestCase):
         ]:
             self.assertFalse(translate.usable(source, result))
 
+    def test_preserve_units_currency_and_frequency(self):
+        source = 'Run on 8 GB for $12.50 per month at 2.5W'
+        good = '在 8 GB 上執行，每月 $12.50，功耗 2.5 W'
+        self.assertTrue(translate.usable(source, good))
+        for before, after in [('GB', 'MB'), ('$', ''), ('每月', '每年'), ('W', '')]:
+            with self.subTest(unit=before):
+                self.assertFalse(translate.usable(source, good.replace(before, after)))
+        self.assertFalse(translate.usable('A change of -1.5%', '變動幅度為 1.5%'))
+
+    def test_protect_technical_phrases_and_reject_broken_markers(self):
+        source = 'SkyCanvasPro for AI Agents using Claude Code and llama.cpp'
+        masked, values = translate.prepare(source)
+        self.assertEqual(masked, 'X1 for X2 using X3 and X4')
+        result = translate.restore('使用 X3 和 X4 的 X2 適用的 X1', values)
+        self.assertEqual(result, '使用 Claude Code 和 llama.cpp 的 AI 代理 適用的 SkyCanvasPro')
+        self.assertTrue(translate.usable(source, translate.polish(source, result)))
+        for broken in ('X1 X3 X4', 'X1 X2 X2 X3 X4', 'X1 X2 X3 X5'):
+            self.assertEqual(translate.restore(broken, values), '')
+        self.assertEqual(translate.prepare('X1 for Rust'), ('X1 for Rust', []))
+        self.assertEqual(translate.prepare('Multimodal inference')[1], ['多模態', '推論'])
+
+    def test_detect_omissions_invented_names_and_untranslated_text(self):
+        for source, result in [
+            ('AI for software', '適合開發軟體的 OpenAI'),
+            ('Using Claude Code to write software', '用 Claude 寫軟體'),
+            ('AI agents for science', '適合科學研究的 AI 代理（IMDb）'),
+            ('How to build a new tool to help with writing', '新工具'),
+            ('Improve speed when building a new tool', '開發工具 when building a new tool'),
+        ]:
+            with self.subTest(result=result):
+                self.assertFalse(translate.usable(source, result))
+
+    def test_clean_chinese_punctuation_without_damaging_versions_or_file_names(self):
+        source = 'A Python library for llama.cpp 1.5 with 1,000 downloads'
+        result = translate.polish(source, 'Python圖書館, 用於 llama.cpp 1.5 (1,000次下載).')
+        self.assertEqual(result, 'Python 程式庫，用於 llama.cpp 1.5（1,000 次下載）。')
+        self.assertTrue(translate.usable(source, result))
+        self.assertEqual(translate.polish(source, result), result)
+        self.assertEqual(translate.polish('Python library', 'Python庫, 可重用.'), 'Python 程式庫，可重用。')
+
+    def test_excerpt_language_and_complete_sentences(self):
+        short = 'LLM beats specialized software'
+        self.assertEqual(translate.excerpt('Show HN: ' + short), short)
+        self.assertEqual(translate.excerpt('Guia em português para a AWS AI Practitioner'), '')
+        self.assertEqual(translate.excerpt('An AI tool. 开源的个人知识管理工具。'), '开源的个人知识管理工具。')
+        intro = 'Built for teams. An open-source app for AI agents.'
+        self.assertEqual(translate.excerpt(intro + ' Another' * 30), intro)
+        self.assertEqual(translate.excerpt(intro + ' Demo: https://example.org'), intro)
+        self.assertEqual(len(translate.excerpt('AI ' + '文字' * 120)), 220)
+
+    def test_cache_and_model_share_normalization_and_tw_keeps_original(self):
+        feed = {'sources': {
+            'gh': {'items': [
+                {'desc': 'A Python library for AI agents', 'zhSummary': '供AI探員使用的Python圖書館.'},
+                {'desc': 'A tool for AI agents', 'zhSummary': '提供給代理商的工具'},
+            ]},
+            'tw': {'items': [{'desc': '保留中文原文', 'zhSummary': '舊的機翻'}]},
+        }}
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'test.json'
+            translate.save(path, feed)
+            with patch.object(translate, 'translate', return_value=iter(['供X1使用的工具.'])) as model:
+                translate.enrich(path)
+            self.assertEqual(model.call_args.args[0], ['A tool for X1'])
+            sources = json.loads(path.read_text())['sources']
+            first, second = sources['gh']['items']
+            self.assertEqual(first['zhSummary'], '供 AI 代理使用的 Python 程式庫。')
+            self.assertEqual(second['zhSummary'], '供 AI 代理使用的工具。')
+            self.assertEqual(sources['tw']['items'], [{'desc': '保留中文原文'}])
+            with patch.object(translate, 'translate') as model:
+                translate.enrich(path)
+                model.assert_not_called()
+
     def test_cached_text_is_rechecked_before_model_failure(self):
         feed = {'sources': {'gh': {'items': [
             {'url':'https://github.com/gruntas/gruntas','desc':'A coding agent orchestrator',

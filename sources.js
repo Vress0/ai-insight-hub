@@ -15,20 +15,49 @@
   const PAGE_SIZE = 70;
   const HN_QUERIES = ['artificial intelligence', 'LLM', 'AI agent'];
   const AI_TERMS = /\b(ai|artificial intelligence|machine learning|deep learning|agentic|llms?|gpt|chatgpt|openai|claude|gemini|qwen|llama|diffusion|transformers?|neural|pytorch|hugging face|computer vision|rag|model context protocol|mcp)\b/i;
+  // Keep existing saved interest names and display order independent of match priority.
+  const unclassified = '其他／未分類';
+  const topicNames = Object.freeze([
+    'AI Agent', '模型／LLM', 'Computer Vision', '開源工具', 'AI 工具', '研究技術', '產業動態',
+    '社會與倫理', '資安與隱私', '開發實務', unclassified,
+  ]);
   const categories = [
     ['AI Agent', /\b(agents?|agentic|autonomous|multi[- ]?agents?|mcp|autogpt|model context protocol)\b|代理人|智能體|AI\s*代理|代理式\s*AI/i],
-    ['模型／LLM', /\b(llms?|(?:language|ai|generative) models?|transformers?|(?:chat)?gpt[-\d.]*|llama|qwen|gemini|claude|deepseek|inference|reasoning models?|multimodal|rag)\b|語言模型|多模態|推論|AI\s*模型|生成式\s*AI|模型(?:訓練|部署|發布|龍頭)/i],
+    ['模型／LLM', /\b(llms?|(?:language|ai|generative) models?|transformers?|(?:chat)?gpt[-\d.]*|llama|qwen|gemini|claude|deepseek|inference|reasoning models?|multimodal|rag)\b|語言模型|多模態|推論|AI\s*模型|生成式\s*AI|模型(?:訓練|部署|發布|龍頭)/i,
+      /\b(?:openai|anthropic)\b.{0,48}\b(?:testing|releases?|launches?) (?:an? |new )?models?\b/i],
     ['Computer Vision', /\b(vision|image recognition|object detection|yolo|segmentation|text.to.image|image generation)\b|電腦視覺|影像辨識|圖片生成/i],
-    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|compan(?:y|ies)|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright|ai (?:market|infrastructure)|gpu commitments?|shopping deals?|tsmc|asics?)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心|[台臺]積電|半導體|記憶體價格|上市|科技企業|AI\s*(?:產品|經濟|產業)/i],
-    ['AI 工具', /\b(tools?|apps?|assistants?|copilot|workflows?|image generator|video generator|chatbots?|codex|plugins?|coding|productivity|automation|editor|ai (?:chats?|coded|video api|prompts?|mode))\b|工具|助手|助理|工作流|應用程式|提示詞/i],
-    ['研究技術', /\b(arxiv|research|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval|robotics|mlperf|gpus?|ai safety|safety cases)\b|論文|研究|訓練|深度學習|機器學習|資料集|機器人|實體\s*AI|具身智慧/i],
+    ['資安與隱私', /\b(cyber[- ]?(?:attacks?|security|defen[cs]e|threats?)|(?:application|code|data|network)[- ]security|security (?:reviews?|audits?|breaches?|vulnerabilities)|privacy|surveillance|data (?:leaks?|breaches?)|phishing|ransomware|prompt injection|zero[- ]trust)\b|資安|隱私|個資|網路攻擊|資料外洩|安全漏洞/i,
+      /\b(?:ai|artificial intelligence)\b.{0,56}\brecord(?:ing|s)? (?:our conversations|what we say)\b/i],
+    ['社會與倫理', /\b(ai (?:slop|ethics|apocalypse|personhood|concerns|bias)|existential risk|sentient (?:ai|artificial intelligence)|human (?:judge?ment|sovereignty|oversight)|employment tribunals?|parliamentary speeches|job displacement|deepfakes?)\b|倫理|司法|法院|勞工權益|社會影響|工作權|深偽|深度偽造/i,
+      /\b(?:(?:books about|consequences of|negative about|attitudes (?:toward|to)) (?:ai|artificial intelligence)|doomerism.{0,48}\bai)\b/i],
+    ['產業動態', /\b(funding|acquisition|regulation|partnership|startups?|industry|compan(?:y|ies)|lawsuit|investments?|polic(?:y|ies)|chips?|data centers?|nvidia|copyright|ai (?:market|infrastructure|adoption)|gpu commitments?|shopping deals?|tsmc|asics?)\b|融資|併購|合作|監管|法規|投資|晶片|資料中心|[台臺]積電|半導體|記憶體價格|上市|科技企業|AI\s*(?:產品|經濟|產業|沙皇|政策)/i,
+      /\b((?:customers|businesses|enterprises) using ai|deploy(?:ing)? ai in|(?:openai|anthropic|ai) competitors?|hardware costs|traffic (?:away from|to) publishers)\b/i],
+    ['AI 工具', /\b(tools?|apps?|assistants?|copilot|workflows?|image generator|video generator|chatbots?|codex|plugins?|coding|productivity|automation|editor|ai (?:chats?|coded|video api|prompts?|mode))\b|工具|助手|助理|工作流|應用程式|提示詞/i,
+      /\bai(?:[- ]powered)? (?:pendants?|traffic lights?|wearables?)\b|\bai\b.{0,56}\beditable animations?\b|AI\s*(?:穿戴裝置|交通號誌|動畫生成)/i],
+    ['研究技術', /\b(arxiv|research|papers?|benchmarks?|datasets?|preprint|training method|machine learning|deep learning|neural networks?|fine.tuning|quantization|embeddings?|retrieval|robotics|mlperf|gpus?|ai safety|safety cases|scientific (?:stagnation|discovery|progress))\b|論文|研究|訓練|深度學習|機器學習|資料集|機器人|實體\s*AI|具身智慧/i],
     ['開源工具', /\b(open[- ]source|repository|framework|library|sdk|github)\b|開源|套件/i],
+    ['開發實務', /\b(programming languages?|software (?:development|engineering|with ai)|code reviews?|unit tests?|web servers?|unikernels?|os development|operating systems?|wrote an os|debugging|devops)\b|程式語言|軟體開發|程式碼審查|單元測試|作業系統|網頁伺服器/i],
   ];
 
-  function classifyTags(text, fallback = '其他／未分類') {
-    const tags = categories.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
-    if (!tags.length) tags.push(fallback);
-    return tags;
+  // Some HN headlines omit the subject. Limit editorial tags to the reviewed
+  // article itself, never other posts with the same headline or domain.
+  const reviewedTopics = new Map([
+    ['https://openwisdom.substack.com/p/an-urgent-message-on-artificial-intelligence', '社會與倫理'],
+    ['https://www.theguardian.com/technology/2026/dec/26/artificial-intelligence-economy', '產業動態'],
+    ['https://www.theverge.com/ai-artificial-intelligence/1056947/narcissus-died-you-know', '社會與倫理'],
+    ['https://www.theverge.com/ai-artificial-intelligence/1056752/metr-ai-conceal-tasks-research', '研究技術'],
+    ['https://news.ycombinator.com/item?id=51096438', '社會與倫理'], // Generated books, not language design.
+  ]);
+
+  function matchedTopics(text) {
+    const normalized = text.normalize('NFKC').replace(/[‐‑‒–—]/g, '-').replace(/_/g, ' ');
+    return categories.filter(([, ...patterns]) => patterns.some(pattern => pattern.test(normalized)))
+      .map(([name]) => name);
+  }
+
+  function classifyTags(text, fallback = unclassified) {
+    const tags = matchedTopics(text);
+    return tags.length ? tags : [fallback];
   }
 
   // Older snapshots put these UI strings into desc, which polluted search and exports.
@@ -56,13 +85,19 @@
       const body = snippet(item.release.desc, 500);
       if (body !== item.release.desc) item = {...item, release: {...item.release, desc: body}};
     }
-    if (desc === item.desc && item.hasBody === !!desc && item.tags?.length &&
-        item.category !== '其他／未分類') return item;
-    const fallback = {gh: '開源工具', research: '研究技術'}[item.source];
+    // Preserve custom categories in imported records. Re-evaluate standard
+    // categories from original text so cached and newly collected items agree.
+    if (item.tags?.length && item.category && !topicNames.includes(item.category)) {
+      return {...item, desc, hasBody: !!desc};
+    }
+    const reviewed = reviewedTopics.get(item.url);
+    const paper = item.source === 'research' ||
+      /^https?:\/\/arxiv\.org\/(?:abs|pdf|html)\/\d{4}\.\d{4,5}(?:v\d+)?(?:\.pdf)?(?:[?#]|$)/i.test(item.url);
+    const primary = paper ? '研究技術' : matchedTopics(item.title)[0];
+    const fallback = primary || (item.source === 'gh' ? '開源工具' : unclassified);
     let tags = classifyTags(item.title + ' ' + desc, fallback);
-    const primary = item.source === 'research' ? '研究技術' :
-      categories.find(([, pattern]) => pattern.test(item.title))?.[0];
-    if (primary) tags = [primary, ...tags.filter(t => t !== primary)];
+    if (primary && tags[0] !== primary) tags = [primary, ...tags.filter(t => t !== primary)];
+    if (reviewed) tags = [reviewed];
     return {...item, desc, hasBody: !!desc, tags, category: tags[0]};
   }
 
@@ -235,7 +270,7 @@
     return {items, partial};
   }
 
-  const api = {fetchSource, validItem, sourceNames, normalizeItem, classifyTags, storyText, publishers, validRelease};
+  const api = {fetchSource, validItem, sourceNames, topicNames, normalizeItem, classifyTags, storyText, publishers, validRelease};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.InsightSources = api;
 })();
