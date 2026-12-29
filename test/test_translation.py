@@ -17,6 +17,8 @@ class TranslationTest(unittest.TestCase):
     def test_ambiguous_technical_terms_and_dropped_names(self):
         for source, result in [
             ('An agent orchestrator', '代理管弦樂團'),
+            ('Not a fork', '不是叉子'),
+            ('The worker responds', '工人回答'),
             ('Codex PRs', 'Codex 公關'),
             ('Rust for inference', '用於推論的鐵鏽'),
             ('How to ship features', '如何把功能運走'),

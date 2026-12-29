@@ -55,14 +55,25 @@ function articleLink(x,label,cls=''){
   return x.source==='manual'?'<button '+props+'>'+html(label)+'</button>':
     '<a '+props+' href="'+html(articleHash(x))+'">'+html(label)+'</a>';
 }
+const openTranslations=new Set();
+document.addEventListener('toggle',event=>{
+  if(!event.target.matches?.('.card-translation'))return;
+  const key=event.target.closest('.news-card')?.dataset.id;
+  if(key&&event.target.isConnected){
+    if(event.target.open)openTranslations.add(key);else openTranslations.delete(key);
+  }
+},true);
 function card(x,options={}){
   const saved=state.saved.has(x.id),label=saved?'取消收藏':'加入收藏';
   const hn=x.source==='hn',gh=x.source==='gh',body=discover.description(x);
   const time=discover.eventTime(x),type=itemLabel(x);
   const others=hn?relatedThreads(x).length:0;
   const tags=tagsOf(x).slice(0,2);
-  const brief=x.release?.zhBrief||x.zhBrief,translated=brief||x.zhTitle||discoveryBrief(x);
-  const snippet=options.match==='原文簡介'?body:x.release?.desc||body;
+  const {brief,original,translation}=discover.eventSummary(x);
+  const projectHit=x.release&&options.match==='中文譯文';
+  const translated=projectHit?discoveryBrief(x):translation;
+  const snippet=options.match==='原文簡介'?body:original;
+  const expanded=options.match==='中文譯文'||options.match==='版本說明'||openTranslations.has(x.id);
   const growth=discover.gain(x),since=x.starGainSince||x.commentGainSince;
   const action=hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
   const origin=hn&&!body&&!x.comments?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
@@ -75,8 +86,9 @@ function card(x,options={}){
     ${options.archived?'<small>已封存</small>':''}
     ${options.libraryNote?'<p class="note-preview">筆記 · '+html(options.libraryNote)+'</p>':''}
     ${x.release?external(x.release.url,x.release.tag+' 版本說明'):''}
-    ${translated?'<p class="translated"><small>'+(brief?'導讀':'機翻')+'</small> '+html(translated)+'</p>':''}
-    ${snippet&&(!translated||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
+    ${brief?'<p class="translated"><small>導讀</small> '+html(brief)+'</p>':''}
+    ${snippet&&(!brief||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
+    ${translated?'<details class="card-translation" '+(expanded?'open':'')+'><summary>'+(projectHit?'專案簡介機翻':'繁中機翻')+'</summary><p>'+html(translated)+'</p></details>':''}
     ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments?'direct-read':'domain'):''}
     ${others?articleLink(x,'同一篇文章有 '+(1+others)+' 個討論串','thread-count'):''}
     ${Number.isSafeInteger(growth)&&growth>0?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
@@ -94,10 +106,11 @@ function renderDigest(items,filtered){
   digest.innerHTML='<details '+(collapsed?'':'open')+'><summary><span id="digestTitle">今日精選</span><small>近 24 小時 · '+picks.length+' 則</small></summary><div class="digest-list">'+
     picks.map((x,n)=>{
       const version=x.release?' '+x.release.tag:'';
-      const brief=x.release?.zhBrief||x.zhBrief,summary=brief||x.release?.zhSummary||x.zhTitle;
+      const {brief,original}=discover.eventSummary(x);
+      const summary=brief||(x.release||x.source==='gh'?original:'');
       return `<article><div class="digest-kicker"><span>${html(itemLabel(x))}</span> ${html(x.sourceName)}</div>
         <h2>${articleLink(x,x.title+version)}</h2>
-        ${summary?'<p class="digest-translation">'+(brief?'':'機翻 · ')+html(summary)+'</p>':''}
+        ${summary?'<p class="digest-translation">'+(brief?'':'原文 · ')+html(summary)+'</p>':''}
         <p>${html(discover.why(x))}</p>
         ${n===0?'<p class="study">'+html(discover.suggestion(x))+'</p>':''}</article>`;
     }).join('')+'</div></details>';

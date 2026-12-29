@@ -90,6 +90,13 @@
       return true;
     });
   }
+  // The repository description and a specific release are different evidence.
+  function eventSummary(x) {
+    const source=x.release||x;
+    const original=x.release?String(source.desc||'').replace(/(?:^|\s)#{1,6}\s+/g,' ').replace(/[*\x60]+/g,'').trim():description(x);
+    return {brief:source.zhBrief||'',original,
+      translation:[source.zhTitle,source.zhSummary].filter(Boolean).join(' ')};
+  }
   function gain(x,now=Date.now()) {
     // An archived snapshot can outlive the rolling window by months.
     const since=x.source==='gh'?x.starGainSince:x.commentGainSince;
@@ -150,7 +157,7 @@
     if(x.release)return '準備升級時，先確認相容性與遷移步驟。';
     return {gh:'選用套件時，可從文件核對支援環境與授權條件。',hn:'參與討論前，先比較原文與留言中的證據。',research:'閱讀研究時，先核對實驗設計、數據與限制。',official:'評估新功能時，先確認開放對象與可用時間。',tw:'追蹤產業消息時，可交叉核對報導引用的一手資料。'}[x.source]||'';
   }
-  const api={description,searchFor,synonyms,eventType,itemLabel,eventTime,urlKey,distinct,ranked,picks,why,suggestion,gain,day,follows,followFilter};
+  const api={description,searchFor,synonyms,eventType,itemLabel,eventTime,urlKey,distinct,ranked,picks,why,suggestion,gain,day,follows,followFilter,eventSummary};
   if(typeof module!=='undefined' && module.exports)module.exports=api;
   else globalThis.InsightDiscovery=api;
 })();

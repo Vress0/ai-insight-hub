@@ -123,3 +123,6 @@ a.thread-count{min-height:30px;font-size:13px}
 @media(max-width:700px){
  #reportTitle,#reportIntro,#librarySearch,#reportList textarea,#editForm .control,#readerNote{font-size:16px}
 }
+.card-translation{font-size:13px;overflow-wrap:anywhere}
+.card-translation summary{cursor:pointer;color:var(--purple);font-weight:650;padding:6px 0;width:fit-content}
+.news-card .card-translation p{display:block;max-height:none;overflow:visible;color:var(--text);padding:4px 0 8px}

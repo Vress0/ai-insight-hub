@@ -69,10 +69,10 @@ function makeReport(markdown=true){
     if(x.release)lines.push('版本 '+x.release.tag+'　'+x.release.url);
     if(x.discussion&&x.discussion!==x.url)lines.push('討論串　'+x.discussion);
     if(x.source==='manual')lines.push('待查證　這篇文章由使用者自行收錄。');
-    const body=x.release?.desc||discover.description(x);
-    if(body)lines.push('來源摘錄　'+body);
-    if(x.release?.zhBrief||x.zhBrief)lines.push('中文導讀　'+(x.release?.zhBrief||x.zhBrief));
-    if(x.zhTitle||x.zhSummary)lines.push('機器翻譯，請對照原文　'+[x.zhTitle,x.zhSummary].filter(Boolean).join(' '));
+    const {brief,original,translation}=discover.eventSummary(x);
+    if(original)lines.push('來源摘錄　'+original);
+    if(brief)lines.push('中文導讀　'+brief);
+    if(translation&&!brief)lines.push('機器翻譯，請對照原文　'+translation);
     if(discover.gain(x)>0)lines.push('觀測增量　'+(x.source==='gh'?'星數':'留言')+' +'+discover.gain(x));
     if(state.reportNotes[x.id])lines.push('我的分析　'+state.reportNotes[x.id]);
     lines.push('');

@@ -453,9 +453,9 @@ function readerOpen(id){
     ${others.length?`<details class="thread-list"><summary>同一篇文章的其他討論（${others.length}）</summary>
       ${others.map(t=>readerLink(t.discussion,t.title+' · '+int(t.comments)+' 則留言')).join('')}</details>`:''}
     <div class="meta-row">${meta.filter(Boolean).map(s=>`<span class="meta-chip">${html(s)}</span>`).join('')}</div>
-    ${x.release?.zhBrief||x.zhBrief?'<section class="reader-translation"><h2>中文導讀</h2><p>'+html(x.release?.zhBrief||x.zhBrief)+'</p></section>':''}
+    ${x.release?.zhBrief||x.zhBrief?'<section class="reader-translation"><h2>'+(release?(release.zhBrief?'版本導讀':'專案導讀'):'中文導讀')+'</h2><p>'+html(x.release?.zhBrief||x.zhBrief)+'</p></section>':''}
     <section class="reader-translation" ${translatedTitle||guide?'':'hidden'}>
-      <h2>繁中參考 <small>自動翻譯或轉換，請對照原文</small></h2>
+      <h2>${release?'專案簡介':'繁中參考'} <small>自動翻譯或轉換，請對照原文</small></h2>
       ${translatedTitle?`<p class="reader-zh-title">${html(translatedTitle)}</p>`:''}
       <p id="readerBrief" ${guide?'':'hidden'}>${html(guide)}</p>
     </section>

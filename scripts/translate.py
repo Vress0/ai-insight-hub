@@ -51,6 +51,9 @@ def usable(source, result):
         return False
     for english, mistaken in [
         (r'\borchestrat\w*', r'管[弦絃]樂|管弦乐'),
+        (r'\bforks?\b', r'叉子|餐叉'),
+        (r'\bworkers?\b', r'工人|勞工'),
+        (r'\bagents?\b', r'代理商|經銷商|人工智慧劑'),
         (r'\bPRs?\b|pull requests?', r'公關|公关'),
         (r'\bship(?:ping|ped)?\b', r'運走|运走|航運|装船|船舶'),
         (r'\bprompts?\b', r'迅速|及時|及时'),

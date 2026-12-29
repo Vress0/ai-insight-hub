@@ -82,3 +82,14 @@ test('archived gains expire even if a reader keeps the page open',()=>{
   assert.ok(!d.why(sample,now+1).includes('近期新增'));
   assert.equal(d.gain({source:'gh',starGain:4,starGainSince:now+1},now),undefined);
 });
+
+test('a project guide cannot stand in for the new release notes',()=>{
+  const project={title:'example/app',desc:'A chat app',zhBrief:'聊天應用',zhSummary:'專案翻譯'};
+  const release={desc:'### Fixes **Missing notes**',zhSummary:'版本機翻',tag:'2.0'};
+  assert.deepEqual(d.eventSummary({...project,release}),{
+    original:'Fixes Missing notes',brief:'',translation:'版本機翻'
+  });
+  assert.equal(d.eventSummary({...project,release:{...release,zhBrief:'修正筆記'}}).brief,'修正筆記');
+  assert.equal(d.eventSummary({...project,release:{desc:''}}).original,'');
+  assert.equal(d.eventSummary(project).brief,'聊天應用');
+});
