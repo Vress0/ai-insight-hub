@@ -32,7 +32,9 @@ function pending(store,ledger,now){
 async function run(store,token,git,create=challenge,limit=960){
   const file=path.join(store,'ledger.json');
   const ledger=read(file);
-  if(!ledger.enabled||ledger.retryAfter>Date.now())return;
+  // An operator can probe recovery with at most five jobs. A hard billing
+  // failure still requires reactivation. Only successful probes clear backoff.
+  if(!ledger.enabled||(ledger.retryAfter>Date.now()&&limit>5))return;
   const candidates=pending(store,ledger,Date.now()).slice(0,limit);
   console.log('Awaiting quizzes:',candidates.length);
   const deadline=Date.now()+22*60000;
@@ -75,7 +77,10 @@ async function run(store,token,git,create=challenge,limit=960){
     await Promise.all(Array.from({length:8},worker));
     ledger.months[period]+=spent-jobs.length*reserve;
     if(!ledger.challengePilot&&done<Math.min(3,jobs.length))stop=true;
-    if(!stop&&done)ledger.challengePilot=true;
+    if(!stop&&done){
+      ledger.challengePilot=true;
+      delete ledger.retryAfter;
+    }
     if(hard)ledger.enabled=false;
     else if(stop)ledger.retryAfter=Date.now()+30*60000;
     write(file,ledger);
