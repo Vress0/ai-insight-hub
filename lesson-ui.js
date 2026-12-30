@@ -4,20 +4,21 @@
 const LessonUI=(()=>{
   const fmt=InsightLessonFormat,labels=InsightLessons.modes;
   const times={quick:'約 30 秒',principle:'約 1 分鐘',practice:'3–5 分鐘'};
-  let mode='principle',index,pilot,expires=0;
+  let mode='principle',index,pilot,expires=0,recheck;
   const records=new Map(),pending=new Map();
-  const asset=async(path,immutable=false)=>{
-    const r=await fetch(path,{signal:AbortSignal.timeout(4800),cache:immutable?'force-cache':'no-store'});
+  const asset=async(path,immutable=false,headers={})=>{
+    const r=await fetch(path,{headers,signal:AbortSignal.timeout(4800),cache:immutable?'force-cache':'no-store'});
     if(!r.ok)throw Error('Lesson asset unavailable');
     return r.json();
   };
+  function manifest(data){
+    if(data?.version!==fmt.version||!fmt.revision.test(data.revision)||!Array.isArray(data.ids))throw Error();
+    return {ids:new Set(data.ids),revision:data.revision};
+  }
   function ready(){
     pilot??=asset('guides/pilot.json?v=20261230m1',true).catch(()=>{pilot=null;return {}});
-    if(Date.now()>=expires){index=null;expires=Date.now()+300000}
-    index??=asset(fmt.root+'insight-lessons/index.json').then(data=>{
-      if(data?.version!==fmt.version||!fmt.revision.test(data.revision)||!Array.isArray(data.ids))throw Error();
-      return {ids:new Set(data.ids),revision:data.revision};
-    }).catch(()=>{expires=Date.now()+15000;return {ids:new Set()}});
+    if(Date.now()>=expires){index=recheck=null;expires=Date.now()+300000}
+    index??=asset(fmt.root+'insight-lessons/index.json').then(manifest).catch(()=>{expires=Date.now()+15000;return {ids:new Set()}});
     return pilot;
   }
   function cached(x,base){
@@ -35,13 +36,26 @@ const LessonUI=(()=>{
     if(pending.has(basis))return pending.get(basis);
     const work=(async()=>{
       try{
+        const key=await fmt.sourceKey(x,base);
         let row=(await ready())[x.id];
-        if(!row){
-          const {ids,revision}=await index;
-          if(!ids.has(x.id)||!InsightVoice.isId(x.id))return;
-          row={...await asset(fmt.root+revision+'/cards/'+x.id+'.json',true),revision};
+        if(!row||row.key!==key){
+          if(!InsightVoice.isId(x.id))return;
+          const load=async({revision})=>({...await asset(fmt.root+revision+'/cards/'+x.id+'.json',true),revision});
+          const archive=await index;
+          if(!archive.ids.has(x.id))return;
+          row=await load(archive);
+          // A newer feed can reach the reader before GitHub Raw expires its
+          // index. Only recheck on a verified mismatch, once per cache window.
+          if(row.key!==key){
+            recheck??=asset('https://api.github.com/repos/Vress0/ai-insight-hub/contents/index.json?ref=insight-lessons',
+              false,{Accept:'application/vnd.github.raw+json'}).then(manifest).catch(()=>null);
+            const latest=await recheck;
+            if(!latest?.ids.has(x.id)||latest.revision===archive.revision)return;
+            index=Promise.resolve(latest);
+            row=await load(latest);
+          }
         }
-        if(!fmt.valid(row,x.id)||!fmt.revision.test(row.revision)||row.key!==await fmt.sourceKey(x,base))return;
+        if(!fmt.valid(row,x.id)||!fmt.revision.test(row.revision)||row.key!==key)return;
         records.set(x.id,{basis,record:row});
         return row;
       }catch{ /* Continue with the original article and the offline lesson. */ }

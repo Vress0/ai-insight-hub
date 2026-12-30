@@ -8,7 +8,7 @@
   function scene(label,text,visual){return {label,text,visual}}
   function check([question,right,wrong,why],visual){
     return [scene('換你試試',question,{...visual,layout:'inspect',focus:1}),
-      scene('解題思路',(right+'。'+why).slice(0,80),{...visual,layout:'sequence',focus:2})];
+      scene('解題思路',(right+(/[。？！.!?]$/u.test(right)?'':'。')+why).slice(0,80),{...visual,layout:'sequence',focus:2})];
   }
   function authored(p,mode){
     const visual=(i,focus)=>({...p.boards[i],subject:p.subject,focus});

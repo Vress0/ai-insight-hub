@@ -22,6 +22,10 @@ test('published pilots have independent scenarios, illustration directions, quiz
       assert(board.scenes.at(-1).text.includes(s.quiz[1]));
       assert.deepEqual(new Set(s.answers),new Set(s.quiz.slice(1,3)));
       assert.equal(s.quizStart,len-2);
+      if(mode==='practice'){
+        assert(s.chart?.at<s.quizStart);
+        assert.deepEqual(board.scenes[s.chart.at].chart,s.chart);
+      }
       assert(board.scenes.every(t=>t.visual?.subject===row.plan.subject&&t.visual.a&&t.end>t.start));
       if(mode!=='quick')assert.equal(board.scenes[3].text,row.plan.scenes[2].text);
       const key=await voice.key(s);
@@ -49,4 +53,11 @@ test('articles default to principles and unverified or unavailable text cannot b
     assert(fallback.points.every(p=>p.visual?.layout));
     assert.equal(fallback.points.at(-2).text,fallback.quiz[0]);
   }
+});
+test('a complete sentence in the correct answer keeps one final stop',()=>{
+  const row=structuredClone(Object.values(presets)[0]);
+  const q=row.plan.quizzes[0];
+  q.right='不能直接推論。';
+  const story=lessons.build({id:row.id},base,'quick',row);
+  assert.equal(story.points.at(-1).text,q.right+q.why);
 });
