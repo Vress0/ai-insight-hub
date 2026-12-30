@@ -55,7 +55,7 @@ function setupShorts(){
       '<i></i><i></i></div><div class="reel-paper">'+
       '<div class="reel-meta"><b></b><span></span></div><div class="reel-copy"></div></div>';
     el.querySelector('b').textContent=s.source;
-    el.querySelector('.reel-meta span').textContent=(s.headlineOnly?'標題快訊 · ':s.automatic?'自動整理 · ':'')+s.domain;
+    el.querySelector('.reel-meta span').textContent=(s.headlineOnly?s.points[0].label+' · ':s.automatic?'自動整理 · ':'')+s.domain;
     copy(i,0);
     live.add(i);
   }

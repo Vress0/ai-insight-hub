@@ -14,6 +14,17 @@
     timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'
   });
 
+  // A rejected machine translation must never turn into an invented headline.
+  // Use the public source and category as a heading, preserving any full
+  // translated passages. Do not narrate unverified claims or comments.
+  function sourceHeading(x,url) {
+    if (!clean(x.title) || !clean(x.category) || !clean(x.eventLabel) || !Number.isFinite(Date.parse(x.date))) return;
+    const category=x.category==='AI Agent'?'AI 代理':x.category==='Computer Vision'?'電腦視覺':
+      chinese(x.category)&&x.category!=='其他／未分類'?x.category:'';
+    const source=x.source==='hn'?'Hacker News 分享':sources[x.source];
+    return [source,category,url.hostname.replace(/^www\./,'')].filter(Boolean).join(' · ');
+  }
+
   function headlinePoint(x,title) {
     const timestamp=Date.parse(x.date);
     if (!Number.isFinite(timestamp) || title.length>160 || /…|\.{3}|\uFFFD|<unk>|https?:\/\//iu.test(title) ||
@@ -62,11 +73,13 @@
     if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
 
     const gh=x.source==='gh';
-    const title=gh ? clean(x.title).split('/').pop() :
-      [guide?.title,x.zhTitle,x.title].map(clean).find(chinese);
+    const localized=gh ? clean(x.title).split('/').pop() :
+      [guide?.title,x.zhTitle,x.title].map(clean).find(t=>chinese(t)&&t.length<=160&&
+        !/…|\.{3}|\uFFFD|<unk>|https?:\/\//iu.test(t)&&!/^(?:未命名|無標題|標題待翻譯)$/u.test(t));
+    const title=localized||(!gh&&sourceHeading(x,url));
     if (!title) return null;
     const points=[], seen=new Set([key(title)]);
-    let automatic=!!(guide?.automatic && title===clean(guide.title));
+    let automatic=!localized||!!(guide?.automatic && title===clean(guide.title));
 
     function add(label, value, machine=false) {
       const text=clean(value);
@@ -117,6 +130,10 @@
     if (headlineOnly) {
       const point=headlinePoint(x,title);
       if (!point) return null;
+      if(!localized){
+        point.label='來源快訊';
+        point.text=point.text.split('。')[0]+'。標題尚未譯成中文，本站也沒有可供摘要的完整內文。請點開原始連結查看。';
+      }
       points.push(point);
     }
     return {id:x.id,title,source:clean(x.sourceName)||sources[x.source],

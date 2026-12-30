@@ -120,7 +120,7 @@ function displayTitle(x){
 async function loadGuides(){
   if(guides)return;
   try{
-    const r=await fetch('guides/zh-TW.json?v=20261230x',{cache:'force-cache',signal:AbortSignal.timeout(6500)});
+    const r=await fetch('guides/zh-TW.json?v=20261230sl2',{cache:'force-cache',signal:AbortSignal.timeout(6500)});
     if(r.ok){
       const data=await r.json();
       if(data && typeof data==='object' && !Array.isArray(data) && Object.keys(data).length)guides=data;
@@ -549,7 +549,9 @@ async function loadReadmeOutline(x){
   const outline=$('readerFive');
   const catalog=await ensureVideoReadmes();
   if(!outline.isConnected||state.itemId!==x.id)return;
-  $('quickClip').hidden=$('makeClip').hidden=!videoStoryFor(openArticle||x);
+  const clip=videoStoryFor(openArticle||x);
+  $('quickClip').hidden=$('makeClip').hidden=!clip;
+  $('clipNotice').hidden=!clip?.headlineOnly;
   const pair=InsightReader.translatedReadme(x,catalog);
   if(pair){
     const intro=catalog?.[x.id]?.brief;
@@ -557,7 +559,7 @@ async function loadReadmeOutline(x){
       const lead=$('readerBrief');
       lead.textContent=intro;
       lead.hidden=false;
-      lead.parentElement.querySelector('small')?.remove();
+      lead.parentElement.querySelector('small:not(#clipNotice)')?.remove();
       const original=$('readerOriginal');
       if(original.querySelector('.source-excerpt'))renderReading(x);
     }

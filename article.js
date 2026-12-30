@@ -41,6 +41,7 @@ function readingTools(x){
 }
 
 function readerCover(x,release){
+  const clip=videoStoryFor(x);
   const gh=x.source==='gh',hn=x.source==='hn',manual=x.source==='manual';
   const parts=gh&&/^[\w.-]+\/[\w.-]+$/.test(x.title)?x.title.split('/'):[];
   const onHN=hn&&x.url===x.discussion;
@@ -72,16 +73,17 @@ function readerCover(x,release){
       ${gh&&x.lang?'<span><i class="language-dot"></i>'+html(x.lang)+'</span>':''}
       ${hn?'<span>'+readingIcon('chat',16)+html(metricText(x))+'</span>':''}
     </div>
+    <small id="clipNotice" ${clip?.headlineOnly?'':'hidden'}>這篇只能製作快訊，影片會交代來源和日期，沒有內文摘要。</small>
     <div class="reader-links">
       ${release?readerLink(release.url,'版本說明','primary'):''}
       ${readerLink(x.url,origin,release?'':'primary')}
       ${hn&&!onHN?readerLink(x.discussion,'看 HN 討論'):''}
-      <button id="quickClip" class="btn" aria-haspopup="dialog" aria-controls="videoStudio" ${videoStoryFor(x)?'':'hidden'}>
+      <button id="quickClip" class="btn" aria-haspopup="dialog" aria-controls="videoStudio" ${clip?'':'hidden'}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
           <path d="M11 5H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h13a3 3 0 0 0 3-3v-6"/><path fill="currentColor" stroke="none" d="M9 9v8l7-4zM18 0l1.6 4.4L24 6l-4.4 1.6L18 12l-1.6-4.4L12 6l4.4-1.6z"/>
         </svg>${InsightStudio.quickLabel()}
       </button>
-      <button id="makeClip" class="btn" aria-label="影片設定與旁白試聽" aria-haspopup="dialog" aria-controls="videoStudio" ${videoStoryFor(x)?'':'hidden'}>
+      <button id="makeClip" class="btn" aria-label="影片設定與旁白試聽" aria-haspopup="dialog" aria-controls="videoStudio" ${clip?'':'hidden'}>
         影片設定
       </button>
     </div>

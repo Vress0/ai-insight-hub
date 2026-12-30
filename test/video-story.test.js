@@ -113,3 +113,19 @@ test('keep split sentences intact, skip duplicates and never strand half of a fi
   const separate=build(x,{rows:[['測試方式',a+'第一項測試。'+b,'Method']]});
   assert.deepEqual(separate.points.map(p=>p.text),[a+'第一項測試。',b]);
 });
+
+test('a scheduled item with a missing title translation keeps only public, attributed content',()=>{
+  const paper={...article,zhTitle:'',category:'研究技術',eventLabel:'預印本公告',date:'2026-02-09T12:00:00Z'};
+  const translated=build(paper,{...guide,title:''});
+  assert.equal(translated.title,'研究論文 · 研究技術 · arxiv.org');
+  assert.equal(translated.automatic,true);
+  assert.deepEqual(translated.points.map(p=>p.text),guide.rows.map(r=>r[1]));
+  const link={...paper,id:'hn-42',title:'An unconfirmed claim',source:'hn',sourceName:'Hacker News',
+    category:'AI Agent',eventLabel:'貼文發布',url:'https://example.com/post',discussion:'https://news.ycombinator.com/item?id=42',desc:''};
+  const notice=build(link,{external:true,linked:false,comments:[{zh:'這只是留言。'}]});
+  assert.equal(notice.headlineOnly,true);
+  assert.equal(notice.title,'Hacker News 分享 · AI 代理 · example.com');
+  assert.equal(notice.points[0].label,'來源快訊');
+  assert.match(notice.points[0].text,/2026年2月9日.*尚未譯成中文/);
+  assert.doesNotMatch(JSON.stringify(notice),/unconfirmed|留言|私人筆記/);
+});

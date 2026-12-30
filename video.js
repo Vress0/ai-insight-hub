@@ -164,6 +164,7 @@ function setupVideo(load){
         runLink.textContent='查看雲端進度 ↗';
       }
     }
+    if(base.headlineOnly)mode.textContent='僅含快訊，不含內文摘要。'+mode.textContent;
   }
   function layout(version){
     story=version;

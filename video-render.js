@@ -289,8 +289,8 @@
     sparkle(ctx,643,415,18,t+3,paper);
   }
 
-  function callouts(ctx,scene,index,age,t,accent,headlineOnly){
-    const label=index?scene.label:headlineOnly?'標題快訊':'新知速讀';
+  function callouts(ctx,scene,index,age,t,accent,coverLabel){
+    const label=index?scene.label:coverLabel;
     ctx.save();
     ctx.translate(47,640+(index?22*(1-smooth(age*4)):0));
     ctx.rotate(-.032);
@@ -346,7 +346,7 @@
     ctx.textAlign='right';ctx.font=font(27,700);ctx.fillText(story.source,670,66,274);
     ctx.textAlign='left';
     picture(ctx,id,t);
-    callouts(ctx,scene,index,age,t,accent,story.headlineOnly);
+    callouts(ctx,scene,index,age,t,accent,story.headlineOnly?story.points[0].label:'新知速讀');
 
     const box=fit(ctx,scene.text,614,399,index?52:69,index?700:800);
     const top=708+(399-box.lines.length*box.step)/2;
