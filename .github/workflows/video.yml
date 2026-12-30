@@ -31,7 +31,7 @@ jobs:
       ARTICLE_ID: ${{ inputs.article_id }}
       VOICE: ${{ inputs.voice }}
       SCRIPT_KEY: ${{ inputs.script_key }}
-      WORK: ${{ runner.temp }}/article-video
+      WORK: ${{ github.workspace }}/article-video
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         if: inputs.voice == 'studio'
         with:
-          python-version: '3.14'
+          python-version: '3.12'
       - name: Mandarin narration without an API key
         if: inputs.voice == 'studio'
         run: |
@@ -79,7 +79,7 @@ jobs:
           ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$WORK/insight.mp4" | grep -x aac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: ${{ runner.temp }}/article-video/insight.mp4
+          path: ${{ env.WORK }}/insight.mp4
           archive: false
           if-no-files-found: error
           retention-days: 1
