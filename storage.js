@@ -171,7 +171,7 @@
       if (!saved && !note) return false;
       if (filter === 'notes' && !note || filter === 'saved' && !saved ||
           filter === 'archive' && !archived(x)) return false;
-      return !needle || [x.title, x.zhTitle, x.sourceName, x.category, ...(x.tags || []), note]
+      return !needle || [x.title, x.zhTitle, x.zhHighlights, x.zhBrief, x.zhSummary, x.sourceName, x.category, ...(x.tags || []), note]
         .some(s => isText(s) && s.normalize('NFKC').toLowerCase().includes(needle));
     });
   }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<link rel="preload" href="guides/zh-TW.json?v=20261230w" as="fetch" crossorigin>
 <link rel="icon" type="image/svg+xml" href="art/mark.svg">
 <link rel="preload" as="image" href="art/horizon.svg">
 <script>
@@ -166,8 +167,8 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 }
 </style>
 <link rel="stylesheet" href="hub.css?v=20261230f">
-<link rel="stylesheet" href="discovery.css?v=20261230t">
-<link rel="stylesheet" href="reader.css?v=20261230t">
+<link rel="stylesheet" href="discovery.css?v=20261230w">
+<link rel="stylesheet" href="reader.css?v=20261230w">
 </head>
 <body>
 <header class="top">
@@ -203,6 +204,10 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 <div id="startupError" class="empty" role="alert" hidden>
   <p>網頁載入不完整。請檢查網路連線，再試一次。</p>
   <button class="btn primary" type="button" id="retryStartup">重新載入</button>
+</div>
+<div id="guideWarning" class="notice" role="status" hidden>
+  暫時無法載入繁中導讀，部分文章會先顯示原文。
+  <button class="btn sm" id="retryGuides" type="button">重新載入導讀</button>
 </div>
 <section class="page" id="page-overview"><div class="hero"><div class="hero-copy"><h1>每天 5 分鐘，<em>掌握 AI 新知</em></h1><p class="intro">搜尋 AI 開源專案與技術消息，閱讀重點、收藏文章，留下自己的學習筆記。</p></div><div class="hero-actions"><button class="btn primary" data-nav="explore">探索新知 →</button><button class="btn" data-nav="report">編輯雙週精選 ↗</button></div></div><div class="metrics" id="stats"></div><div class="section-head"><div><h2>本期資料觀察</h2><small>統計僅代表本次載入且落在最近 14 天的樣本，不代表全網 AI 趨勢。</small></div></div><div class="dash-grid"><div class="panel"><div class="panel-kicker">14-DAY ACTIVITY</div><h3>近 14 個日曆日的活動量</h3><div id="dailyChart" class="chart"></div><p class="subline">按台灣日期彙整事件，不同於滾動的 14 天篩選。</p></div><div class="panel"><div class="panel-kicker">TOPIC DISTRIBUTION</div><h3>AI 主題分布</h3><div id="topicBars"></div><p class="subline">依標題及簡介的主題標籤統計，同一筆可屬於多個主題。</p></div></div><div class="section-head"><div><h2>本期值得關注的資料</h2><small>各來源分開挑選，點選文章核對出處。</small></div><button class="btn sm" data-nav="explore">查看全部 →</button></div><div id="featured" class="cards"></div></section>
 <section class="page active" id="page-explore">
@@ -274,7 +279,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <button class="btn sm" data-export="txt">匯出全部 TXT</button>
   </div>
   <div class="buttons" style="flex-wrap:wrap">
-    <input id="librarySearch" type="search" class="control" aria-label="搜尋知識庫" placeholder="搜尋標題、來源、分類或筆記" style="flex:2 1 230px">
+    <input id="librarySearch" type="search" class="control" aria-label="搜尋知識庫" placeholder="搜尋標題、重點、來源、分類或筆記" style="flex:2 1 230px">
     <select id="libraryFilter" class="control" aria-label="篩選知識庫" style="flex:1 1 135px">
       <option value="all">全部內容</option><option value="notes">有筆記</option>
       <option value="saved">已收藏</option><option value="archive">封存文章</option>
@@ -298,7 +303,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div class="panel"><h2>如何判讀資料？</h2>
       <p>依版本發布、新專案建立或推送時間顯示 GitHub 動態。星數與社群票數分開排名，近期成長只列出近 24 小時內至少觀察兩次、星數或留言數有增加的項目。</p>
       <p>主題標籤與摘錄依來源文字整理。今日精選優先選近 24 小時有新版本、官方消息或討論成長的項目，也會考量追蹤偏好與來源多樣性。討論串不含外部新聞全文。</p>
-      <p>README 重點優先提供繁中譯文。點選各段的「查看原文」可核對當時摘錄，最新內容請見完整 README。新收錄的專案會由排程嘗試翻譯，通過檢查後會標註「自動翻譯」。中文導讀會優先顯示。沒有導讀時，可展開「繁中機翻」對照原文。新文章線索不足時會保留在「其他／未分類」。</p>
+      <p>GitHub 專案、HN 討論、論文和官方公告優先顯示繁中重點。可逐段點「查看原文」對照摘錄，全文以原始來源為準。HN 留言僅代表發言者的看法，未經查證。新內容由排程嘗試翻譯，通過檢查後會標示自動翻譯。新文章線索不足時會保留在「其他／未分類」。</p>
       <p>繁中參考由 Argos Translate 的 <a href="https://github.com/Helsinki-NLP/Opus-MT" target="_blank" rel="noopener noreferrer">OPUS-MT</a> 英中模型與 OpenCC 自動轉換。模型作者 Jörg Tiedemann 與 Santhosh Thottingal，授權 <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>。專有名詞、數據請對照原文。</p>
       <h2>我的筆記存在哪裡？</h2>
       <p>收藏、筆記、雙週精選和手動收錄只存放在這個瀏覽器。換裝置前，請從「我的收藏」下載 JSON 備份。</p>
@@ -326,9 +331,9 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230u';
+  const url = name => name + '.js?v=20261230w';
   const groups = [
-    ['sources', 'discovery', 'reader', 'release', 'article', 'navigation', 'report'],
+    ['sources', 'discovery', 'reader', 'guides', 'release', 'article', 'navigation', 'report'],
     ['feed', 'storage', 'explore'],
     ['updates'],
     ['app']

@@ -10,6 +10,9 @@ function articleHash(x){
   if(Object.hasOwn(InsightSources.publishers,x.source))params.set('url',x.url);
   return '#reader/'+id+(params.size?'?'+params:'');
 }
+function viewLibraryState(){
+  return {search:$('librarySearch').value,filter:$('libraryFilter').value};
+}
 function rememberPosition(){
   const options=Object.fromEntries(Object.keys(filterIDs).map(key=>[key,state[key]]));
   const link=document.activeElement?.closest('[data-open]');
@@ -21,6 +24,7 @@ function rememberPosition(){
   const filtersOpen=$('filterToggle').getAttribute('aria-expanded')==='true';
   const digestOpen=$('digest').querySelector('details')?.open;
   history.replaceState({...history.state,view:state.view,scroll:scrollY,focus,origin,control,digestOpen,slide,filtersOpen,
+    library:viewLibraryState(),
     options:{...options,period:state.period,shown:state.shown,search:state.search}},'');
 }
 function switchView(view){
@@ -41,7 +45,7 @@ function switchView(view){
   }
   $('moreMenu').open=false;
   const headingLabel=document.querySelector('.page.active h1')?.textContent.trim();
-  document.title=x?x.title+'｜AI Insight Hub':view==='explore'||!headingLabel?initialTitle:headingLabel+'｜AI Insight Hub';
+  document.title=x?displayTitle(x)+'｜AI Insight Hub':view==='explore'||!headingLabel?initialTitle:headingLabel+'｜AI Insight Hub';
   if(view==='report')renderReport();
   if(view==='library')renderLibrary();
   if(view==='manage')renderManage();
@@ -84,6 +88,10 @@ function restoreRoute(){
         for(const [key,id] of Object.entries(filterIDs))$(id).value=state[key];
         if(state.period==='batch'&&!state.loading&&!state.collection.generatedAt)state.period='all';
       }
+      if(page==='library'&&entry.library){
+        $('librarySearch').value=entry.library.search;
+        $('libraryFilter').value=entry.library.filter;
+      }
       switchView(pages.includes(page)?page:'explore');
     }
     const details=$('digest').querySelector('details');
@@ -108,13 +116,15 @@ async function startNavigation(){
   window.addEventListener('popstate',restoreRoute);
   // On reload, pagehide can fire after the browser has copied the old history entry.
   const updateListEntry=()=>{
-    if(!routing&&state.view==='explore'){
+    if(!routing&&['explore','library'].includes(state.view)){
       try{rememberPosition()}catch(error){
         // Some browsers rate-limit history updates during rapid typing.
         if(error.name!=='SecurityError')throw error;
       }
     }
   };
+  $('librarySearch').addEventListener('input',updateListEntry);
+  $('libraryFilter').addEventListener('change',updateListEntry);
   $('homeBrand').addEventListener('click',updateListEntry);
   $('searchInput').addEventListener('input',updateListEntry);
   $('page-explore').addEventListener('change',updateListEntry);

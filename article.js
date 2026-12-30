@@ -46,8 +46,9 @@ function readerCover(x,release){
   const onHN=hn&&x.url===x.discussion;
   const author=parts[0]||((hn&&!onHN||manual)&&validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'');
   const origin=gh?'開啟專案':onHN?'閱讀 HN 貼文':x.source==='research'?'閱讀論文':'閱讀原文';
-  const subtitle=!x.zhBrief&&x.zhTitle!==x.title?cleanSnippet(x.zhTitle):'';
-  const machine=!x.zhBrief&&cleanSnippet(discoveryBrief(x));
+  const guideInfo=storyGuide(x);
+  const subtitle=!guideInfo&&!x.zhBrief&&x.zhTitle!==x.title?cleanSnippet(x.zhTitle):'';
+  const machine=!guideInfo&&!x.zhBrief&&cleanSnippet(discoveryBrief(x));
   const guide=machine&&!InsightReader.overlaps(machine,x.title)&&machine!==readingDescription(x)&&machine!==subtitle?machine:'';
   const date=release?.date||x.date;
   return `<header class="article-cover" data-source="${html(x.source)}">
@@ -56,10 +57,11 @@ function readerCover(x,release){
       ${x.category?'<span class="article-topic">'+html(x.category)+'</span>':''}
     </div>
     <div class="headline${parts[1]?.length>22?' long-name':''}">
-      <h1 class="title" tabindex="-1" dir="auto">${parts.length?'<span class="sr-only">'+html(parts[0])+'/</span>'+html(parts[1]):html(x.title)}</h1>
+      <h1 class="title" tabindex="-1" dir="auto">${parts.length?'<span class="sr-only">'+html(parts[0])+'/</span>'+html(parts[1]):html(displayTitle(x))}</h1>
       ${release?'<span class="release-tag">'+html(release.tag)+'</span>':''}
     </div>
-    ${x.zhBrief?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
+    ${x.zhBrief&&x.zhBrief!==displayTitle(x)&&guideInfo?.rows.length!==1?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
+    ${guideInfo?.automatic&&guideInfo.title?'<small>標題為自動翻譯</small>':''}
     ${subtitle?'<p class="article-lead">'+html(subtitle)+'</p>':''}
     <p id="readerBrief" class="article-lead" ${guide?'':'hidden'}>${html(guide)}</p>
     ${subtitle||guide?'<small>自動翻譯或轉換，請對照原文</small>':''}
@@ -101,7 +103,7 @@ function readerAside(x){
     gh&&['最近推送',dateFmt(x.date)],
     Number.isSafeInteger(x.firstSeenAt)&&x.firstSeenAt>0&&x.firstSeenAt<=now()+300000&&['首次收錄',taipeiTime.format(x.firstSeenAt)]
   ].filter(Boolean);
-  const translate=x.source==='manual'?'':'https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});
+  const translate=x.source==='manual'||storyGuide(x)?.title?'':'https://translate.google.com/?'+new URLSearchParams({sl:'auto',tl:'zh-TW',text:x.title,op:'translate'});
   return `<aside class="reading-aside" aria-label="筆記與閱讀工具">
     <section class="notepad">
       <div class="block-title">${readingIcon('notes',22)}<h2><label for="readerNote">我的筆記</label></h2></div>
@@ -138,26 +140,31 @@ function topicIcon(label,index){
     [/接續|歷史|還原|恢復|回放/,'resume'],[/安全|保護|限制|隱私|權限|驗證/,'protect'],
     [/效能|成本|速度|效率|加速/,'speed'],[/搜尋|查詢|檢索|探索/,'search'],
     [/部署|架構|環境|儲存/,'stack'],[/連線|整合|協作|分工/,'connect']
-  ].find(([pattern])=>pattern.test(label))?.[1]||['stack','connect','summary'][index];
+  ].find(([pattern])=>pattern.test(label))?.[1]||['stack','connect','summary'][index%3];
   return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="${mapIcons[name]}"/></svg>`;
 }
 
-function readmeOutline({rows,automatic}){
-  const map=rows.length>1?`<nav class="topic-map" aria-label="跳到 README 重點">
+function sourceQuote(label,source){
+  return `<details class="source-drawer quote">
+    <summary><span class="show-quote">查看原文</span><span class="hide-quote">收合原文</span><span class="sr-only">，${html(label)}</span></summary>
+    <blockquote dir="auto">${html(source)}</blockquote>
+  </details>`;
+}
+
+function readingOutline({rows,automatic},source='gh'){
+  const title=({gh:'README 重點',hn:'貼文重點',research:'論文重點',official:'公告重點'})[source];
+  const map=rows.length>1&&rows.length<=4?`<nav class="topic-map" aria-label="跳到${title}">
     ${rows.map(([label],i)=>`<button data-topic="${i}" aria-controls="point-${i}">
       <span>${topicIcon(label,i)}</span>${html(label)}</button>`).join('')}
   </nav>`:'';
-  return `<div class="block-title">${readingIcon('book',22)}<h2>README 重點</h2>
+  return `<div class="block-title">${readingIcon(source==='hn'?'chat':source==='official'?'update':'book',22)}<h2>${title}</h2>
     <span class="source-caption">${automatic?'繁中 · 自動翻譯':'繁中導讀'}</span></div>
     ${map}
     <ol class="highlights points">${rows.map(([label,zh,source],i)=>`
       <li class="highlight" id="point-${i}" tabindex="-1">
         <h3><span aria-hidden="true">0${i+1}</span>${html(label)}</h3>
         <p lang="zh-Hant">${html(zh)}</p>
-        <details class="source-drawer quote">
-          <summary><span class="show-quote">查看原文</span><span class="hide-quote">收合原文</span><span class="sr-only">，${html(label)}</span></summary>
-          <blockquote dir="auto">${html(source)}</blockquote>
-        </details>
+        ${sourceQuote(label,source)}
       </li>`).join('')}</ol>`;
 }
 

@@ -11,8 +11,19 @@ test('each highlight and comment pairs a Chinese rendering with its source',()=>
   const sources=new Set();
   for(const [id,e] of Object.entries(catalog)){
     const source=id.split('-')[0];
-    sources.add(source);
     const x={source,id,title:e.sourceTitle,url:e.url};
+    if(source==='gh'){
+      if(e.brief)assert.equal(localize(x,catalog).zhBrief,e.brief);
+      if(e.release){
+        const {url,desc,brief}=e.release;
+        assert.equal(localize({...x,release:{url,desc}},catalog).release.zhBrief,brief);
+        assert.equal(localize({...x,release:{url,desc:'changed'}},catalog).release.zhBrief,undefined);
+      }
+      assert.equal(localize({...x,title:'new/owner'},catalog).zhBrief,undefined);
+      continue;
+    }
+    if(e.category)assert.ok(require('../sources').topicNames.includes(e.category));
+    sources.add(source);
     assert.equal(match(x,catalog),e,id);
     assert.match(e.url,/^https?:\/\//);
     const v=view(x,catalog);
@@ -61,4 +72,17 @@ test('collect new discussion excerpts with fallback on failure and stable snapsh
   assert.equal(view(prior,{}).automatic,true);
   assert.deepEqual(mergeItems([prior],[item],Date.now())[0].passages,passages);
   assert.equal(mergeItems([prior],[{...item,desc:'edited'}],Date.now())[0].passages,undefined);
+});
+
+test('explore and bookmarks can find a translated detail without indexing comments',()=>{
+  const {searchFor}=require('../discovery');
+  const {library}=require('../storage');
+  const x={id:'hn-42',source:'hn',title:'A demo',url:'https://example.org/'};
+  const item=localize(x,{[x.id]:{sourceTitle:x.title,url:x.url,title:'匯入示範',
+    rows:[['使用限制','僅支援舊格式。','Only the old format is supported.']],
+    comments:[{id:'33',author:'A',zh:'個人意見',text:'An opinion'}]}});
+  assert.equal(searchFor('舊格式')(item),'繁中重點');
+  assert.equal(searchFor('個人意見')(item),false);
+  assert.equal(searchFor('A demo')(item),'標題');
+  assert.deepEqual(library([item],{saved:new Set([x.id]),notes:{}},{query:'舊格式'}),[item]);
 });

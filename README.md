@@ -31,7 +31,9 @@
 
 主題選單、追蹤和自行收錄使用同一份分類清單，含社會與倫理、資安與隱私、開發實務。標籤依原始標題、簡介及論文連結判斷，少數已查閱的文章依網址標註。證據不足時保留「其他／未分類」。舊快取會套用新的判斷規則，自訂分類保持不變。
 
-手機上可以左右滑動今日精選，或使用下方切換鈕。點「篩選」可選擇來源、主題、排序與事件。今日精選使用對應文章或版本的導讀，沒有版本導讀時會保留原始版本摘要。清單上的「繁中機翻」可自行展開，比對用的原文與機翻也會在閱讀頁分開呈現。搜尋命中譯文時會自動展開。
+手機上可以左右滑動今日精選，或使用下方切換鈕。點「篩選」可選擇來源、主題、排序與事件。今日精選使用對應文章或版本的導讀，沒有版本導讀時會保留原始版本摘要。探索和收藏都可以用繁中重點搜尋。Hacker News、研究論文及官方公告預設顯示繁中標題與重點，原文可逐段展開。雙週精選會帶入文章重點與來源網址。
+
+[繁中導讀](guides/zh-TW.json) 用文章編號、原始標題和網址比對，也可補充專案簡介與相符版本的導讀。HN 只翻譯可取得的貼文內容和至多兩段留言。留言與貼文分開，載入即時討論後，會依留言編號、作者與引文核對。只有連結時不推測外站內容。排程為新文章挑選至多三段短文，經品質檢查後標示為自動翻譯。
 
 [繁中 README 摘錄](readme/zh-TW.json) 以儲存庫 ID 和名稱配對，每列依序保存小標、繁中譯文及原文。若有額外編寫的專案簡介，閱讀頁會用它取代機翻。開啟第一篇 GitHub 文章才載入。它是編寫時的快照，來源文件日後異動時仍保留與譯文成對的摘錄。每次排程另為沒有編寫譯文的新專案或異動專案檢查最多 125 份 README，從中挑選至多 3 段文字，套用下述模型、繁中轉換和品質檢查，通過才會顯示為自動翻譯。若未取得可用譯文，可展開完整原文，或到 GitHub 查看。
 
@@ -60,7 +62,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 python3.12 -m venv /tmp/insight-translate
 /tmp/insight-translate/bin/python -m pip install -r scripts/requirements.txt
 /tmp/insight-translate/bin/python -B -m unittest discover -s test -p 'test_*.py'
-/tmp/insight-translate/bin/python scripts/translate.py --readmes data/readmes.json
+node scripts/passages.js
+/tmp/insight-translate/bin/python scripts/translate.py --readmes data/readmes.json --passages data/passages.json
 ```
 
 來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 app.js 協作。index.html 依相依順序啟動程式，下載失敗會自動重試一次，持續失敗則提供重新載入按鈕。

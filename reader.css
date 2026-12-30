@@ -201,6 +201,17 @@
 #readerContent .highlight p { margin-top: 5px; color: var(--article-secondary); font-size: 16px; line-height: 1.78 }
 .highlight small { display: flex; gap: 6px; margin-top: 6px; align-items: center; color: var(--quiet); font-size: 13px }
 .reader-status { color: var(--muted); font-size: 15px }
+#readerSummary .translated-comment {
+  padding:14px 17px 3px; background:var(--panel2); border:1px solid var(--line);
+  border-radius:15px; overflow-wrap:anywhere;
+}
+#readerSummary .translated-comment + .translated-comment { margin-top:14px }
+#readerSummary .translated-comment > a {
+  display:inline-flex; align-items:center; min-height:44px; margin:-7px 0 0; gap:5px;
+}
+#readerSummary .translated-comment > p { color:var(--text); margin-block:3px 0 }
+#readerSummary .translated-comment .quote { margin:0 }
+#readerContent #readerSummary .quote blockquote { background:var(--panel); margin-bottom:12px }
 #readerSummary blockquote { border-left: 3px solid var(--accent-border); padding: 2px 0 2px 16px }
 #readerContent #readerSummary blockquote + blockquote { margin-top: 18px }
 #readerSummary strong, .hn-comment strong { color: var(--purple); font-size: 14px }
@@ -400,6 +411,12 @@
 }
 #readerContent .topic-map button:nth-child(2) { --node:#078477 }
 #readerContent .topic-map button:nth-child(3) { --node:#cc6028 }
+#readerContent .topic-map button:nth-child(4) { --node:#2677c9 }
+@media(max-width:500px) {
+  .topic-map:has(button:nth-child(4)) { display:grid; grid-template-columns:1fr 1fr; row-gap:10px }
+  .topic-map:has(button:nth-child(4)) button:nth-child(3)::before,
+  .topic-map:has(button:nth-child(4)) button:nth-child(3)::after { display:none }
+}
 .topic-map button > span {
   display:grid; place-items:center; width:44px; height:44px; color:white; border-radius:15px;
   background:linear-gradient(150deg,color-mix(in srgb,var(--node) 67%,white),var(--node) 52%,color-mix(in srgb,var(--node) 78%,black));

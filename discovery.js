@@ -45,7 +45,7 @@
       if (!tests.length) return false;
       const fields=[
         ['標題',x.title],['原文簡介',description(x)],['中文譯文',[x.zhTitle,x.zhSummary].join(' ')],
-        ['中文導讀',[x.zhBrief,x.release?.zhBrief].join(' ')],
+        ['繁中重點',x.zhHighlights],['中文導讀',[x.zhBrief,x.release?.zhBrief].join(' ')],
         ['版本說明',[x.release?.tag,x.release?.title,x.release?.desc,x.release?.zhSummary].join(' ')],
         ['主題',[x.category,...(x.tags||[])].join(' ')],['來源',x.sourceName],['程式語言',x.lang],
         ['來源類型',({tw:'台灣科技新聞',research:'研究論文 預印本',official:'官方公告'})[x.source]],

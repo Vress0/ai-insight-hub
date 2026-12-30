@@ -12,10 +12,27 @@
     if (entry?.sourceTitle===x.title && entry.url===x.url && zh(entry.title)) return entry;
   }
   function localize(x, catalog) {
+    if (x.source==='gh') {
+      const project=catalog?.[x.id];
+      if (!project || project.sourceTitle!==x.title || project.url!==x.url) return x;
+      const item={...x};
+      if (zh(project.brief) && !item.zhBrief) {
+        item.zhBrief=project.brief;
+        delete item.zhSummary;
+      }
+      const r=project.release;
+      if (r && x.release && r.url===x.release.url && r.desc===x.release.desc && zh(r.brief))
+        item.release={...x.release,zhBrief:r.brief,zhSummary:undefined};
+      return item;
+    }
     const entry = match(x,catalog);
     if (!entry && !x.passages) return x;
     const item=entry?{...x,zhTitle:entry.title,zhBrief:entry.brief||x.zhBrief,
       zhSummary:undefined,passages:undefined}:{...x};
+    if (entry?.category && x.category==='其他／未分類') {
+      item.category=entry.category;
+      item.tags=[entry.category];
+    }
     // Search translated passages without copying the index into bookmarks.
     const rows=view(x,catalog)?.rows||[];
     Object.defineProperty(item,'zhHighlights',{value:rows.map(([label,text])=>label+' '+text).join(' ')});

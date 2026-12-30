@@ -24,11 +24,11 @@ function renderReport(){
   const chosen=chosenStories();
   $('suggestions').innerHTML=candidates().map(x=>{
     const added=state.reportIds.includes(x.id);
-    return `<div class="suggestion"><div>${articleLink(x,x.title)}<small>${html(x.sourceName)} · ${html(discover.why(x))}</small></div>
+    return `<div class="suggestion"><div>${articleLink(x,displayTitle(x))}<small>${html(x.sourceName)} · ${html(discover.why(x))}</small></div>
       <button class="btn sm" ${added?'disabled':''} data-report-add="${html(x.id)}">${added?'已加入':'加入'}</button></div>`;
   }).join('')||'<p>可從閱讀頁加入文章。</p>';
   const layout=chosen.length?'<p class="hint">已選 '+chosen.length+' 篇 · '+html(breakdown(chosen,'category'))+'</p>'+chosen.map((x,i)=>`
-    <div class="report-item"><h3>${i+1}. ${articleLink(x,x.title)}</h3>
+    <div class="report-item"><h3>${i+1}. ${articleLink(x,displayTitle(x))}</h3>
       <p class="hint">${html(x.sourceName)} · ${dateFmt(discover.eventTime(x))} · ${html(itemLabel(x))}</p>
       <div class="buttons">
         <button class="btn sm" data-report-move="${html(x.id)}" data-direction="up" ${!i?'disabled':''}>上移</button>
@@ -56,7 +56,8 @@ function renderReport(){
       editor.setSelectionRange(editing.start,editing.end);
     }
   }
-  $('reportPreview').value='';
+  const preview=$('reportPreview');
+  if(preview.value&&preview.value!==makeReport(true))preview.value='';
 }
 function makeReport(markdown=true){
   const arr=chosenStories(),h=markdown?'## ':'';
@@ -65,14 +66,21 @@ function makeReport(markdown=true){
   if(!arr.length)return lines.join('\n')+'尚未挑選文章。';
   lines.push(h+'本期選題','主題分布　'+breakdown(arr,'category'),'來源分布　'+breakdown(arr,'sourceName'),'以上只統計本次選文。','');
   arr.forEach((x,i)=>{
-    lines.push(h+(i+1)+'. '+x.title,x.sourceName+' · '+itemLabel(x)+' · '+dateFmt(discover.eventTime(x))+' · '+x.category,x.url);
+    lines.push(h+(i+1)+'. '+displayTitle(x),x.sourceName+' · '+itemLabel(x)+' · '+dateFmt(discover.eventTime(x))+' · '+x.category,x.url);
     if(x.release)lines.push('版本 '+x.release.tag+'　'+x.release.url);
     if(x.discussion&&x.discussion!==x.url)lines.push('討論串　'+x.discussion);
     if(x.source==='manual')lines.push('待查證　這篇文章由使用者自行收錄。');
     const {brief,original,translation}=discover.eventSummary(x);
-    if(original)lines.push('來源摘錄　'+original);
-    if(brief)lines.push('中文導讀　'+brief);
-    if(translation&&!brief)lines.push('機器翻譯，請對照原文　'+translation);
+    const entry=storyGuide(x);
+    if(entry){
+      if(entry.automatic&&entry.title)lines.push('標題經自動翻譯，請核對原文。');
+      if(brief&&!entry.rows.length&&brief!==displayTitle(x))lines.push('中文導讀　'+brief);
+      for(const [label,zh] of entry.rows)lines.push(label+(entry.automatic?'（自動翻譯）':'')+'　'+zh);
+    }else{
+      if(original)lines.push('來源摘錄　'+original);
+      if(brief)lines.push('中文導讀　'+brief);
+      if(translation&&!brief)lines.push('機器翻譯，請對照原文　'+translation);
+    }
     if(discover.gain(x)>0)lines.push('觀測增量　'+(x.source==='gh'?'星數':'留言')+' +'+discover.gain(x));
     if(state.reportNotes[x.id])lines.push('我的分析　'+state.reportNotes[x.id]);
     lines.push('');

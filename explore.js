@@ -81,6 +81,9 @@ function card(x,options={}){
   const others=hn?relatedThreads(x).length:0;
   const tags=tagsOf(x).slice(0,2);
   const {brief,original,translation}=discover.eventSummary(x);
+  const entry=storyGuide(x);
+  const lead=brief||entry?.rows[0]?.[1]||'';
+  const translatedTitle=entry?.title&&entry.title!==x.title;
   const projectHit=x.release&&options.match==='中文譯文';
   const translated=projectHit?discoveryBrief(x):brief&&options.match!=='中文譯文'?'':translation;
   const snippet=options.match==='原文簡介'?body:original;
@@ -91,15 +94,18 @@ function card(x,options={}){
   return `<article class="news-card" data-id="${html(x.id)}">
     <div class="card-top">${sourceLabel(x)}
     <span class="event-time">${gh?html(type)+' · ':''}<span>${Number.isFinite(time)?taipeiTime.format(time):'—'}</span></span>
-    <button class="star-btn ${saved?'on':''}" data-save="${html(x.id)}" aria-label="${label} ${html(x.title)}" aria-pressed="${saved}" title="${label}">
+    <button class="star-btn ${saved?'on':''}" data-save="${html(x.id)}" aria-label="${label} ${html(displayTitle(x))}" aria-pressed="${saved}" title="${label}">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="${saved?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.4z"/></svg></button></div>
-    <h3 dir="auto">${articleLink(x,x.title)}</h3>
+    <h3 dir="auto">${articleLink(x,displayTitle(x))}</h3>
     ${options.archived?'<small>已封存</small>':''}
     ${options.libraryNote?'<p class="note-preview">筆記 · '+html(options.libraryNote)+'</p>':''}
     ${x.release?external(x.release.url,x.release.tag+' 版本說明'):''}
-    ${brief?'<p class="translated"><small>導讀</small> '+html(brief)+'</p>':''}
-    ${snippet&&(!brief||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
-    ${translated?'<details class="card-translation" '+(expanded?'open':'')+'><summary>'+(projectHit?'專案簡介機翻':'繁中機翻')+'</summary><p>'+html(translated)+'</p></details>':''}
+    ${lead&&lead!==displayTitle(x)?'<p class="translated"><small>'+(entry?.automatic&&!brief?'自動翻譯':'導讀')+'</small> '+html(lead)+'</p>':''}
+    ${entry&&(translatedTitle||snippet)?`<details class="card-translation" ${openTranslations.has(x.id)?'open':''}>
+      <summary>查看原文</summary>${translatedTitle?'<p dir="auto"><strong>'+html(x.title)+'</strong></p>':''}
+      ${snippet?'<p dir="auto">'+html(snippet)+'</p>':''}</details>`:''}
+    ${!entry&&snippet&&(!brief||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
+    ${!entry&&translated?'<details class="card-translation" '+(expanded?'open':'')+'><summary>'+(projectHit?'專案簡介機翻':'繁中機翻')+'</summary><p>'+html(translated)+'</p></details>':''}
     ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments?'direct-read':'domain'):''}
     ${others?articleLink(x,'同一篇文章有 '+(1+others)+' 個討論串','thread-count'):''}
     ${Number.isSafeInteger(growth)&&growth>0?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
@@ -117,12 +123,12 @@ function renderDigest(items,filtered){
   const list=digest.querySelector('.digest-list'),pages=digest.querySelector('.digest-pages');
   const stories=picks.map((x,n)=>{
     const {brief,original}=discover.eventSummary(x);
-    const summary=brief||original||discover.why(x);
-    const title=(x.source==='gh'?x.title.split('/').pop():x.title)+(x.release?' '+x.release.tag:'');
+    const summary=brief||storyGuide(x)?.rows[0]?.[1]||(storyGuide(x)?'':original)||discover.why(x);
+    const title=(x.source==='gh'?x.title.split('/').pop():displayTitle(x))+(x.release?' '+x.release.tag:'');
     const context=x.source==='gh'?x.title.split('/')[0]:itemLabel(x);
     const meta=x.source==='hn'||x.source==='gh'?metricText(x):taipeiTime.format(discover.eventTime(x));
     return `<article>
-      <a href="${html(articleHash(x))}" data-open="${html(x.id)}" aria-label="${html(x.title+(x.release?' '+x.release.tag:''))}">
+      <a href="${html(articleHash(x))}" data-open="${html(x.id)}" aria-label="${html(displayTitle(x)+(x.release?' '+x.release.tag:''))}">
         <div class="cover-copy">
           <div class="byline">${sourceLabel(x)}<span class="context">${html(context)}</span></div>
           <h2 dir="auto">${html(title)}</h2>

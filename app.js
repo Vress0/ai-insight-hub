@@ -110,6 +110,32 @@ function rememberCache(){
 function notify(s){const x=$('toast');x.textContent=s;x.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>x.classList.remove('show'),3200)}
 const unique=a=>{const seen=new Set();return a.filter(x=>{if(!x||seen.has(x.id))return false;seen.add(x.id);return true})};
 const feedURL=InsightUpdates.feedURL(location);
+let guides;
+const storyGuide=x=>InsightGuides.view(x,guides);
+function displayTitle(x){
+  return storyGuide(x)?.title||x.title;
+}
+async function loadGuides(){
+  if(guides)return;
+  try{
+    const r=await fetch('guides/zh-TW.json?v=20261230w',{cache:'force-cache',signal:AbortSignal.timeout(6500)});
+    if(r.ok){
+      const data=await r.json();
+      if(data && typeof data==='object' && !Array.isArray(data) && Object.keys(data).length)guides=data;
+    }
+  }catch{ /* Saved titles and scheduled translations remain usable. */ }
+  $('guideWarning').hidden=!!guides;
+}
+$('retryGuides').onclick=async()=>{
+  $('retryGuides').disabled=true;
+  await loadGuides();
+  $('retryGuides').disabled=false;
+  if(guides){
+    renderAll();
+    refreshOpenGuide();
+    notify('繁中導讀已載入。');
+  }else notify('無法載入導讀，請確認網路連線。');
+};
 async function refresh(force=false){
   if(state.loading)return;
   state.loading=true;
@@ -117,8 +143,9 @@ async function refresh(force=false){
   $('refreshLabel').textContent='更新中';
   renderStatus();
   try{
-    state.collection=await InsightUpdates.update({url:feedURL,prior:state.collection.sources,
-      priorGeneratedAt:state.collection.generatedAt??cached?.generatedAt,force});
+    const [collection]=await Promise.all([InsightUpdates.update({url:feedURL,prior:state.collection.sources,
+      priorGeneratedAt:state.collection.generatedAt??cached?.generatedAt,force}),loadGuides()]);
+    state.collection=collection;
     if(!state.collection.generatedAt && state.period==='batch')state.period='all';
     if(!rememberCache())notify('快取保存失敗，本次資料仍可瀏覽。');
     else if(force){
@@ -132,17 +159,52 @@ async function refresh(force=false){
     $('refreshBtn').disabled=false;
     $('refreshLabel').textContent='即時更新';
     renderAll();
+    refreshOpenGuide();
   }
+}
+// A cached story can be opened before the translation catalog arrives.
+// Keep the note, loaded discussion, open source and scroll position intact.
+function refreshOpenGuide(){
+  if(state.view!=='reader'||!openArticle||openArticle.id!==state.itemId||!$('readerFive'))return;
+  const x=lookup(openArticle.id);
+  if(!x||x.title!==openArticle.title||x.url!==openArticle.url)return;
+  const gh=x.source==='gh';
+  if(!gh&&!storyGuide(x))return;
+  if(openArticle.zhTitle===x.zhTitle&&openArticle.zhHighlights===x.zhHighlights&&
+    openArticle.zhBrief===x.zhBrief&&openArticle.passages===x.passages&&openArticle.release?.zhBrief===x.release?.zhBrief)return;
+  openArticle=x;
+  const cover=$('readerContent').querySelector('.article-cover');
+  const titleFocused=cover.contains(document.activeElement);
+  const quoteOpen=[...$('readerFive').querySelectorAll('details[open] blockquote')].map(n=>n.textContent);
+  const anchor=$('readerNote'),top=anchor.getBoundingClientRect().top;
+  cover.outerHTML=readerCover(x,x.release);
+  if(gh&&x.release){
+    const panel=$('readerContent').querySelector('.release-panel');
+    if(panel)panel.outerHTML=releasePanel(x.release);
+  }
+  document.title=displayTitle(x)+'｜AI Insight Hub';
+  if(titleFocused)$('readerContent').querySelector('.title').focus({preventScroll:true});
+  if(!gh){
+    $('readerFive').hidden=true;
+    if(storyGuide(x).title)$('readerContent').querySelector('.reading-tools .text-link')?.remove();
+  }
+  delete $('readerSummary').dataset.comments;
+  delete $('readerOriginal').dataset.mode;
+  renderReading(x);
+  for(const n of $('readerFive').querySelectorAll('blockquote')){
+    if(quoteOpen.includes(n.textContent))n.parentElement.open=true;
+  }
+  if(anchor===document.activeElement)scrollBy(0,anchor.getBoundingClientRect().top-top);
 }
 function apiItems(){return InsightFeed.keys.flatMap(k=>state.collection.sources[k].items)}
 function allItems(includeArchived=false){
-  const base=unique([...apiItems(),...state.manual]);
+  const base=unique([...apiItems(),...state.manual]).map(x=>InsightGuides.localize(x,guides));
   if(!includeArchived)return base;
   const ids=new Set(base.map(x=>x.id));
   const wanted=new Set([...state.saved,...state.reportIds,...Object.keys(state.notes),...noteDrafts.keys()]);
   for(const id of wanted){
     const item=state.snapshots[id]||noteDrafts.get(id)?.item;
-    if(!ids.has(id)&&item)base.push(InsightSources.normalizeItem(item));
+    if(!ids.has(id)&&item)base.push(InsightGuides.localize(InsightSources.normalizeItem(item),guides));
   }
   return base;
 }
@@ -158,7 +220,7 @@ function renderLibrary(){
   const notes=Object.values(state.notes).filter(Boolean).length;
   $('libraryCount').textContent=`顯示 ${list.length} 筆　收藏 ${state.saved.size} 筆 · 筆記 ${notes} 筆`;
   $('libraryDrafts').innerHTML=[...noteDrafts].map(([id,draft])=>
-    `<div class="notice">未儲存的筆記　<button class="link-btn" data-open="${html(id)}">${html(draft.item.title)}</button></div>`).join('');
+    `<div class="notice">未儲存的筆記　<button class="link-btn" data-open="${html(id)}">${html(displayTitle(draft.item))}</button></div>`).join('');
   if(list.length){
     $('libraryGrid').innerHTML=sortItems(list).map(x=>card(x,{
       libraryNote:state.notes[x.id]||'',archived:archived(x)
@@ -348,7 +410,7 @@ function updateGlossary(x,focus){
   $('glossaryCount').innerHTML=readingIcon('glossary')+'相關術語<span class="term-count">'+found.length+'</span>';
   node.innerHTML=found.map(t=>`<article class="glossary-entry">
     <strong>${html(t.label)}</strong><span>${html(t.meaning)}</span>
-    ${t.context?`<div class="glossary-context"><b>${html(t.contextLabel||'README 原文脈絡')}</b> ${html(t.context)}</div>`:''}
+    ${t.context?sourceQuote(t.contextLabel||t.label,t.context):''}
   </article>`).join('');
 }
 
@@ -383,39 +445,61 @@ function renderReading(x){
   const gh=x.source==='gh',hn=x.source==='hn';
   const desc=hn?focus.postText:readingDescription(x);
   const brief=$('readerBrief').textContent;
-  const visible=[brief,x.release?.desc,gh?desc:''];
-  const answers=gh?[]:InsightReader.select(x,focus.entries,visible);
-  const original=$('readerOriginal');
-  const showOriginal=desc&&desc!==cleanSnippet(x.title)&&desc!==brief;
-  original.hidden=!showOriginal;
-  if(showOriginal){
-    const label=gh?'專案簡介原文':hn?'HN 貼文':x.source==='manual'?'收錄說明':x.source==='research'?'作者摘要摘錄':'來源摘錄';
-    const body=`<p dir="auto">${html(desc)}</p>`;
-    // Keep original paragraphs within reach, without repeating the visible guide.
-    if(hn&&answers.length&&$('extendedReading').querySelector('.hn-post-body'))original.hidden=true;
-    else if((gh&&(brief||x.zhBrief||x.zhSummary||x.readme||x.release))||(!gh&&answers.length)){
-      const opened=original.querySelector('details')?.open;
-      original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>${body}</details>`;
-    }else original.innerHTML=`<div class="source-excerpt"><div class="block-title">${readingIcon('file',21)}<h2>${label}</h2></div>${body}</div>`;
+  const original=$('readerOriginal'),outline=$('readerFive'),summary=$('readerSummary');
+  const entry=storyGuide(x);
+  if(entry){
+    const translatedTitle=entry.title&&entry.title!==x.title;
+    // Do not close an open pair when live discussion text arrives.
+    if(entry.rows.length&&outline.hidden){
+      outline.innerHTML=readingOutline(entry,x.source);
+      outline.hidden=false;
+    }
+    const body=hn&&$('extendedReading').querySelector('.hn-post-body')?'':desc;
+    const label=body?(x.source==='research'?'論文原題與摘要摘錄':hn?'貼文原題與內文':'公告原題與摘錄'):'查看原文標題';
+    const title=translatedTitle?'<p dir="auto"><strong>'+html(x.title)+'</strong></p>':'';
+    original.hidden=!body&&!title;
+    const opened=original.querySelector('details')?.open;
+    if(!original.hidden&&original.dataset.mode!==label){
+      original.dataset.mode=label;
+      original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>
+        ${title}${body?'<p dir="auto">'+html(body)+'</p>':''}</details>`;
+    }
+    const comments=InsightGuides.currentComments(entry.comments,$('extendedReading').dataset.loaded?focus.comments:undefined);
+    const ids=comments.map(c=>c.id).join();
+    if(summary.dataset.comments!==ids){
+      summary.dataset.comments=ids;
+      summary.hidden=!comments.length;
+      summary.innerHTML=comments.length?`<div class="block-title">${readingIcon('chat',22)}<h2>留言摘錄</h2>
+        <span class="source-caption">${entry.automatic?'自動翻譯 · ':''}個人觀點，未經查證</span></div>
+        ${comments.map(c=>`<div class="translated-comment">${commentAuthor(c)}<p lang="zh-Hant">${html(c.zh)}</p>
+          ${sourceQuote(c.author+' 的留言',c.text)}</div>`).join('')}`:'';
+    }
+  }else{
+    const visible=[brief,x.release?.desc,gh?desc:''];
+    const answers=gh?[]:InsightReader.select(x,focus.entries,visible);
+    const showOriginal=desc&&desc!==cleanSnippet(x.title)&&desc!==brief;
+    original.hidden=!showOriginal;
+    if(showOriginal){
+      const label=gh?'專案簡介原文':x.source==='manual'?'收錄說明':'來源摘錄';
+      const body=`<p dir="auto">${html(desc)}</p>`;
+      // Keep original paragraphs within reach, without repeating the visible guide.
+      if((gh&&(brief||x.zhBrief||x.zhSummary||x.readme||x.release))||(!gh&&answers.length)){
+        const opened=original.querySelector('details')?.open;
+        original.innerHTML=`<details class="reader-fold" ${opened?'open':''}><summary>${readingIcon('file')}${label}</summary>${body}</details>`;
+      }else original.innerHTML=`<div class="source-excerpt"><div class="block-title">${readingIcon('file',21)}<h2>${label}</h2></div>${body}</div>`;
+    }
+    if(!gh){
+      outline.hidden=!answers.length;
+      outline.innerHTML=answers.length?`
+        <div class="block-title">${readingIcon('list',22)}
+          <h2>原文重點</h2><span class="source-caption">原文摘錄</span>
+        </div>
+        <ol class="highlights">${answers.map((row,i)=>`<li class="highlight">
+          <h3><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${html(row.label)}</h3>
+          <p dir="auto">${html(row.text)}</p>
+        </li>`).join('')}</ol>`:'';
+    }
   }
-  if(!gh){
-    const outline=$('readerFive');
-    outline.hidden=!answers.length;
-    outline.innerHTML=answers.length?`
-      <div class="block-title">${readingIcon(hn?'chat':'list',22)}
-        <h2>${hn?'貼文重點':'原文重點'}</h2><span class="source-caption">原文摘錄</span>
-      </div>
-      <ol class="highlights">${answers.map((row,i)=>`<li class="highlight">
-        <h3><span aria-hidden="true">${String(i+1).padStart(2,'0')}</span>${html(row.label)}</h3>
-        <p dir="auto">${html(row.text)}</p>
-      </li>`).join('')}</ol>`:'';
-  }
-
-  const summary=$('readerSummary');
-  const comments=focus.comments?.filter(c=>!InsightReader.overlaps(c.text,desc)).slice(0,2)||[];
-  summary.hidden=!comments.length;
-  summary.innerHTML=comments.length?`<div class="block-title">${readingIcon('chat',22)}<h2>留言摘錄</h2><span class="source-caption">個人觀點，未經查證</span></div>
-    ${comments.map(c=>`<blockquote>${commentAuthor(c)}<p dir="auto">${html(clipExcerpt(c.text,240))}</p></blockquote>`).join('')}`:'';
   const study=InsightReader.studyPrompt(x,focus.sourceText)||
     (focus.sourceText&&x.source!=='manual'?InsightDiscovery.suggestion(x):'');
   $('readerStudy').textContent=study;
@@ -428,7 +512,7 @@ async function loadReadmeOutline(x){
   const outline=$('readerFive');
   // Keep the catalog off the home page. A slow README API must not block
   // translations, and finishing that request must not close an open quote.
-  readmeCatalog??=fetch('readme/zh-TW.json?v=20261230u',{signal:AbortSignal.timeout(9500)})
+  readmeCatalog??=fetch('readme/zh-TW.json?v=20261230w',{cache:'force-cache',signal:AbortSignal.timeout(9500)})
     .then(r=>{if(!r.ok)throw new Error();return r.json()})
     .catch(()=>{readmeCatalog=undefined;return null});
   const catalog=await readmeCatalog;
@@ -444,7 +528,7 @@ async function loadReadmeOutline(x){
       const original=$('readerOriginal');
       if(original.querySelector('.source-excerpt'))renderReading(x);
     }
-    outline.innerHTML=readmeOutline(pair);
+    outline.innerHTML=readingOutline(pair);
     outline.hidden=false;
   }else if(!catalog){
     outline.innerHTML='繁中重點載入失敗。 <button class="btn sm" data-retry-outline>重新載入</button>';
@@ -467,16 +551,16 @@ function readerOpen(id){
     <div class="reading-layout">
       <div class="article-body">
         ${releasePanel(release)}
-        <div role="status" class="reader-status" id="readerStatus" hidden></div>
         <section id="readerFive" hidden></section>
         <section id="readerSummary" hidden></section>
+        <div role="status" class="reader-status" id="readerStatus" hidden></div>
         <section id="readerOriginal" hidden></section>
         <details class="reader-fold" id="readerTerms" hidden>
           <summary id="glossaryCount"></summary><div class="glossary" id="readerGlossary"></div>
         </details>
         <details class="reader-fold" id="extendedReading" hidden></details>
         ${others.length?`<details class="reader-fold thread-list"><summary>${readingIcon('chat')}其他討論串（${others.length}）</summary>
-          ${others.map(t=>readerLink(t.discussion,t.title+' · '+int(t.comments)+' 則留言')).join('')}</details>`:''}
+          ${others.map(t=>readerLink(t.discussion,displayTitle(t)+' · '+int(t.comments)+' 則留言')).join('')}</details>`:''}
       </div>
       ${readerAside(x)}
     </div>`;
@@ -663,7 +747,7 @@ async function extendedFor(x,signal){
   const comments=InsightReader.commentList(obj.children,plainHN);
   if(!body&&!comments.length)return '';
   const label=body&&comments.length?'HN 貼文與討論':body?'HN 貼文':'HN 討論';
-  return `<summary>${readingIcon('chat')}${label}</summary>
+  return `<summary>${readingIcon('chat')}${label}原文</summary>
     ${body?`<div class="hn-post-body"><div class="readme-doc"><p dir="auto">${html(body)}</p></div></div>`:''}
     ${comments.length?'<p class="reading-warn">以下為網友個人意見，最多顯示 10 則。</p>':''}
     ${comments.map(c=>`<div class="comment-reader hn-comment" data-comment-id="${c.id}">${commentAuthor(c)}<p dir="auto">${html(c.text)}</p></div>`).join('')}
@@ -695,6 +779,7 @@ async function loadExtendedContent(x){
       if(readingMemory.size>12)readingMemory.delete(readingMemory.keys().next().value);
     }
     box.innerHTML=markup;
+    box.dataset.loaded="true";
     if(!hn)box.ontoggle=()=>{
       if(!box.open)return;
       for(const img of box.querySelectorAll('img[data-readme-src]')){
@@ -704,7 +789,7 @@ async function loadExtendedContent(x){
     };
     const missingPost=hn&&!box.querySelector('.hn-post-body')&&!readingDescription(x);
     status.hidden=!missingPost;
-    status.textContent=missingPost?(markup?'HN 未收錄原文。下方是讀者留言，請至原文查證。':'目前只有標題和連結，可直接閱讀原文。'):'';
+    status.textContent=missingPost?(markup?'這則 HN 分享只有連結與討論，內容請見原始來源。':'目前只有標題和連結，可直接閱讀原文。'):'';
     box.hidden=!markup;
   }catch(error){
     if(!current())return;
@@ -716,7 +801,7 @@ async function loadExtendedContent(x){
     clearTimeout(timeout);
     if(activeReaderRequest===controller)activeReaderRequest=undefined;
   }
-  renderReading(x);
+  renderReading(openArticle?.id===x.id?openArticle:x);
 }
 
 function renderAll(){
@@ -870,7 +955,7 @@ function download(name,content,type='text/plain;charset=utf-8'){const blob=new B
 function exportLibrary(md){
   const items=sortItems(InsightStorage.library(allItems(true),state));
   let content=(md?'# ':'')+'AI Insight Hub｜我的知識庫\n\n';
-  items.forEach((x,i)=>content+=`${md?'## ':''}${i+1}. ${x.title}\n來源：${x.sourceName}｜${dateFmt(x.date)}\n網址：${x.url}\n分類：${x.category}\n筆記：${state.notes[x.id]||'尚未撰寫'}\n\n`);
+  items.forEach((x,i)=>content+=`${md?'## ':''}${i+1}. ${displayTitle(x)}\n來源：${x.sourceName}｜${dateFmt(x.date)}\n網址：${x.url}\n分類：${x.category}\n筆記：${state.notes[x.id]||'尚未撰寫'}\n\n`);
   return content;
 }
 function backup(){return InsightStorage.backup(state)}
