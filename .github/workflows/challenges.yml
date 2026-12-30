@@ -1,0 +1,42 @@
+name: Write application questions
+on:
+  workflow_dispatch:
+    inputs:
+      pilot:
+        description: '只驗證五篇'
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["Teach public articles"]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: lesson-publication
+  cancel-in-progress: false
+jobs:
+  questions:
+    if: >-
+      github.repository == 'Vress0/ai-insight-hub' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Open the shared monthly ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --depth=1 origin refs/heads/insight-lessons
+          git worktree add --detach "$RUNNER_TEMP/questions" FETCH_HEAD
+      - name: Generate, check and publish new questions
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PILOT: ${{ inputs.pilot }}
+        run: node scripts/challenge-batch.js "$RUNNER_TEMP/questions"
