@@ -90,3 +90,19 @@ test('failed requests never retry here and preserve billing and outage behavior'
     {type:'message',role:'assistant',content:[{type:'refusal'}]}]}));
   assert.deepEqual(refusal,{cost:charge(usage),error:'refusal'});
 });
+test('a selective rewrite preserves other modes and replaces the targeted misconception',async()=>{
+  const {weak}=require('../scripts/challenge-openai');
+  const bad={...quizzes[1],third:'所有商品都會掃到'};
+  assert(weak(bad,1));assert(!weak(quizzes[1],1));
+  const revision={...job,row:{...row,challenges:[quizzes[0],bad,quizzes[2]]},review:[1]};
+  const result=await challenge(revision,'mock',async(url,{body})=>{
+    const request=JSON.parse(body);
+    assert.equal(request.text.format.schema.properties.quizzes.minItems,1);
+    assert.equal(request.text.format.schema.properties.quizzes.maxItems,1);
+    assert.match(request.instructions,/本次只出 principle/);
+    return answer([quizzes[1]],usage);
+  });
+  assert.deepEqual(result.quizzes,quizzes);
+  const badCount=await challenge(revision,'mock',async()=>answer(quizzes,usage));
+  assert.equal(badCount.error,'review format');
+});

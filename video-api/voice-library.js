@@ -72,7 +72,18 @@ async function catalog(dir,feed){
     const story=lessons.build({id},{id},'principle',row);
     if(!checkScript(story)||!story.generated)throw Error('Invalid script '+id);
     keys.set(id,row.key);
-    result.set(id,{id,key:await voice.key(story),lines:voice.lines(story),advanced:!!story.challenge});
+    const job={id,key:await voice.key(story),lines:voice.lines(story),advanced:!!story.challenge};
+    if(row.previousExercise&&story.challenge){
+      const challenges=[...row.challenges];
+      challenges[1]=row.previousExercise;
+      const previous=lessons.build({id},{id},'principle',{...row,challenges});
+      const prefix=voice.lines(previous).slice(0,story.quizStart);
+      if(prefix.length===story.quizStart&&prefix.every((line,i)=>line===job.lines[i])){
+        job.before=await voice.key(previous);
+        job.common=prefix.length;
+      }
+    }
+    result.set(id,job);
   }
   if(feed)for(const job of await previews(feed,keys))result.set(job.id,job);
   return [...result.values()];
@@ -87,15 +98,28 @@ function shards(rows,stored,max=18){
 function localPath(job,i){return path.join(temp,job.key+'-'+i+'.pcm')}
 async function synthesize(rows,part,speed){
   const queue=path.join(temp,'clips-'+part+'.json');
-  fs.writeFileSync(queue,JSON.stringify(rows));
+  fs.writeFileSync(queue,JSON.stringify(rows.map(({key,lines})=>({key,lines}))));
   await run('python',['video-api/neural.py','--model',path.join(temp,'kokoro-int8-multi-lang-v1_1'),
     '--jobs',queue,'--out',temp,'--threads','1','--speaker','22','--speed',String(speed)],
     {timeout:1500000,maxBuffer:8*1024*1024});
 }
+// Read only a known public bundle. If the old recording is unavailable or
+// malformed, synthesize the whole script and publish under the new digest.
+async function reuse(job,send=fetch){
+  if(!job.before||job.before===job.key||job.common!==job.lines.length-2)return job;
+  try{
+    const r=await send(archive.root+archive.name(job.before),{redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(!r.ok||Number(r.headers.get('content-length'))>archive.limit)return job;
+    const tracks=archive.tracks(await r.arrayBuffer());
+    if(tracks.length!==job.lines.length)return job;
+    const prefix=tracks.slice(0,job.common).map(b=>Buffer.from(b).toString('base64'));
+    return {...job,lines:job.lines.slice(job.common),prefix};
+  }catch{return job}
+}
 async function encode(job){
   const clips=job.lines.map((_,i)=>fs.readFileSync(localPath(job,i)));
   if(clips.some(buf=>buf.length<9600||buf.length>1440000))throw Error('Invalid waveform');
-  const bytes=archive.bundle(await pack(clips));
+  const bytes=archive.bundle([...(job.prefix||[]),...await pack(clips)]);
   const file=path.join(temp,job.key+'.bin');
   fs.writeFileSync(file,bytes);
   clips.forEach((_,i)=>fs.unlinkSync(localPath(job,i)));
@@ -120,7 +144,7 @@ async function main(){
   if(queue.length!==ids.size)throw Error('Invalid voice job');
   const failed=[];
   while(queue.length){
-    const batch=queue.splice(0,queue.length===ids.size?4:8);
+    const batch=await Promise.all(queue.splice(0,queue.length===ids.size?4:8).map(job=>reuse(job)));
     await Promise.all(Array.from({length:Math.min(batch.length,4)},(_,n)=>
       synthesize(batch.filter((_,j)=>j%4===n),n,1.12)));
     const ready=[];
@@ -135,4 +159,4 @@ async function main(){
   if(failed.length)throw Error('Retry on next pass: '+failed.join(', '));
 }
 if(require.main===module)main().catch(error=>{console.error(error.message.slice(0,600));process.exitCode=1});
-module.exports={catalog,shards,publish,previews};
+module.exports={catalog,shards,publish,previews,reuse};

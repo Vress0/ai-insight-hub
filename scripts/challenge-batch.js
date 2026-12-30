@@ -4,30 +4,36 @@
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {available,month,publish}=require('./lesson-batch');
 const {reserve}=require('./lesson-openai');
-const {requestBody,challenge,validate}=require('./challenge-openai');
+const {requestBody,challenge,validate,weak}=require('./challenge-openai');
 const {isId}=require('../video-voice');
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const write=(file,v)=>fs.writeFileSync(file,JSON.stringify(v)+'\n');
 const amount=n=>(n/4000000).toFixed(5);
 function pending(store,ledger,now){
-  const jobs=[];
+  const jobs=[],reviews=[];
   const bundled=require('../guides/pilot.json');
   for(const [id,key] of Object.entries(ledger.published)){
     if(!isId(id))throw Error('Unknown article');
     let row=read(path.join(store,'cards',id+'.json'));
     if(row.key!==key)throw Error('Mismatched article');
-    if(validate(row.challenges))continue;
+    let review;
+    if(validate(row.challenges)){
+      if(row.challengeReviewed||bundled[id]?.key===key)continue;
+      review=[0,1,2].filter(i=>weak(row.challenges[i],i));
+      if(!review.length)continue;
+    }
     const prev=ledger.challengeTries?.[key];
     if(prev&&(prev.count>=3||now-prev.time<4*60000))continue;
     if(bundled[id]?.key===key){
       const {revision,...pilot}=bundled[id];
       row=pilot;
     }
-    const job={x:{id},key,row};
+    const job={x:{id},key,row,review};
     requestBody(job);
-    jobs.push(job);
+    (review?reviews:jobs).push(job);
   }
-  return jobs;
+  // Finish new articles before spending on optional rewrites.
+  return jobs.concat(reviews);
 }
 async function run(store,token,git,create=challenge,limit=960){
   const file=path.join(store,'ledger.json');
@@ -58,7 +64,14 @@ async function run(store,token,git,create=challenge,limit=960){
         if(!Number.isSafeInteger(reply.cost)||reply.cost<0||reply.cost>reserve)throw Error('Invalid usage');
         spent+=reply.cost;
         if(validate(reply.quizzes)){
-          write(path.join(store,'cards',job.x.id+'.json'),{...job.row,challenges:reply.quizzes});
+          const card={...job.row,challenges:reply.quizzes};
+          if(job.review){
+            card.challengeReviewed=true;
+            // A revised question may reuse the identical, already narrated
+            // opening scenes. The voice worker computes both hashes itself.
+            if(job.review.includes(1))card.previousExercise=job.row.challenges[1];
+          }
+          write(path.join(store,'cards',job.x.id+'.json'),card);
           delete ledger.challengeTries[job.key];
           completed++;done++;
         }else if(reply.stop){

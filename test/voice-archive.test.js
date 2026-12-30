@@ -55,3 +55,17 @@ test('pending articles are narrated from the exact public preview until a matchi
   assert.equal(job.advanced,false);
   assert.deepEqual(await previews(feed,new Map([[id,key]])),[]);
 });
+test('only a matching complete recording can supply unchanged chapters of a revised quiz',async()=>{
+  const {reuse}=require('../video-api/voice-library');
+  const job={key:'c'.repeat(64),before:'a'.repeat(64),lines:['標題','案例','新題目','新解說'],common:2};
+  const audio=Array.from({length:4},(_,i)=>Buffer.alloc(500,1+i).toString('base64'));
+  const updated=await reuse(job,async url=>{
+    assert(url.endsWith(name(job.before)));
+    return new Response(bundle(audio));
+  });
+  assert.deepEqual(updated.prefix,audio.slice(0,2));
+  assert.deepEqual(updated.lines,job.lines.slice(2));
+  assert.equal(await reuse(job,async()=>new Response(bundle(audio.slice(0,3)))),job);
+  assert.equal(await reuse(job,async()=>new Response('Not ready',{status:404})),job);
+  assert.equal(await reuse(job,async()=>{throw Error('timeout')}),job);
+});
