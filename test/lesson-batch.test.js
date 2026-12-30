@@ -133,3 +133,11 @@ test('a revised writing brief can retry a rejected scene but never exceed three 
   ledger.tries[key].count=3;
   assert.equal((await batch.candidates(feed,ledger,time)).length,0);
 });
+test('editorial teaching angles are bound to an exact version and keep public excerpts separate from instructions',()=>{
+  const reviewed={...job,key:'93f106d0cf47592e0e2e817df15b631d6a48e52130d08556df5bb8edc691d451'};
+  const {input,instructions}=JSON.parse(requestBody(reviewed));
+  assert.match(input,/獨立驗證/);
+  assert.match(instructions,/媒體識讀/);
+  assert(!instructions.includes(job.x.title));
+  assert(!requestBody(job).includes('媒體識讀'));
+});

@@ -1,6 +1,6 @@
 'use strict';
 const {model,version,subjects,layouts,roles,problem}=require('../lesson-format');
-const promptVersion=3;
+const promptVersion=4;
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const string=(maxLength,minLength=1)=>({type:'string',minLength,maxLength});
 const sequence=(items,n)=>({type:'array',items,minItems:n,maxItems:n});
@@ -28,12 +28,34 @@ const maxRequestBytes=14400;
 // One unit is 1/4 microdollar. Reserve serialized bytes plus 2,000 framing
 // tokens as input and the full output limit, at $0.75/$4.50 per million.
 const reserve=(maxRequestBytes+2000)*3+outputLimit*18;
-function requestBody({x,base}){
+// A reviewed teaching angle applies only to an exact version of the public
+// source. It replaces the input excerpt, never the output safety checks.
+const briefs=new Map([
+  ['93f106d0cf47592e0e2e817df15b631d6a48e52130d08556df5bb8edc691d451',[
+    '第三方 AI 專案的作者聲明',
+    '一個第三方代理專案在說明頁自述，程式碼由模型編寫。這份說明能證實作者如此主張，無法單靠說明頁獨立驗證開發過程。',
+    '教讀者區分作者說法與可核對的證據。示範將兩句報導改寫成有出處、保留不確定性的句子。只討論媒體識讀，不介紹工具用途、用法或指令。']],
+  ['c4dcbce875678f6d75ab35f922269b119347561fd5dcbf4cf4eeee090cfcc6bc',[
+    '個人作品集網站的深色模式',
+    '這份作品集的說明提到，頁面會依裝置的系統偏好切換深色模式，並使用響應式版面。專案簡介沒有說明任何 AI 功能。',
+    '教讀者在手機及電腦上用兩種顯示偏好檢查同一頁，記錄預期和實際結果。案例是驗收計畫，沒有實測。全篇用中文，不要列技術名稱。']],
+  ['b4eba7915a662760afb93eb9036c27b2e2361287039520728f9f1bde2b42e67e',[
+    'StePO 如何判斷流程改動的成效',
+    '研究用長達五萬五千字元的圖片生成流程指示做評估。每次評估會生成數百張圖，涉及多個指標。失敗可能來自整體結構，難以歸因於單句改動。',
+    '從研究動機出發，教讀者理解單一變因和多指標的取捨。用自擬的兩版流程和示例分數做判讀，不推測論文成績或細節。']],
+  ['7473e4be089b2dee714faa190aa17b3bbedd8b4952198bc701b578e1b2ed50bf',[
+    'AI 工具說明文件的版本比對',
+    '一個資料庫收錄常用 AI 工具的指示文字、工具說明和模型筆記，支援搜尋和比對不同時間的快照。原始簡介未列完整的收錄範圍。',
+    '示範用兩份虛構的產品說明快照比對版本日期、功能描述和適用範圍。說明文件有差異不代表產品行為必然改變。不重現任何實際指令。']]
+]);
+function requestBody({x,base,key}){
   const evidence={article:x.title.slice(0,300),source:base.source,scope:base.kind||'excerpt',
     title:base.title,passages:base.points.filter(p=>p.label!=='延伸練習').map(p=>p.text)};
   if(!base.kind&&!base.headlineOnly&&x.source!=='hn')evidence.excerpt=x.desc?.slice(0,540);
+  const brief=briefs.get(key);
+  const input=brief?{article:brief[0],source:base.source,scope:'公開摘要',passages:[brief[1]]}:evidence;
   const body=JSON.stringify({model,store:false,service_tier:'default',reasoning:{effort:'none'},max_output_tokens:outputLimit,
-    instructions,input:JSON.stringify(evidence),text:{format:{type:'json_schema',name:'lesson_pack',strict:true,schema}}});
+    instructions:brief?instructions+'\n'+brief[2]:instructions,input:JSON.stringify(input),text:{format:{type:'json_schema',name:'lesson_pack',strict:true,schema}}});
   if(Buffer.byteLength(body)>maxRequestBytes)throw Error('input limit');
   return body;
 }
