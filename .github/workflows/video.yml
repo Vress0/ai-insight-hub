@@ -75,8 +75,8 @@ jobs:
       - name: Render and verify H.264 and AAC
         run: |
           node video-api/cloud.js render "$WORK"
-          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$WORK/insight.mp4" | grep -x h264
-          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$WORK/insight.mp4" | grep -x aac
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration -of json "$WORK/insight.mp4" | tee "$WORK/check.json"
+          jq -e 'any(.streams[]; .codec_name == "h264" and .width == 720 and .height == 1280) and any(.streams[]; .codec_name == "aac")' "$WORK/check.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: ${{ env.WORK }}/insight.mp4
