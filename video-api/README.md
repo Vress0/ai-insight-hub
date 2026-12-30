@@ -8,7 +8,7 @@
 
 1. 第一次使用先完成下方的安裝。用 Finder 開啟專案內的 `video-api/OpenAI-Video.command`，或在專案根目錄執行 `zsh video-api/OpenAI-Video.command`。
 2. 在終端機貼上 [OpenAI API 金鑰](https://platform.openai.com/api-keys)，按 Return。輸入不會顯示。若已設定環境變數 `OPENAI_API_KEY` 就不必再輸入。啟動器會嘗試載入最新公開文章快照，失敗時使用本機快照，不覆寫檔案。
-3. 保持終端機開啟，複製畫面顯示的「本機配音碼」。在同一台電腦開啟[網站](https://vress0.github.io/ai-insight-hub/#explore)，在文章裡點「生成影片」→「OpenAI 配音與 API 串接」→「開啟本機配音工作室」。本機頁面只接受配音碼。請勿在網頁輸入 OpenAI 金鑰。
+3. 保持終端機開啟，複製畫面顯示的「本機配音碼」。在同一台電腦開啟 `http://127.0.0.1:8787/studio#hn-51112857`，把 `#` 後的範例編號換成文章網址 `#reader/` 和 `?` 之間的文章編號。本機頁面只接受配音碼。請勿在網頁輸入 OpenAI 金鑰。
 4. 核對講稿，貼上本機配音碼，按「使用 OpenAI 生成有聲 MP4」。完成後試聽、下載。結束時回到終端機按 Control+C。要使用後來新增的文章，請重新啟動。
 
 按下生成才會傳送繁中標題與各段重點給 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，使用 `gpt-realtime-2.1-mini` 逐段合成台灣華語旁白。需有模型權限與可用 API 額度，[API 費用與 ChatGPT 訂閱分開](https://developers.openai.com/api/docs/quickstart)。中斷或重試仍可能產生費用。旁白可能讀錯或改詞，分享前請確認專有名詞、數字與原意。成片標明「AI 合成旁白」。

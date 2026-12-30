@@ -8,6 +8,7 @@ function setupVideo(load){
   let pending,story,ctx,shots,duration,position=0,frame,job,download;
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   const ready=()=>pending??=Promise.all([load('video-render'),load('video-export'),load('video-voice'),load('video-cloud')])
+    .then(()=>Promise.all([InsightCloud.ready,InsightVideoRender.prepare()]))
     .catch(error=>{pending=null;throw error});
   function pause(){
     cancelAnimationFrame(frame);
@@ -82,6 +83,32 @@ function setupVideo(load){
   const access=$('cloudAccess'),connect=$('cloudConnect'),password=$('cloudCredential');
   let hash,prepared,base,previewAudio,login,cloudJob=false;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
+  let library;
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230z',{signal:AbortSignal.timeout(5500)})
+    .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
+    .catch(()=>{library=null;return []});
+  async function sampleFor(article){
+    const key=await InsightVoice.key(article);
+    if(key===marinSample)return {key,voice:'marin'};
+    return (await catalogue()).includes(key)?{key,voice:'studio'}:null;
+  }
+  const voices={marin:'Marin',cedar:'Cedar',coral:'Coral'};
+  function preferred(){
+    try{
+      const value=localStorage.getItem('insight.voice');
+      if(value==='studio'||Object.hasOwn(voices,value))return value;
+    }catch{}
+    return '';
+  }
+  function quickLabel(value=preferred()){
+    return voices[value]?voices[value]+' · 付費生成':'生成有聲影片';
+  }
+  function labels(){
+    const quick=$('quickClip');
+    if(quick)quick.lastChild.textContent=quickLabel();
+    $('reelMake').textContent=quickLabel();
+  }
+  window.addEventListener('storage',e=>{if(e.key==='insight.voice'||!e.key)labels()});
   const cached=()=>speaker.value==='studio'&&prepared||speaker.value==='marin'&&hash===marinSample;
   const local=()=>speaker.value==='silent'||(cached()&&InsightVideoExport.supported(true));
   function stopSound(){
@@ -106,7 +133,7 @@ function setupVideo(load){
   }
   function showAccess(){
     const signed=InsightCloud.authorized();
-    $('cloudTitle').textContent=signed?'站主已授權 · 管理連線':'站主專用 · 連接 GitHub';
+    $('cloudTitle').textContent=signed?(InsightCloud.isRemembered()?'GitHub 已連接 · 已記住此裝置':'GitHub 已連接 · 僅限本分頁'):'站主專用 · 連接 GitHub';
     $('cloudSetup').hidden=signed;
     $('cloudDisconnect').hidden=!signed;
   }
@@ -151,6 +178,7 @@ function setupVideo(load){
     pause();stopSound();resetResult();
     layout(base);updateChoice();
     if(speaker.value!=='silent')try{localStorage.setItem('insight.voice',speaker.value)}catch{}
+    labels();
   };
   connect.onclick=async()=>{
     if(!hash||login)return;
@@ -161,11 +189,14 @@ function setupVideo(load){
     connect.disabled=true;
     $('cloudMessage').textContent='正在向 GitHub 確認身分…';
     try{
-      await InsightCloud.authorize(value,ctrl.signal);
+      const remember=$('cloudRemember').checked;
+      await InsightCloud.authorize(value,ctrl.signal,{remember});
       if(ctrl.signal.aborted)return;
-      $('cloudMessage').textContent='';
+      const limited=remember&&!InsightCloud.isRemembered();
+      $('cloudMessage').textContent=limited?'瀏覽器無法儲存授權，本次只能在這個分頁使用。':'';
       updateChoice();
-      access.open=false;
+      access.open=limited;
+      if(limited)status.textContent=$('cloudMessage').textContent;
       make.focus({preventScroll:true});
       make.scrollIntoView({block:'nearest'});
     }catch(e){
@@ -174,11 +205,17 @@ function setupVideo(load){
       if(ctrl===login){login=null;connect.disabled=false}
     }
   };
-  $('cloudDisconnect').onclick=()=>{
-    InsightCloud.logout();
-    password.value='';
+  window.addEventListener('insight-cloud-authchange',()=>{
+    if(!dialog.open)return;
     showAccess();
-    if(!download)updateChoice();
+    if(!download&&!job)updateChoice();
+  });
+  $('cloudDisconnect').onclick=async()=>{
+    password.value='';
+    try{localStorage.removeItem('insight.voice')}catch{}
+    labels();
+    const cleared=await InsightCloud.logout();
+    $('cloudMessage').textContent=cleared?'已登出。':'已登出，瀏覽器無法確認刪除紀錄，請清除網站資料。';
   };
   async function clipsFor(key,voice){
     const res=await fetch('voices/'+(voice==='marin'?'marin-':'')+key+'.json',{cache:'force-cache'});
@@ -227,6 +264,7 @@ function setupVideo(load){
     if(cloudJob&&!InsightCloud.authorized()){
       access.open=true;
       password.focus();
+      password.scrollIntoView({block:'center'});
       return;
     }
     const work=job=new AbortController();
@@ -330,6 +368,7 @@ function setupVideo(load){
     login?.abort();login=null;
     password.value='';
     connect.disabled=false;
+    $('cloudSetup').hidden=$('cloudDisconnect').hidden=true;
     $('cloudMessage').textContent='';
     access.open=false;
     access.hidden=false;
@@ -343,10 +382,14 @@ function setupVideo(load){
     chapters.replaceChildren();
     ctx?.clearRect(0,0,canvas.width,canvas.height);
   }
-  async function open(){
+  async function open(item=openArticle,quickButton=null){
     if(dialog.open)return;
+    // A different tab can change the preference between painting and tapping.
+    // Never dispatch a paid job unless its voice and price warning were shown.
+    const choice=preferred();
+    const quick=quickButton&&quickButton.textContent.trim()===quickLabel(choice);
     clear();
-    const current=story=videoStoryFor(openArticle);
+    let current=story=videoStoryFor(item);
     if(!current){notify('這篇文章暫時沒有足夠的繁中重點。');return}
     setupCommand(story.id);
     make.hidden=false;
@@ -361,35 +404,38 @@ function setupVideo(load){
     dialog.showModal();
     dialog.scrollTop=0;
     try{
-      await ready();
+      await Promise.all([ready(),item.source==='gh'&&ensureVideoReadmes()]);
       if(current!==story||!dialog.open)return;
+      current=story=videoStoryFor(item)||current;
       ctx=canvas.getContext('2d',{alpha:false});
       const script=InsightVideoRender.storyboard(story);
-      const [digest,library]=await Promise.all([InsightVoice.key(current),
-        fetch('voices/index.json?v=20261230z',{signal:AbortSignal.timeout(5500)}).then(r=>r.json()).catch(()=>[])]);
+      const [digest,index]=await Promise.all([InsightVoice.key(current),catalogue()]);
       if(current!==story||!dialog.open)return;
       hash=digest;
-      prepared=library.includes(hash);
+      prepared=index.includes(hash);
       base=story;
-      speaker.value=hash===marinSample?'marin':'studio';
-      try{
-        const saved=localStorage.getItem('insight.voice');
-        if(InsightCloud.authorized()&&InsightVoice.voices.includes(saved))speaker.value=saved;
-      }catch{}
+      speaker.value=choice||(hash===marinSample&&InsightVideoExport.supported(true)?'marin':'studio');
       json.href=URL.createObjectURL(new Blob([JSON.stringify(script,null,2)],{type:'application/json'}));
       json.download='insight-'+story.id+'.json';
       json.hidden=false;
       layout(base);
       busy(false);
       updateChoice();
-      if(!reduced.matches&&!document.hidden)start();
+      if(quick){
+        make.click();
+        if(job)cancel.scrollIntoView({block:'nearest'});
+      }else if(!reduced.matches&&!document.hidden)start();
     }catch{
       if(current!==story)return;
       pause();
       status.textContent='無法載入影片預覽。請重新開啟或改用本機 API。';
     }
   }
-  $('readerContent').addEventListener('click',e=>{if(e.target.closest('#makeClip'))open()});
+  globalThis.InsightStudio={open,ready,quickLabel,sampleFor,clipsFor,unpack};
+  $('readerContent').addEventListener('click',e=>{
+    const quick=e.target.closest('#quickClip');
+    if(quick||e.target.closest('#makeClip'))open(openArticle,quick);
+  });
   dialog.addEventListener('close',()=>{if(!dialog.open)clear()});
   const dismiss=()=>{if(dialog.open){dialog.close();clear()}};
   window.addEventListener('pagehide',dismiss);

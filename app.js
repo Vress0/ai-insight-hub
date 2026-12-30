@@ -536,17 +536,20 @@ function videoStoryFor(x){
   if(!x||x.source==='manual')return null;
   return InsightVideoStory.build(x,storyGuide(x),InsightReader.translatedReadme(x,videoReadmes));
 }
-async function loadReadmeOutline(x){
-  const outline=$('readerFive');
+async function ensureVideoReadmes(){
   // Keep the catalog off the home page. A slow README API must not block
   // translations, and finishing that request must not close an open quote.
   readmeCatalog??=fetch('readme/zh-TW.json?v=20261230x',{cache:'force-cache',signal:AbortSignal.timeout(9500)})
     .then(r=>{if(!r.ok)throw new Error();return r.json()})
     .catch(()=>{readmeCatalog=undefined;return null});
-  const catalog=await readmeCatalog;
+  videoReadmes=await readmeCatalog;
+  return videoReadmes;
+}
+async function loadReadmeOutline(x){
+  const outline=$('readerFive');
+  const catalog=await ensureVideoReadmes();
   if(!outline.isConnected||state.itemId!==x.id)return;
-  videoReadmes=catalog;
-  $('makeClip').hidden=!videoStoryFor(openArticle||x);
+  $('quickClip').hidden=$('makeClip').hidden=!videoStoryFor(openArticle||x);
   const pair=InsightReader.translatedReadme(x,catalog);
   if(pair){
     const intro=catalog?.[x.id]?.brief;
@@ -838,6 +841,7 @@ async function loadExtendedContent(x){
 function renderAll(){
   renderStatus();
   renderExplore();
+  if(state.view==='shorts')InsightShorts.refresh();
   if(state.view==='overview')renderStats();
   if(state.view==='library')renderLibrary();
   if(state.view==='manage')renderManage();

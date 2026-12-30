@@ -1,5 +1,5 @@
-// Owner-only, single-article jobs. The short-lived GH credential is kept in
-// this closure and sent exclusively to api.github.com. No OpenAI key in Pages.
+// Owner-only, single-article jobs. Only api.github.com receives credentials.
+// OpenAI's key stays in Actions. Never put tokens in Web Storage, URLs or logs.
 (()=>{
   'use strict';
   const owner='Vress0',repo=owner+'/ai-insight-hub';
@@ -7,23 +7,136 @@
   const workflow='workflows/video.yml/dispatches';
   const runURL=id=>'https://github.com/'+repo+'/actions/runs/'+id;
   const sessionKey=key=>'insight.movie.'+key;
-  let token='';
-  const authorized=()=>!!token;
-  const logout=()=>{token=''};
+  const valid=value=>typeof value==='string'&&/^github_pat_[A-Za-z0-9_]{30,240}$/.test(value);
+  const dbName='insight.cloud.'+repo,logoutKey=dbName+'.logout';
+  let token='',remembered=false,expires=0,generation=0;
+  const isRemembered=()=>authorized()&&remembered;
+  function authorized(){
+    if(token&&expires&&expires<=Date.now())void logout();
+    return !!token;
+  }
+  function change(value='',saved=false,expiry=0){
+    token=value;remembered=saved;expires=expiry;
+    globalThis.dispatchEvent?.(new Event('insight-cloud-authchange'));
+  }
+
+  // Use a short transaction and close the connection after every operation.
+  // A blocked/unavailable store must not prevent making a video in this tab.
+  function record(action,value){
+    return new Promise((resolve,reject)=>{
+      let db,tx,done=false;
+      function finish(ok,data){
+        if(done)return;
+        done=true;
+        clearTimeout(timer);
+        db?.close();
+        if(ok)resolve(data);else reject(Error('此瀏覽器無法存取裝置授權。'));
+      }
+      const timer=setTimeout(()=>{try{tx?.abort()}catch{} finish(false)},3000);
+      let open;
+      try{open=indexedDB.open(dbName,1)}catch{return finish(false)}
+      open.onupgradeneeded=()=>open.result.createObjectStore('login');
+      open.onblocked=open.onerror=()=>finish(false);
+      open.onsuccess=()=>{
+        db=open.result;
+        if(done){db.close();return}
+        try{
+          tx=db.transaction('login',action==='read'?'readonly':'readwrite');
+          const store=tx.objectStore('login');
+          const op=action==='read'?store.get('owner'):action==='save'?store.put(value,'owner'):store.delete('owner');
+          tx.oncomplete=()=>finish(true,op.result);
+          tx.onabort=tx.onerror=()=>finish(false);
+        }catch{finish(false)}
+      };
+    });
+  }
+  function logoutStamp(){
+    try{return localStorage.getItem(logoutKey)||''}catch{return ''}
+  }
+  // Web Crypto cannot export this key. Scripts running on this same origin
+  // are still trusted and can use the key, so remembering a device is optional.
+  const params=(iv,stamp)=>({name:'AES-GCM',iv,
+    additionalData:new TextEncoder().encode(JSON.stringify([location.origin,repo,stamp]))});
+  async function seal(value,expiry){
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const stamp=logoutStamp();
+    const bytes=new TextEncoder().encode(JSON.stringify({value,expiry}));
+    const cipher=await crypto.subtle.encrypt(params(iv,stamp),key,bytes);
+    return {key,iv,stamp,cipher};
+  }
+  async function restore(){
+    const version=generation;
+    try{
+      const saved=await record('read');
+      if(!saved||saved.stamp!==logoutStamp()||saved.key?.extractable!==false)return;
+      const clear=await crypto.subtle.decrypt(params(saved.iv,saved.stamp),saved.key,saved.cipher);
+      const {value,expiry}=JSON.parse(new TextDecoder().decode(clear));
+      if(version!==generation||saved.stamp!==logoutStamp()||!valid(value))return;
+      if(expiry&&expiry<=Date.now()){await logout();return}
+      change(value,true,expiry);
+    }catch{ /* A private tab or inaccessible record can still sign in. */ }
+  }
+  const ready=restore();
+  function forget(){
+    generation++;
+    change();
+  }
+  let channel;
+  try{
+    channel=new BroadcastChannel(dbName);
+    channel.onmessage=event=>{if(event.data==='logout')forget()};
+  }catch{}
+  globalThis.addEventListener?.('storage',event=>{
+    if(event.key===logoutKey||event.key===null)forget();
+  });
+  async function logout(){
+    forget();
+    // No credential or login data is shared between windows. The marker also
+    // prevents a stale record being restored if the delete cannot commit.
+    try{localStorage.setItem(logoutKey,crypto.randomUUID())}catch{}
+    try{channel?.postMessage('logout')}catch{}
+    try{await record('delete');return true}catch{return false}
+  }
   const jobs=new Map(),pending=new Map();
+  const runHistoryKey=dbName+'.runs';
+  const recent=task=>Number.isSafeInteger(task?.id)&&task.id>0&&Number.isFinite(task.at)&&
+    task.at<=Date.now()&&Date.now()-task.at<23*3600000;
+  // Remember only public run numbers and timestamps to avoid resubmitting a
+  // job after the user closes the browser. Keys are script hashes plus voice.
+  function history(){
+    try{
+      const all=JSON.parse(localStorage.getItem(runHistoryKey));
+      return Object.fromEntries(Object.entries(all||{}).filter(([,v])=>recent(v)));
+    }catch{return {}}
+  }
   function remember(key,run){
     if(run)jobs.set(key,run);else jobs.delete(key);
     try{
       if(run)sessionStorage.setItem(sessionKey(key),JSON.stringify(run));
       else sessionStorage.removeItem(sessionKey(key));
     }catch{}
+    if(!remembered)return;
+    const all=history();
+    if(run)all[key]=run;else delete all[key];
+    try{localStorage.setItem(runHistoryKey,JSON.stringify(all))}catch{}
   }
   function previous(key){
     let task=jobs.get(key);
     try{task??=JSON.parse(sessionStorage.getItem(sessionKey(key)))}catch{}
-    return Number.isSafeInteger(task?.id)&&task.id>0&&Date.now()-task.at<23*3600000?task:null;
+    if(!recent(task)&&remembered)task=history()[key];
+    return recent(task)?task:null;
   }
+  async function limited(result){
+    if(result.status===429)return true;
+    if(result.status!==403)return false;
+    if(result.headers.get('x-ratelimit-remaining')==='0'||result.headers.has('retry-after'))return true;
+    try{return /rate limit/i.test((await result.json()).message)}catch{return false}
+  }
+  const slowDown='GitHub 暫時限制請求次數，請稍後再試。';
   async function request(path,{signal,body,file=false}={}){
+    if(!authorized())throw Error('請先連接 GitHub。');
+    const version=generation;
     const result=await fetch(api+path,{
       method:body?'POST':'GET',
       credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
@@ -33,23 +146,46 @@
       body:body?JSON.stringify(body):undefined,
       signal:AbortSignal.any([signal,AbortSignal.timeout(file?90000:25000)])
     });
+    if(await limited(result))throw Error(slowDown);
     if(result.status===401||result.status===403){
-      logout();
-      throw Error('GitHub 授權失效或沒有 Actions 讀寫權限，請重新授權。');
+      if(version===generation&&!result.redirected)await logout();
+      throw Error('GitHub 授權已過期、撤銷或缺少 Actions 讀寫權限，請重新授權。');
     }
     if(!result.ok)throw Error('GitHub 回應 '+result.status+'，請檢查執行紀錄。');
     return file?result.blob():result.json();
   }
-  async function authorize(value,signal){
-    if(!/^github_pat_[A-Za-z0-9_]{30,240}$/.test(value))throw Error('請使用此專案的 GitHub 細部權杖，請勿貼入 OpenAI 金鑰。');
+  async function authorize(value,signal,{remember=true}={}){
+    if(!valid(value))throw Error('請使用此專案的 GitHub 細部權杖，請勿貼入 OpenAI 金鑰。');
+    const version=++generation;
+    function active(){
+      signal.throwIfAborted();
+      if(version!==generation)throw Error('授權狀態已變更。');
+    }
+    await ready;
+    active();
     const r=await fetch('https://api.github.com/user',{
       headers:{Authorization:'Bearer '+value},referrerPolicy:'no-referrer',
       redirect:'error',credentials:'omit',cache:'no-store',
       signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])
     });
+    if(await limited(r))throw Error(slowDown);
     if(!r.ok||(await r.json()).login?.toLowerCase()!==owner.toLowerCase())throw Error('請確認權杖有效且屬於網站擁有者。');
-    signal.throwIfAborted();
-    token=value;
+    active();
+    const expiry=Date.parse(r.headers.get('github-authentication-token-expiration'))||0;
+    if(expiry&&expiry<=Date.now())throw Error('GitHub 授權已過期。');
+    let saved=false;
+    if(remember){
+      try{
+        const sealed=await seal(value,expiry);
+        active();
+        await record('save',sealed);
+        saved=true;
+      }catch{ /* Session-only access remains available. */ }
+    }
+    if(!saved&&version===generation&&remembered)await record('delete').catch(()=>{});
+    if(signal.aborted&&saved&&version===generation)await record('delete').catch(()=>{});
+    active();
+    change(value,saved,expiry);
   }
   const wait=signal=>new Promise((resolve,reject)=>{
     const stop=()=>{clearTimeout(timer);reject(signal.reason)};
@@ -58,6 +194,7 @@
     if(signal.aborted)stop();
   });
   async function generate({story,hash,voice,signal,report}){
+    await ready;
     if(!authorized()||!InsightVoice.isId(story.id)||!['studio',...InsightVoice.voices].includes(voice)||
         await InsightVoice.key(story)!==hash)throw Error('請重新開啟文章並確認授權。');
     const key=hash+voice;
@@ -112,5 +249,5 @@
       return null;
     }
   }
-  globalThis.InsightCloud={authorize,authorized,logout,previous,generate};
+  globalThis.InsightCloud={ready,authorize,authorized,isRemembered,logout,previous,generate};
 })();

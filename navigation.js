@@ -1,5 +1,5 @@
 'use strict';
-const pages=['overview','explore','library','report','manage','about'];
+const pages=['overview','explore','shorts','library','report','manage','about'];
 const initialTitle=document.title;
 let routing=false;
 function articleHash(x){
@@ -31,11 +31,13 @@ function switchView(view){
   if(!pages.includes(view)&&view!=='reader')return;
   const x=view==='reader'?lookup(state.itemId):null;
   if(!x&&typeof cancelReaderRequest==='function')cancelReaderRequest();
-  const hash=x?articleHash(x):'#'+view;
+  const fromArticle=!routing&&view==='shorts'&&state.view==='reader'&&openArticle?.source!=='manual'&&openArticle?.id===state.itemId;
+  const hash=x?articleHash(x):fromArticle?'#shorts/'+encodeURIComponent(state.itemId):'#'+view;
   if(!routing&&location.hash!==hash){
     rememberPosition();
     history.pushState({view,from:state.view,item:x?.id},'',hash);
   }
+  if(state.view==='shorts'&&view!=='shorts')InsightShorts.close();
   state.view=view;
   for(const section of document.querySelectorAll('.page'))section.classList.toggle('active',section.id==='page-'+view);
   for(const nav of document.querySelectorAll('[data-nav]')){
@@ -51,6 +53,11 @@ function switchView(view){
   if(view==='manage')renderManage();
   if(view==='overview')renderStats();
   if(view==='explore')renderExplore();
+  if(view==='shorts'){
+    renderExplore();
+    InsightShorts.open(location.hash.split('/')[1]);
+    document.title='插畫滑讀｜AI Insight Hub';
+  }
   const heading=document.querySelector('.page.active .title, .page.active h1');
   if(heading&&!routing){heading.tabIndex=-1;heading.focus({preventScroll:true})}
   if(!routing)window.scrollTo({top:0,behavior:'instant'});

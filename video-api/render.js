@@ -87,16 +87,21 @@ async function render(story, signal, audio) {
       offline: true, serviceWorkers: 'block', acceptDownloads: false});
     await page.route('**/*', route => route.abort());
     await page.addScriptTag({path: join(__dirname, '..', 'video-render.js')});
+    // Chromium stays offline. Use the same optional sheet as the mobile preview.
+    const sheet = await readFile(join(__dirname, '..', 'art', 'press-sheet.webp'), 'base64')
+      .catch(() => null);
+    signal.throwIfAborted();
     // Data crosses the serialization boundary as an argument, never as HTML or JS.
-    const seconds = await page.evaluate(async story => {
+    const seconds = await page.evaluate(async ({story, sheet}) => {
       const canvas = document.createElement('canvas');
       canvas.width = 720;
       canvas.height = 1280;
       const ctx = canvas.getContext('2d', {alpha: false});
       window.movie = {canvas, ctx, story};
+      if (sheet) await window.InsightVideoRender.prepare('data:image/webp;base64,' + sheet);
       await document.fonts.ready;
       return window.InsightVideoRender.duration(story);
-    }, track?.story ?? story);
+    }, {story: track?.story ?? story, sheet});
     // Four longer passages can put the reader's timeline above 30 seconds.
     if (!Number.isFinite(seconds) || seconds <= 0 ||
         (track ? Math.abs(seconds * FPS - track.count) > 1e-6 : seconds > 60))

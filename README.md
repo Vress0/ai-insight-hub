@@ -6,6 +6,8 @@
 
 ## 閱讀與整理
 
+- [插畫滑讀](https://vress0.github.io/ai-insight-hub/#shorts)沿用探索頁的搜尋與篩選。上下滑動換文章，輕點畫面中間暫停，點左右兩側切換重點。電腦可用方向鍵及空白鍵。點書籤收藏，點「讀全文」查看文章，返回時保留原篇。開啟系統的減少動態效果後，預設暫停。
+- 段落進度旁出現喇叭時，點一下就能聽現成的 AI 旁白。滑讀、試聽及切換文章不會呼叫配音 API。圖像由六款原創插畫依主題搭配，插畫僅供示意。
 - 「今日精選」從最近 24 小時挑出最多 3 篇，優先顯示新版本、公告、近期成長與追蹤中的主題，並兼顧來源多樣性。沒有候選就不顯示。可展開或收合。
 - 「追蹤主題」支援主題與自訂關鍵字，例如 Claude、Gemini、Repomix。選擇「我的追蹤」可只看相符項目。搜尋與自訂追蹤詞共用中英同義詞和比對欄位，搜尋結果會標示命中欄位。UI、ML 這類縮寫會按完整單字比對。
 - 「近 14 天」及「近 24 小時」依版本發布、新專案建立、推送或文章發布時間篩選。「本批新增」依本站首次收錄時間計算。首次蒐集會把全部項目列為新增。
@@ -19,15 +21,15 @@
 
 ## 用文章製作短片
 
-在手機或電腦開啟[範例文章](https://vress0.github.io/ai-insight-hub/#reader/hn-51112857)，點「生成影片」。已備好聲音的文章能直接試聽、製作及下載。試聽和現成旁白都不另收費。無聲動畫和現成配音使用手機本身的編碼器，匯出時請保持分頁在前景，優先 MP4，其次 WebM。若有重新編輯的重點，舊旁白不會套用到新字幕。
+在手機或電腦開啟[範例文章](https://vress0.github.io/ai-insight-hub/#reader/hn-51112857)，點「生成有聲影片」，也可以在滑讀下方操作。點「影片設定」或滑讀右下角的設定圖示，可試聽、更換聲線和管理 GitHub 授權。已備好聲音的文章能直接試聽、製作及下載。試聽和現成旁白都不另收費。無聲動畫和現成配音使用手機本身的編碼器，匯出時請保持分頁在前景，優先 MP4，其次 WebM。若有重新編輯的重點，舊旁白不會套用到新字幕。
 
 ### 站主從手機製作新旁白
 
 1. 使用 OpenAI 之前，請在 [Actions Secrets](https://github.com/Vress0/ai-insight-hub/settings/secrets/actions) 設定 `OPENAI_API_KEY`。網站不接收這把金鑰。中文標準旁白使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)，不需使用 OpenAI。
 2. 在短片工具展開「站主專用」，用站主帳號建立 [GitHub 細部權杖](https://github.com/settings/personal-access-tokens/new?name=AI+Insight+Video&target_name=Vress0&actions=write&expires_in=30)。Repository access 只選這一個專案，Repository permissions 只開 Actions 讀寫，其他保留必要的 Metadata 讀取。請設定短效期。這項權限可操作本專案的其他工作流程，請妥善保管。
-3. 只在可信任的正式網站輸入 GitHub 權杖。授權後同一個分頁可直接製作多篇。權杖只傳給 GitHub，僅留在記憶體，重新整理或登出需再次輸入。不想在網站授權時，也可直接到 [GitHub Actions](https://github.com/Vress0/ai-insight-hub/actions/workflows/video.yml) 點 Run workflow，選 main、填入文章編號並選擇聲線。
-4. 只在按下生成後送出一篇。Marin、Cedar 和 Coral 使用 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，會產生 API 費用。腳本取自已發布的繁中重點，不包含筆記、手動文章和討論留言。雲端工作建立後可切換分頁，停止等候不會取消工作或撤回費用。請在重送前先查看工作紀錄。
-5. GitHub 雲端合成 720 × 1280 的 MP4，一天後會清除工作成品。同分頁可取回已生成的同版影片。若瀏覽器擋住下載，請用工作紀錄連結登入 GitHub 下載 insight.mp4。這是公開專案，文章編號、聲線、工作紀錄與成品可能被其他有讀取權限的 GitHub 使用者看到。請在分享前核對 AI 旁白和字幕，尤其是數字、專名與縮寫。
+3. 用私人手機的常用瀏覽器開啟正式站，勾選「在這台私人裝置上記住授權」，按「連接 GitHub」。權杖只傳給 GitHub。網站透過 Web Crypto 加密，再把密文與不可匯出的金鑰存進瀏覽器的 IndexedDB。相同來源（含 vress0.github.io 下其他專案）的程式仍可能使用授權。只在信任這些網頁及裝置時勾選。共用裝置請取消勾選，僅限本分頁。若瀏覽器禁止儲存，會提示本次無法記住。登出可刪除本機授權，若手機遺失請直接到 GitHub 撤銷權杖。權杖逾期或撤銷、清除網站資料、私密瀏覽結束、更換瀏覽器時需要重新授權。不想在網站授權時，也可直接到 [GitHub Actions](https://github.com/Vress0/ai-insight-hub/actions/workflows/video.yml) 點 Run workflow，選 main、填入文章編號並選擇聲線。
+4. 授權後，在文章或滑讀按一次生成鍵即可製作單篇影片。預設使用現成旁白或標準中文。選擇付費聲線後，生成鍵會顯示名稱與「付費生成」，想切回免 OpenAI 費用的方式請改選「中文旁白 · 標準」。Marin、Cedar 和 Coral 使用 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，會產生 API 費用。腳本取自已發布的繁中重點。只有標題和來源時，影片會標明「標題快訊」，交代日期及資料限制。腳本不包含筆記、手動文章和討論留言。雲端工作建立後可切換分頁，停止等候不會取消工作或撤回費用。請在重送前先查看工作紀錄。
+5. GitHub 雲端合成 720 × 1280 的 MP4，一天後會清除工作成品。已記住授權的瀏覽器會保留工作編號，23 小時內重新點選同一篇、同一版講稿與聲線，可優先取回原本的工作。若瀏覽器擋住下載，請用工作紀錄連結登入 GitHub 下載 insight.mp4。這是公開專案，文章編號、聲線、工作紀錄與成品可能被其他有讀取權限的 GitHub 使用者看到。請在分享前核對 AI 旁白和字幕，尤其是數字、專名與縮寫。
 
 「下載分鏡與本機 API」保留選用的[離線製作工具和程式介面](video-api/README.md)。
 

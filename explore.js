@@ -173,6 +173,7 @@ function renderStats(){
 }
 
 const filterIDs={source:'sourceSelect',topic:'categorySelect',sort:'sortSelect',event:'eventSelect'};
+let slideItems=[],slidesFiltered=false;
 function renderExplore(){
   const anchor=$('page-explore').querySelector('.toolbar');
   const top=anchor.getBoundingClientRect().top;
@@ -200,10 +201,13 @@ function renderExplore(){
   }
   const rows=periods[state.period],separate=state.sort!=='newest'&&state.source==='all';
   const groups=separate?[...InsightFeed.keys,'manual']:[null];
+  slideItems=[];
+  slidesFiltered=filtering;
   let content='',more=false,total=0;
   for(const key of groups){
     const list=discover.distinct(discover.ranked(key?rows.filter(x=>x.source===key):rows,state.sort,time));
     if(!list.length)continue;
+    slideItems.push(...list.filter(x=>x.source!=='manual'));
     const limit=separate?state.shown/2:state.shown;
     if(key){
       const by=key==='gh'?state.sort==='growth'?'新增星數':'累積星數':key==='hn'?state.sort==='growth'?'新增留言':'票數':'最新優先';
@@ -223,6 +227,7 @@ function renderExplore(){
     ${needsTopics?'<button class="btn" data-interests>設定主題</button>':''}
     ${!load&&(!all.length||late)?'<button class="btn" data-reload>重新查詢</button>':''}
     ${filtering?'<button class="link-btn" data-reset-search>查看近 14 天全部項目</button>':''}</div>`;
+  $('slideFromResults').disabled=!slideItems.length;
   $('moreBtn').hidden=!more;
   $('searchCount').textContent='共 '+int(total)+' 篇'+(rows.length>total?'（合併 '+(rows.length-total)+' 則重複連結）':'');
   $('sampleNotice').textContent=state.sort==='growth'?'只列近 24 小時內有成長的項目，依來源排名':state.period==='batch'?'首次收錄，不代表首次發布':

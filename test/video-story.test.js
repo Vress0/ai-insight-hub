@@ -40,6 +40,30 @@ test('HN title and comments cannot stand in for a missing article',()=>{
   assert.equal(video(post).domain,'news.ycombinator.com');
 });
 
+test('an external HN headline identifies the share date and never narrates a restricted page or comments',()=>{
+  const link={id:'hn-735',source:'hn',title:'News article',url:'https://example.com/news',
+    discussion:'https://news.ycombinator.com/item?id=735',desc:'',date:'2026-01-31T20:13:30.000Z',
+    zhTitle:'研究團隊公布新模型',zhBrief:'誘導性的摘要',notes:'私人筆記',
+    linkedArticle:{url:'https://example.com/news',status:'restricted',rows:guide.rows}};
+  const unavailable={...view(link),rows:guide.rows,comments:[{zh:'留言不代表報導內容'}]};
+  const headline=build(link,unavailable);
+  assert.equal(headline.headlineOnly,true);
+  assert.equal(headline.title,link.zhTitle);
+  assert.equal(headline.automatic,true);
+  assert.equal(headline.points.length,1);
+  assert.equal(headline.points[0].label,'標題快訊');
+  assert.match(headline.points[0].text,/2026年2月1日.*Hacker News 分享.*未收錄原文/);
+  assert.doesNotMatch(JSON.stringify(headline),/私人筆記|留言|誘導|實驗設計|觀察結果/);
+  assert.equal(build({...link,zhTitle:''},undefined),null);
+  assert.equal(build({...link,zhTitle:'無標題'},undefined),null);
+  assert.equal(build({...link,date:'invalid'},undefined),null);
+  assert.equal(build({...link,source:'manual'},undefined),null);
+  const ready={...link,linkedArticle:{...link.linkedArticle,status:'ready'}};
+  const full=build(ready,view(ready));
+  assert.equal(full.headlineOnly,undefined);
+  assert.deepEqual(full.points.map(p=>p.text),guide.rows.map(r=>r[1]));
+});
+
 test('project name, release and README keep their own translation provenance',()=>{
   const project={id:'gh-1',source:'gh',title:'owner/my-project',url:'https://github.com/owner/my-project',
     release:{zhBrief:'這次更新修正了通知延遲的問題。',desc:'Release notes.'},
@@ -61,6 +85,18 @@ test('Taiwan RSS extracts only complete sentences before a cut',()=>{
   assert.deepEqual(build(x).points,[{label:'報導重點',text:'公司預計在下個月開放試用。'}]);
   assert.equal(build({...x,desc:'公司預計在下個月 […]'}),null);
   assert.equal(build({...x,desc:x.title+'。'}),null);
+});
+
+test('truncated Taiwan RSS can be a dated headline only, never an unfinished quote',()=>{
+  const x={id:'tw-69',source:'tw',sourceName:'TechNews 科技新報',title:'新產品上市',
+    url:'https://technews.tw/news',date:'2026-02-26T13:00:00Z',desc:'據傳這項功能可能在下月 […]'};
+  const result=build(x);
+  assert.equal(result.headlineOnly,true);
+  assert.match(result.points[0].text,/科技新報.*2026年2月26日.*未收錄完整原文/);
+  assert.doesNotMatch(JSON.stringify(result),/據傳|下月|…/);
+  assert.equal(build({...x,title:'新產品 […]'}),null);
+  assert.equal(build({...x,title:''}),null);
+  assert.equal(build({...x,desc:'這次加入了離線模式。'}).headlineOnly,undefined);
 });
 
 test('keep split sentences intact, skip duplicates and never strand half of a final sentence',()=>{

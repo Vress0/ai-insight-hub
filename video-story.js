@@ -1,5 +1,5 @@
-// Only use the reader's public, localized fields. In particular, neither a
-// discussion nor its headline is evidence for an unavailable linked article.
+// Only use public, localized fields. A headline can be attributed to its
+// source, but it and the discussion must never substitute for a summary.
 (() => {
   'use strict';
 
@@ -10,6 +10,30 @@
   const limit = 80;
   const segmenter = typeof Intl.Segmenter === 'function' ?
     new Intl.Segmenter('zh-Hant',{granularity:'sentence'}) : null;
+  const dateFormat = new Intl.DateTimeFormat('en-US',{
+    timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'
+  });
+
+  function headlinePoint(x,title) {
+    const timestamp=Date.parse(x.date);
+    if (!Number.isFinite(timestamp) || title.length>160 || /…|\.{3}|\uFFFD|<unk>|https?:\/\//iu.test(title) ||
+        /^(?:未命名|無標題|標題待翻譯)$/u.test(title)) return null;
+    // Identical wording across mobile and cloud locales is part of the audio key.
+    const {year,month,day}=Object.fromEntries(dateFormat.formatToParts(timestamp).map(p=>[p.type,p.value]));
+    const date=year+'年'+month+'月'+day+'日';
+    let text;
+    if (x.source==='hn' && x.url!==x.discussion) {
+      // HN dates belong to the share, not necessarily the original publication.
+      text=date+'，有人在 Hacker News 分享了這則連結。本站未收錄原文，詳情請看原始連結。';
+    } else if (x.source==='tw') {
+      const outlet=x.sourceName==='TechNews 科技新報'?'科技新報':'原始媒體';
+      text=outlet+'在'+date+'刊出這則報導。本站未收錄完整原文，詳情請看原始報導。';
+    } else {
+      const event={gh:'專案推送',hn:'貼文發布',research:x.eventLabel==='預印本修訂'?'預印本修訂':'預印本公告',official:'公告發布'}[x.source];
+      text=event+'日期為'+date+'。這則快訊只列出標題與來源，詳情請看原文。';
+    }
+    return {label:'標題快訊',text};
+  }
 
   // A long sentence takes two consecutive cards or none. Prefer a clause
   // boundary near the middle, and never break up numbers or Latin names.
@@ -33,7 +57,6 @@
 
   function build(x, guide, readme) {
     if (!x || !Object.hasOwn(sources,x.source) || !clean(x.id)) return null;
-    if (x.source==='hn' && (!guide?.rows?.length || (guide.external && !guide.linked))) return null;
     let url;
     try { url=new URL(x.url); } catch { return null; }
     if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
@@ -86,13 +109,18 @@
       brief(x,'專案簡介');
       outline(readme);
     } else {
-      outline(guide);
+      if (!(x.source==='hn' && guide?.external && !guide.linked)) outline(guide);
       if (!points.length && x.source!=='hn') brief(x,'文章重點');
       if (!points.length && x.source==='tw') add('報導重點',x.desc);
     }
-    if (!points.length) return null;
+    const headlineOnly=!points.length;
+    if (headlineOnly) {
+      const point=headlinePoint(x,title);
+      if (!point) return null;
+      points.push(point);
+    }
     return {id:x.id,title,source:clean(x.sourceName)||sources[x.source],
-      domain:url.hostname.replace(/^www\./,''),url:x.url,points,automatic};
+      domain:url.hostname.replace(/^www\./,''),url:x.url,points,automatic,...(headlineOnly?{headlineOnly}: {})};
   }
 
   const api={build};

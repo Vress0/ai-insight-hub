@@ -69,7 +69,7 @@
 @media(max-width:690px) {
   #videoStudio { width:min(440px,96vw); max-width:96vw; max-height:96dvh; border-radius:18px }
   .film-wrap { display:block }
-  .film-head { align-items:center; padding:14px 18px }
+  .film-head { position:sticky; top:0; z-index:2; background:var(--panel); align-items:center; padding:14px 18px }
   #videoStudio h2 { font-size:20px }
   #videoStudio .film-head p { font-size:13px; margin-top:2px }
   .film-stage { padding:13px 14px 6px; gap:6px }
@@ -86,7 +86,7 @@
 @media(prefers-reduced-motion:no-preference) {
   #videoStudio[open] { animation:filmEnter .25s ease-out }
   #filmChapters button { transition:background-color .18s,color .18s }
-  #makeClip:hover svg { transform:rotate(-6deg) scale(1.07); transition:transform .2s }
+  #quickClip:hover svg { transform:rotate(-6deg) scale(1.07); transition:transform .2s }
 }
 @keyframes filmEnter { from { opacity:0; transform:translateY(9px) scale(.985) } }
 
@@ -124,3 +124,10 @@
  #filmSpeaker { width:135px }
  .film-edit { padding-top:7px }
 }
+
+#readerContent #quickClip { color:#21192f; background:#ffdf56; border:2px solid #21192f; box-shadow:2px 3px #21192f; font-weight:800 }
+#readerContent #quickClip:hover { background:#ffea90 }
+#cloudAccess .remember-login { display:flex; gap:10px; align-items:center; min-height:44px; font-weight:700 }
+#cloudAccess #cloudRemember { flex:0 0 auto; width:21px; height:21px; accent-color:var(--purple); margin:0 }
+#cloudSetup p { line-height:1.6 }
+#cloudMessage { color:var(--text) }

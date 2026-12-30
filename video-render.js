@@ -1,4 +1,4 @@
-// Deterministic, silent motion graphics. No network assets, DOM or wall clock.
+// The caller can preload an illustration sheet. Drawing itself needs no I/O or clock.
 (() => {
   'use strict';
   const W=720,H=1280,TAU=Math.PI*2;
@@ -6,6 +6,54 @@
   const smooth=x=>1-(1-clamp(x))**3;
   const pad=n=>String(n).padStart(2,'0');
   const font=(size,weight=650)=>weight+' '+size+'px "PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",system-ui,sans-serif';
+  let sheet,request;
+  function prepare(src='art/press-sheet.webp'){
+    if(request?.src===src)return request.ready;
+    const entry=request={src};
+    sheet=null;
+    entry.ready=(async()=>{
+      const img=new Image();
+      img.src=src;
+      await img.decode();
+      if(request!==entry||!img.naturalWidth||img.naturalWidth*2!==img.naturalHeight*3)return false;
+      sheet=img;
+      return true;
+    })().catch(()=>false).then(ok=>{
+      if(!ok&&request===entry)request=null; // allow a retry after an offline visit
+      return ok;
+    });
+    return entry.ready;
+  }
+
+  // In sheet order: coder, researcher, messenger, chatbot, comic, explorer.
+  function subject(text){
+    if(/jokebench|humou?r|jokes?|笑話|幽默|笑點|好笑|喜劇|脫口秀|迷因/i.test(text))return 4;
+    if(/太空|星球|衛星|宇宙|天文|量子|火星|前沿|探索|未來|突破|立體|遊戲|虛擬實境|3D|spacecraft|quantum|nasa|game/i.test(text))return 5;
+    if(/對話|回覆|聊天|語音|聲音|機器人|助理|chat|assistant|voice|robot|gpt/i.test(text))return 3;
+    if(/評測|實驗|論文|科學|醫學|健康|診斷|訓練|benchmark|research/i.test(text))return 1;
+    if(/社群|論壇|播客|訪談|podcast|social/i.test(text))return 4;
+    if(/新聞|發布|推出|公布|宣布|更新|公告|快訊|消息|報導|郵件|通訊|news|release|mail/i.test(text))return 2;
+    if(/程式|開源|編碼|開發|原始碼|軟體|除錯|部署|終端機|coding|code|github|python|\b(?:API|SDK|CLI|MCP)\b/i.test(text))return 0;
+    if(/代理|語言模型|agent|\bLLMs?\b/i.test(text))return 3;
+    if(/研究|分析|測試|拆解|數據|成效|發現/i.test(text))return 1;
+  }
+  function panel(story={}){
+    const topic=subject(story.title);
+    if(topic!==undefined)return topic;
+    const source=story.id?.split('-')[0]||story.source;
+    if(source==='gh'||story.source==='GitHub'){
+      return subject(story.points?.find(p=>p.label==='專案簡介')?.text)??0;
+    }
+    if(source==='research'||/研究論文|arxiv/i.test(story.source))return 1;
+    if(source==='hn'||story.source==='Hacker News')return 4;
+    return 2;
+  }
+  function scenePanel(story,index){
+    const point=story.points?.[index-1];
+    if(!point)return panel(story);
+    if(/拆解|統計|評估|研究/.test(point.label))return 1;
+    return subject(point.label)??subject(point.text)??panel(story);
+  }
   const colors=[
     ['#b7a6ff','#8560ff','#4620b1','#ffa688'],
     ['#8df4ef','#1bbaca','#115387','#b7b1ff'],
@@ -31,18 +79,15 @@
   }
 
   function lineBreaks(ctx,text,max){
-    const tokens=text.match(/[A-Za-z0-9]+(?:[._/%+#-][A-Za-z0-9]+)*%?|./gu)||[];
+    // Keep a name together when it fits. For long repository slugs, prefer
+    // breaking at a separator to splitting a word in half.
+    const tokens=(text.match(/(?:\d+ [款筆項則組張人篇種個天倍]|[A-Za-z0-9]+(?:[._/%+#-][A-Za-z0-9]+)*%?|.)[，。、！？；）」：％》〉]*/gu)||[])
+      .flatMap(token=>token.length>1&&ctx.measureText(token).width>max?
+        token.split(/(?<=[._/+#-])/u):token);
     const lines=[];
     let line='';
     for(const token of tokens){
       if(line&&ctx.measureText(line+token).width>max){
-        if(/^[，。、！？；）」：％》〉]$/.test(token)){
-          const chars=Array.from(line);
-          const prior=chars.pop();
-          lines.push(chars.join('').trimEnd());
-          line=prior+token;
-          continue;
-        }
         lines.push(line.trimEnd());
         line='';
       }
@@ -63,7 +108,7 @@
   const layouts=new WeakMap();
   function fit(ctx,text,maxWidth,maxHeight,size,weight){
     const last=layouts.get(ctx);
-    if(last?.text===text&&last.weight===weight){
+    if(last?.text===text&&last.weight===weight&&last.maxWidth===maxWidth&&last.maxHeight===maxHeight){
       ctx.font=font(last.size,weight);
       return last;
     }
@@ -72,7 +117,7 @@
       const lines=lineBreaks(ctx,text,maxWidth);
       const step=Math.round(size*(weight===800?1.35:1.5));
       if(lines.length*step<=maxHeight){
-        const box={text,weight,lines,step,size};
+        const box={text,weight,lines,step,size,maxWidth,maxHeight};
         layouts.set(ctx,box);
         return box;
       }
@@ -215,6 +260,118 @@
     ctx.restore();
   }
 
+  const ink='#21192f',paper='#fffbec';
+  const crayons=['#ffce32','#6de8ad','#70c7ff','#d9abff','#ff8db4','#ada6ff'];
+  function sparkle(ctx,x,y,r,t,c){
+    ctx.save();
+    ctx.translate(x,y+7*Math.sin(t*2));
+    ctx.rotate(.18*Math.sin(t*2.7));
+    star(ctx,0,0,r*(1+.15*Math.sin(t*3)),c);
+    ctx.lineWidth=4;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.restore();
+  }
+
+  function picture(ctx,id,t){
+    const x=48,y=118,w=624,h=524;
+    // Crop from the original square at a fixed aspect ratio, with a gutter to
+    // keep neighbouring panel colours out of bilinear image samples.
+    const side=sheet.naturalWidth/3,sw=side-6,sh=sw*h/w;
+    const sx=id%3*side+3,sy=Math.floor(id/3)*side+3+(sw-sh)*[.18,.44,.3,.09,.05,.15][id];
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(x+7,y+9,w,h,35);ctx.fillStyle=ink;ctx.fill();
+    ctx.beginPath();ctx.roundRect(x,y,w,h,35);ctx.clip();
+    ctx.drawImage(sheet,sx,sy,sw,sh,x,y,w,h);
+    ctx.restore();
+    ctx.lineWidth=6;ctx.strokeStyle=ink;ctx.stroke();
+    sparkle(ctx,49,211,39,t,paper);
+    sparkle(ctx,83,166,19,t+1,'#ffe351');
+    sparkle(ctx,665,468,38,t+2,'#ffe351');
+    sparkle(ctx,643,415,18,t+3,paper);
+  }
+
+  function callouts(ctx,scene,index,age,t,accent,headlineOnly){
+    const label=index?scene.label:headlineOnly?'標題快訊':'新知速讀';
+    ctx.save();
+    ctx.translate(47,640+(index?22*(1-smooth(age*4)):0));
+    ctx.rotate(-.032);
+    ctx.font=font(34,800);
+    const offset=index?90:26;
+    const width=offset+Math.min(420,Math.ceil(ctx.measureText(label).width))+26;
+    ctx.lineWidth=5;ctx.strokeStyle=ink;
+    ctx.beginPath();ctx.roundRect(5,-33,width,78,17);ctx.fillStyle=ink;ctx.fill();
+    ctx.beginPath();ctx.roundRect(0,-39,width,78,17);ctx.fillStyle=accent;ctx.fill();ctx.stroke();
+    ctx.fillStyle=ink;ctx.fillText(label,offset,0,420);
+    if(index){
+      ctx.fillText(pad(index),19,0,47);
+      ctx.fillRect(72,-21,4,42);
+    }
+    ctx.restore();
+
+    // Keep signs and units together. Only repeat a number present in this caption.
+    const value=scene.text.match(/(?<![\w.,+−-]|[至到]\s)[+−-]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[%％倍]|[萬億]?(?:筆|則(?!可)|款|項|次(?!方)|組|種|張|人|篇|個(?:百分點|月)?|秒|小時|天))(?!\s*[至到～~])/u)?.[0];
+    if(value?.length>10)return;
+    ctx.save();
+    ctx.font=font(48,850);
+    const r=value?Math.min(124,24+ctx.measureText(value).width/2):74;
+    if(width+2*r>573){ctx.restore();return;}
+    ctx.translate(674-r,616+7*Math.sin(2.7*t));
+    ctx.rotate(.072+.026*Math.sin(2*t));
+    if(!value)ctx.scale(.82,.82);
+    ctx.beginPath();
+    ctx.ellipse(0,0,r,56,0,Math.PI*1.4,Math.PI*3.22);
+    ctx.lineTo(-r*.65,-81);ctx.closePath();
+    ctx.lineWidth=5;ctx.strokeStyle=ink;ctx.fillStyle=paper;ctx.fill();ctx.stroke();
+    if(value){
+      ctx.textAlign='center';ctx.fillStyle=ink;ctx.fillText(value,0,1,2*r-38);
+    }else{
+      for(let i=-1;i<=1;i++)disk(ctx,32*i,4-15*Math.max(0,Math.cos(t*5-i))**4,10,ink);
+    }
+    ctx.restore();
+  }
+
+  function comic(ctx,story,shots,index,t){
+    const scene=shots[index],age=t-scene.start;
+    const id=scenePanel(story,index);
+    const accent=crayons[id];
+    ctx.lineJoin='round';
+    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(75,66);ctx.rotate(t*.28);
+    for(let i=0;i<12;i++){
+      ctx.rotate(TAU/12);ctx.fillStyle=i%2?ink:accent;
+      ctx.beginPath();ctx.roundRect(-4,-28,8,19,3);ctx.fill();
+    }
+    ctx.restore();
+    ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=ink;
+    ctx.font=font(32,800);ctx.fillText('AI Insight Hub',117,66);
+    ctx.textAlign='right';ctx.font=font(27,700);ctx.fillText(story.source,670,66,274);
+    ctx.textAlign='left';
+    picture(ctx,id,t);
+    callouts(ctx,scene,index,age,t,accent,story.headlineOnly);
+
+    const box=fit(ctx,scene.text,614,399,index?52:69,index?700:800);
+    const top=708+(399-box.lines.length*box.step)/2;
+    const progress=clamp(age/(scene.end-scene.start));
+    // A highlighter sweeps under the lines in reading order. The entire
+    // caption stays visible, including at t=0 and when seeking.
+    box.lines.forEach((line,i)=>{
+      const y=top+box.step*(i+.5)+(index?16*(1-smooth(age*4)):0);
+      const length=ctx.measureText(line).width*smooth(progress*box.lines.length-i);
+      ctx.fillStyle=accent;
+      ctx.fillRect(52,y+box.size*.24,length,box.size*.25);
+      ctx.fillStyle=ink;ctx.fillText(line,53,y,614);
+    });
+
+    const disclosure=[story.automatic&&'自動整理',story.narrated&&'AI 合成旁白'].filter(Boolean).join(' · ');
+    ctx.font=font(25,650);ctx.fillStyle=ink;ctx.fillText(story.domain||'',52,1152,disclosure?303:614);
+    ctx.textAlign='right';ctx.fillText(disclosure,668,1152,291);
+    const size=(616-12*(shots.length-1))/shots.length;
+    shots.forEach((shot,i)=>{
+      const x=52+(size+12)*i;
+      ctx.fillStyle='#e4ded3';ctx.fillRect(x,1197,size,12);
+      ctx.fillStyle=ink;ctx.fillRect(x,1197,size*clamp((t-shot.start)/(shot.end-shot.start)),12);
+    });
+  }
+
   function draw(ctx,story,seconds){
     const shots=timeline(story);
     const t=Math.max(0,Math.min(shots.at(-1).end,seconds));
@@ -223,6 +380,10 @@
     const scene=shots[index],age=t-scene.start;
     const p=colors[index%colors.length];
     ctx.save();ctx.scale(ctx.canvas.width/W,ctx.canvas.height/H);
+    if(sheet){
+      try{comic(ctx,story,shots,index,t);}finally{ctx.restore();}
+      return;
+    }
     ctx.fillStyle=gradient(ctx,0,0,660,H,'#201946','#101029','#11122d');ctx.fillRect(0,0,W,H);
     glow(ctx,530,223,610,p[2]+'af');
     glow(ctx,-55,1100,425,'#5534b941');
@@ -283,7 +444,7 @@
     }
     ctx.restore();
   }
-  const api={duration,timeline,storyboard,draw};
+  const api={duration,timeline,storyboard,prepare,panel,scenePanel,draw};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else globalThis.InsightVideoRender=api;
 })();
