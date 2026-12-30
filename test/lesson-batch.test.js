@@ -21,6 +21,7 @@ test('strict Responses contract sends only public evidence, never notes, credent
     assert.equal(options.redirect,'error');
     const body=JSON.parse(options.body);
     assert.equal(body.store,false);
+    assert.equal(body.service_tier,'default');
     assert.equal(body.model,fmt.model);
     assert.equal(body.text.format.strict,true);
     assert.equal(body.max_output_tokens,outputLimit);
@@ -66,4 +67,56 @@ test('a timeout is fully charged and pauses further calls, even without a result
   assert.equal(tried,1);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'ledger.json'))).months[period],reserve);
   assert(fs.existsSync(path.join(dir,'attention.json')));
+});
+test('provider throttling can recover automatically, authentication and billing errors cannot',async()=>{
+  for(const [status,code,temporary] of [[429,'rate_limit_exceeded',true],[503,'overloaded',true],
+    [408,'request_timeout',true],[401,'invalid_api_key',false],[403,'forbidden',false],
+    [429,'insufficient_quota',false],[429,'billing_hard_limit_reached',false]]){
+    const result=await compose(job,'fake',async()=>Response.json({error:{code}},{status}));
+    assert.equal(result.stop,true);
+    assert.equal(result.temporary,temporary,code);
+    assert.equal(result.cost,reserve);
+  }
+});
+test('interrupted reservations and temporary outages do not exhaust untouched article retries',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'insight-retry-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const now=Date.now(),period=batch.month(now),start=Date.parse(period+'-05T10:00Z');
+  const l=batch.fresh();l.enabled=true;
+  const jobs=Array.from({length:12},(_,i)=>({...job,key:String(i)}));
+  const queue=batch.plan(l,jobs,'batch',start);
+  assert.equal(l.months[period],reserve*jobs.length);
+  assert.deepEqual(l.tries,{});
+  fs.writeFileSync(path.join(dir,'ledger.json'),JSON.stringify(l));
+  fs.writeFileSync(path.join(dir,'queue.json'),JSON.stringify({period,action:'batch',queue}));
+  let tried=0;
+  await batch.complete(dir,dir,'test',async()=>{tried++;throw Error('timeout')});
+  const after=JSON.parse(fs.readFileSync(path.join(dir,'ledger.json')));
+  assert.equal(tried,5);
+  assert.equal(after.months[period],tried*reserve);
+  assert.equal(after.enabled,true);
+  assert.deepEqual(after.tries,{});
+  assert(after.retryAfter>now);
+  assert.equal(batch.plan(after,jobs,'batch',after.retryAfter-1).length,0);
+  // Use a fixed test date away from the monthly rollover guard.
+  after.retryAfter=start+30*60000;
+  assert.equal(batch.plan(after,jobs,'batch',start+3600000).length,jobs.length);
+});
+test('hard errors outrank concurrent temporary failures and only content rejections count as retries',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'insight-stop-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const period=batch.month(Date.now()),l=batch.fresh();l.enabled=true;
+  const queue=['rate','auth','bad','network','quota','not-started'].map(key=>({...job,key}));
+  l.months[period]=queue.length*reserve;
+  fs.writeFileSync(path.join(dir,'ledger.json'),JSON.stringify(l));
+  fs.writeFileSync(path.join(dir,'queue.json'),JSON.stringify({period,action:'batch',queue}));
+  await batch.complete(dir,dir,'test',async({key})=>({
+    stop:key!=='bad',temporary:key==='rate'||key==='network',cost:reserve,error:key
+  }));
+  const after=JSON.parse(fs.readFileSync(path.join(dir,'ledger.json')));
+  assert.equal(after.enabled,false);
+  assert.equal(after.retryAfter,undefined);
+  assert.equal(after.months[period],5*reserve);
+  assert.deepEqual(Object.keys(after.tries),['bad']);
+  assert.equal(after.tries.bad.count,1);
 });

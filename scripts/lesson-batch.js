@@ -36,7 +36,7 @@ async function candidates(feed,ledger,now){
       const key=await format.sourceKey(x,base);
       if(ledger.published[x.id]===key)continue;
       const past=ledger.tries[key];
-      if(past&&(past.count>=3||now-past.time<6*3600000))continue;
+      if(past&&(past.count>=3||now-past.time<10*60000))continue;
       const rank=featured.indexOf(x.id);
       const job={x,base,key,rank:rank<0?100:rank};
       requestBody(job); // Enforce the input bound before any reservation.
@@ -53,11 +53,14 @@ function plan(ledger,jobs,action,now){
     if(ledger.pilot.length<3||!ledger.pilot.every(id=>ledger.published[id]))throw Error('Validate three pilot articles first');
     ledger.enabled=true;
   }
+  if(action==='batch'&&ledger.retryAfter>now)return [];
+  delete ledger.retryAfter;
   const limit=action==='pilot'?Math.max(0,3-ledger.pilot.length):action==='activate'?8:ledger.enabled?slots:0;
   const queue=jobs.slice(0,Math.min(limit,available(ledger,now)));
   const current=month(now);
+  // A cancelled runner leaves the entire reservation in place. Only articles
+  // actually attempted should consume the content validation retry limit.
   ledger.months[current]=(ledger.months[current]||0)+queue.length*reserve;
-  for(const {key} of queue)ledger.tries[key]={count:(ledger.tries[key]?.count||0)+1,time:now};
   return queue;
 }
 function reserveJobs(store,work,action,initial,now=Date.now()){
@@ -89,31 +92,43 @@ async function complete(store,work,token,create=compose){
       write(path.join(dir,row.id+'.json'),data);
     }
   }
-  let cursor=0,stop=false,count=0,spent=0,failures=0;
+  let cursor=0,stop=false,disable=false,count=0,spent=0,rejected=0;
   const deadline=Date.now()+18*60000;
   async function worker(){
     while(!stop&&cursor<queue.length&&Date.now()<deadline){
       const job=queue[cursor++];
       let result;
       try{result=await create(job,token)}
-      catch{result={error:'connection failed',cost:reserve,stop:true}}
+      catch{result={error:'connection failed',cost:reserve,stop:true,temporary:true}}
       spent+=result.cost;
       if(result.row&&format.valid(result.row,job.x.id)){
         write(path.join(dir,job.x.id+'.json'),result.row);
         ledger.published[job.x.id]=job.key;
+        delete ledger.tries[job.key];
         if(action==='pilot'&&!ledger.pilot.includes(job.x.id))ledger.pilot.push(job.x.id);
         count++;
       }else{
         console.warn('Skipped',job.x.id,result.error);
-        ++failures;
-        if(result.stop||(failures>=5&&failures>count))stop=true;
+        if(result.stop){
+          stop=true;
+          if(!result.temporary)disable=true;
+        }else{
+          ledger.tries[job.key]={count:(ledger.tries[job.key]?.count||0)+1,time:Date.now()};
+          if(++rejected>=5&&rejected>count)stop=disable=true;
+        }
       }
     }
   }
   const parallel=action==='pilot'?1:action==='activate'?3:5;
   await Promise.all(Array.from({length:parallel},()=>worker()));
   ledger.months[period]+=spent-reserve*queue.length;
-  if(stop)ledger.enabled=false;
+  // Back off on a provider or network outage without requiring the owner to
+  // reactivate future scheduled runs. A concurrent hard failure still wins.
+  if(disable)ledger.enabled=false;
+  else if(stop){
+    ledger.retryAfter=Date.now()+30*60000;
+    console.warn('Temporary failure. Automatic batches will retry after a 30 minute cooldown.');
+  }
   write(file,ledger);
   console.log('Validated:',count,'of',cursor,'Usage or maximum charged:',dollars(spent),
     'Month:',dollars(ledger.months[period]),'Enabled:',ledger.enabled);
