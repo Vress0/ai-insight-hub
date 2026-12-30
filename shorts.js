@@ -79,7 +79,7 @@ function setupShorts(){
       };
       answers.append(option);
     }
-    art.querySelector('.quiz-entry')?.remove();
+    list.children[i].querySelector('.quiz-entry')?.remove();
     art.append(card);
     $('reelLive').textContent='換你試試。'+prompt;
   }
@@ -96,7 +96,7 @@ function setupShorts(){
     const art=el.querySelector('.reel-art');
     const diagram=s.chart?.at===n;
     const old=art.querySelector('.reel-quiz');
-    art.querySelector('.quiz-entry')?.remove();
+    el.querySelector('.quiz-entry')?.remove();
     const check=n===s.points.length&&lessonFor(items[i].item)?.quiz;
     if(!check)old?.remove();
     else if(!old){
@@ -107,7 +107,7 @@ function setupShorts(){
         pause();
         quiz(i,art,check);
       };
-      art.append(button);
+      (diagram?el.querySelector('.reel-meta'):art).append(button);
     }
     let canvas=art.querySelector('canvas');
     if(diagram&&!canvas){

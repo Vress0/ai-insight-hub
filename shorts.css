@@ -249,3 +249,7 @@
   #page-shorts .reel-item:has(.reel-quiz) .reel-copy h2 { display:none }
   .reel-quiz { bottom:31px }
 }
+#page-shorts .reel-meta .quiz-entry {
+  position:static; flex:none; margin-left:auto; padding:0 10px;
+  font-size:14px; transform:none; border-radius:11px;
+}

@@ -141,7 +141,7 @@ async function readCatalog(path){
 async function loadCatalogs(){
   const [translations,stories]=await Promise.all([
     guides||readCatalog('guides/zh-TW.json?v=20261230sl2'),
-    lessons||readCatalog('guides/lessons.json?v=20261230l1')
+    lessons||readCatalog('guides/lessons.json?v=20261230l2')
   ]);
   guides??=translations;
   lessons??=stories;
@@ -200,6 +200,7 @@ function refreshOpenGuide(){
   if(!$('readerContent').querySelector('.lesson-transcript')){
     $('readerFive').insertAdjacentHTML('beforebegin',caseStudy(lessonFor(x)));
   }
+  if(gh&&lessonFor(x)?.kind==='article')loadReadmeOutline(x);
   if(gh&&x.release){
     const panel=$('readerContent').querySelector('.release-panel');
     if(panel)panel.outerHTML=releasePanel(x.release);
@@ -225,6 +226,10 @@ function localItem(x){
   if(!lesson)return item;
   const words=[lesson.title,...lesson.rows.map(([label,text])=>label+' '+text)].join(' ');
   const result={...item};
+  if(x.source==='gh'&&lesson.kind==='article'&&!result.zhBrief){
+    result.zhBrief=lesson.title;
+    delete result.zhSummary;
+  }
   Object.defineProperty(result,'zhHighlights',{value:[item.zhHighlights,words].filter(Boolean).join(' ')});
   return result;
 }
