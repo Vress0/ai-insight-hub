@@ -62,7 +62,7 @@ function readerCover(x,release){
       <h1 class="title" tabindex="-1" dir="auto">${parts.length?'<span class="sr-only">'+html(parts[0])+'/</span>'+html(parts[1]):html(displayTitle(x))}</h1>
       ${release?'<span class="release-tag">'+html(release.tag)+'</span>':''}
     </div>
-    ${x.zhBrief&&!guideInfo?.external&&x.zhBrief!==displayTitle(x)&&guideInfo?.rows.length!==1?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
+    ${x.zhBrief&&!guideInfo?.lesson&&!guideInfo?.external&&x.zhBrief!==displayTitle(x)&&guideInfo?.rows.length!==1?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
     ${guideInfo?.automatic&&guideInfo.title?'<small>標題為自動翻譯</small>':''}
     ${subtitle?'<p class="article-lead">'+html(subtitle)+'</p>':''}
     <p id="readerBrief" class="article-lead" ${guide?'':'hidden'}>${html(guide)}</p>
@@ -162,23 +162,42 @@ function sourceQuote(label,source,short=false){
   </details>`;
 }
 
-function readingOutline({rows,automatic,linked,origin,articleAutomatic},source='gh'){
-  const title=linked?'外站文章重點':({gh:'README 重點',hn:'貼文重點',research:'論文重點',official:'公告重點'})[source];
+function caseStudy(lesson){
+  if(lesson?.kind!=='lesson')return '';
+  return `<details class="reader-fold lesson-transcript">
+    <summary>${readingIcon('book',18)}影片講解 · ${html(lesson.title)}</summary>
+    <p class="hint">依來源整理並加入教學示例。試算與練習僅供說明。</p>
+    <ol class="highlights">${lesson.rows.map(([label,text],i)=>`
+      <li class="highlight"><h3><span>${i+1}</span>${html(label)}</h3><p>${html(text)}</p></li>`).join('')}</ol>
+    </details>`;
+}
+
+function readingOutline({rows,automatic,linked,origin,articleAutomatic,lesson,supplement},source='gh'){
+  const title=lesson?InsightVideoStory.kinds[lesson.kind]:linked?'外站文章重點':({gh:'README 重點',hn:'貼文重點',research:'論文重點',official:'公告重點'})[source];
   const map=rows.length>1&&rows.length<=4?`<nav class="topic-map" aria-label="跳到${title}">
     ${rows.map(([label],i)=>`<button data-topic="${i}" aria-controls="point-${i}">
       <span>${topicIcon(label,i)}</span>${html(label)}</button>`).join('')}
   </nav>`:'';
-  const caption=linked?(articleAutomatic?'自動摘要':'繁中導讀'):automatic?'繁中 · 自動翻譯':'繁中導讀';
+  const caption=lesson?'繁中講解':linked?(articleAutomatic?'自動摘要':'繁中導讀'):automatic?'繁中 · 自動翻譯':'繁中導讀';
   return `<div class="block-title">${readingIcon(linked?'book':source==='hn'?'chat':source==='official'?'update':'book',22)}<h2>${title}</h2>
     <span class="source-caption">${caption}</span></div>
-    ${linked?`<div class="article-origin"><a href="${cleanUrl(origin)}" target="_blank" rel="noopener noreferrer">${readingIcon('link',16)}<span>${html(new URL(origin).hostname.replace(/^www\./,''))}</span>${readingIcon('arrow',15)}</a>
+    ${supplement?.length?`<details class="reader-fold">
+      <summary>${readingIcon('file',18)}外站自動摘要 · 查看另行取得的原文重點</summary>
+      ${supplement.map(([label,text,quote])=>'<h3>'+html(label)+'</h3><p>'+html(text)+'</p>'+sourceQuote(label,quote,true)).join('')}
+    </details>`:''}
+    ${lesson?.kind==='related'?`<p class="article-availability">${supplement?.length?'':'未能核對原文。'}以下依相關資料說明「${html(lesson.title)}」，並非原報導的摘要。</p>`:
+      lesson?.kind==='context'?'<p class="article-availability">未能取得原文。以下為相關概念與示例。</p>':
+      lesson?.kind==='abstract'?'<p class="hint">依公開摘要或作者說明整理，內容可能未涵蓋全文。</p>':''}
+    ${lesson?[...new Set([lesson.url,lesson.extraUrl].filter(validUrl))].map((url,i)=>'<div class="article-origin">'+
+      readerLink(url,(i?'補充資料 · ':'查閱來源 · ')+new URL(url).hostname.replace(/^www\./,''))+'</div>').join(''):
+      linked?`<div class="article-origin"><a href="${cleanUrl(origin)}" target="_blank" rel="noopener noreferrer">${readingIcon('link',16)}<span>${html(new URL(origin).hostname.replace(/^www\./,''))}</span>${readingIcon('arrow',15)}</a>
     ${rows.length>1?'<button data-compare aria-expanded="false" aria-controls="linked-points">全部對照</button>':''}</div>`:''}
     ${map}
     <ol class="highlights points" ${linked?'id="linked-points"':''}>${rows.map(([label,zh,source],i)=>`
       <li class="highlight" id="point-${i}" tabindex="-1">
         <h3><span aria-hidden="true">0${i+1}</span>${html(label)}</h3>
         <p lang="zh-Hant">${html(zh)}</p>
-        ${sourceQuote(label,source,linked)}
+        ${source?sourceQuote(label,source,linked||!!lesson):''}
       </li>`).join('')}</ol>`;
 }
 

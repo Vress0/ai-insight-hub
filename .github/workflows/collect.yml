@@ -94,6 +94,12 @@ jobs:
           "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
           "$RUNNER_TEMP/translate/bin/python" -B -m unittest discover -s test -p 'test_*.py'
 
+      - name: Complete truncated TechNews excerpts from public articles
+        if: steps.setup.outcome == 'success'
+        timeout-minutes: 2
+        continue-on-error: true
+        run: "$RUNNER_TEMP/translate/bin/python -B scripts/tw_articles.py"
+
       - name: Read public HN links without credentials
         id: external
         if: steps.setup.outcome == 'success'

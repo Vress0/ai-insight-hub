@@ -84,7 +84,7 @@ function setupVideo(load){
   let hash,prepared,base,previewAudio,login,cloudJob=false;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
   let library;
-  const catalogue=()=>library??=fetch('voices/index.json?v=20261230z',{signal:AbortSignal.timeout(5500)})
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230l1',{signal:AbortSignal.timeout(5500)})
     .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
     .catch(()=>{library=null;return []});
   async function sampleFor(article){
@@ -219,7 +219,7 @@ function setupVideo(load){
     $('cloudMessage').textContent=cleared?'已登出。':'已登出，瀏覽器無法確認刪除紀錄，請清除網站資料。';
   };
   async function clipsFor(key,voice){
-    const res=await fetch('voices/'+(voice==='marin'?'marin-':'')+key+'.json',{cache:'force-cache'});
+    const res=await fetch('voices/'+(voice==='marin'?'marin-':'')+key+'.json',{cache:'force-cache',signal:AbortSignal.timeout(9000)});
     if(!res.ok)throw Error('旁白載入失敗。請檢查連線再試。');
     return res.json();
   }
@@ -441,6 +441,6 @@ function setupVideo(load){
   const dismiss=()=>{if(dialog.open){dialog.close();clear()}};
   window.addEventListener('pagehide',dismiss);
   window.addEventListener('popstate',dismiss);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){pause();stopSound()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open){pause();stopSound();result.pause()}});
   reduced.addEventListener?.('change',()=>{if(reduced.matches&&dialog.open)pause()});
 }

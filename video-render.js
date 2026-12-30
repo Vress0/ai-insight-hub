@@ -289,7 +289,7 @@
     sparkle(ctx,643,415,18,t+3,paper);
   }
 
-  function callouts(ctx,scene,index,age,t,accent,coverLabel){
+  function callouts(ctx,scene,index,age,t,accent,coverLabel,diagram){
     const label=index?scene.label:coverLabel;
     ctx.save();
     ctx.translate(47,640+(index?22*(1-smooth(age*4)):0));
@@ -307,6 +307,8 @@
     }
     ctx.restore();
 
+    // A bubble here would hide the chart's conclusion.
+    if(diagram)return;
     // Keep signs and units together. Only repeat a number present in this caption.
     const value=scene.text.match(/(?<![\w.,+−-]|[至到]\s)[+−-]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[%％倍]|[萬億]?(?:筆|則(?!可)|款|項|次(?!方)|組|種|張|人|篇|個(?:百分點|月)?|秒|小時|天))(?!\s*[至到～~])/u)?.[0];
     if(value?.length>10)return;
@@ -329,6 +331,35 @@
     ctx.restore();
   }
 
+  // The same 624 × 524 drawing runs at playback speed and on the MP4 clock.
+  // Each comparison is edited with its units, scope and interpretation.
+  function chart(ctx,data,age){
+    ctx.save();
+    ctx.fillStyle='#fffdf6';ctx.fillRect(0,0,624,524);
+    for(let x=30;x<624;x+=32)for(let y=22;y<524;y+=32)disk(ctx,x,y,1.8,'#33214514');
+    ctx.textBaseline='middle';ctx.textAlign='left';
+    ctx.fillStyle=ink;ctx.font=font(36,850);
+    ctx.fillText(data.title,36,66,552);
+    const max=Math.max(data.a[1],data.b[1]);
+    for(const [i,[name,n]] of [data.a,data.b].entries()){
+      const y=144+i*137;
+      ctx.textAlign='left';ctx.font=font(30,750);ctx.fillStyle=ink;
+      ctx.fillText(name,36,y,290);
+      ctx.textAlign='right';ctx.font=font(42,850);
+      ctx.fillText(n.toLocaleString('en-US')+' '+data.unit,584,y,256);
+      ctx.beginPath();ctx.roundRect(38,y+35,546,46,14);ctx.fillStyle='#f0ebdf';ctx.fill();
+      const w=546*(n/max)*smooth((age-.22*i)*.94);
+      if(w>2){
+        ctx.beginPath();ctx.roundRect(38,y+35,w,46,Math.min(14,w/2));
+        ctx.fillStyle=i?'#6de8ad':'#ffcf49';ctx.fill();
+        ctx.strokeStyle=ink;ctx.lineWidth=4;ctx.stroke();
+      }
+    }
+    ctx.beginPath();ctx.roundRect(30,405,564,79,20);ctx.fillStyle=ink;ctx.fill();
+    ctx.fillStyle=paper;ctx.font=font(31,800);ctx.textAlign='center';ctx.fillText(data.note,312,446,516);
+    ctx.restore();
+  }
+
   function comic(ctx,story,shots,index,t){
     const scene=shots[index],age=t-scene.start;
     const id=scenePanel(story,index);
@@ -345,8 +376,13 @@
     ctx.font=font(32,800);ctx.fillText('AI Insight Hub',117,66);
     ctx.textAlign='right';ctx.font=font(27,700);ctx.fillText(story.source,670,66,274);
     ctx.textAlign='left';
-    picture(ctx,id,t);
-    callouts(ctx,scene,index,age,t,accent,story.headlineOnly?story.points[0].label:'新知速讀');
+    if(story.chart?.at===index){
+      ctx.save();ctx.translate(48,118);
+      ctx.beginPath();ctx.roundRect(0,0,624,524,34);ctx.strokeStyle=ink;ctx.lineWidth=10;ctx.stroke();ctx.clip();
+      chart(ctx,story.chart,age);
+      ctx.restore();
+    }else picture(ctx,id,t);
+    callouts(ctx,scene,index,age,t,accent,story.headlineOnly?story.points[0].label:story.kind?'本篇問題':'新知速讀',story.chart?.at===index);
 
     const box=fit(ctx,scene.text,614,399,index?52:69,index?700:800);
     const top=708+(399-box.lines.length*box.step)/2;
@@ -444,7 +480,7 @@
     }
     ctx.restore();
   }
-  const api={duration,timeline,storyboard,prepare,panel,scenePanel,draw};
+  const api={duration,timeline,storyboard,prepare,panel,scenePanel,chart,draw};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else globalThis.InsightVideoRender=api;
 })();

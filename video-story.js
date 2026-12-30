@@ -66,12 +66,33 @@
     return best || [];
   }
 
-  function build(x, guide, readme) {
+  const kinds={article:'原文導讀',abstract:'公開摘要',related:'延伸閱讀',context:'背景知識',lesson:'案例教學'};
+  function match(x,catalog){
+    const row=catalog?.[x?.id];
+    if(!row||x.source==='manual'||row.sourceTitle!==x.title||row.sourceUrl!==x.url||!Object.hasOwn(kinds,row.kind))return;
+    if(typeof row.title!=='string'||!chinese(row.title)||!Array.isArray(row.rows)||row.rows.length<2||row.rows.length>4)return;
+    if(!row.rows.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'&&chinese(r[0])&&chinese(r[1])&&r[1].length<=80))return;
+    try{
+      const ref=new URL(row.url);
+      if(ref.protocol!=='https:'||ref.username||ref.password)return;
+    }catch{return}
+    return row;
+  }
+
+  function build(x, guide, readme, catalog) {
     if (!x || !Object.hasOwn(sources,x.source) || !clean(x.id)) return null;
     let url;
     try { url=new URL(x.url); } catch { return null; }
     if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
 
+    const lesson=match(x,catalog);
+    if(lesson){
+      const attribution=kinds[lesson.kind];
+      const reference=lesson.url||x.url;
+      return {id:x.id,title:lesson.title,source:attribution,domain:new URL(reference).hostname.replace(/^www\./,''),
+        url:reference,automatic:false,kind:lesson.kind,chart:lesson.chart,
+        points:lesson.rows.map(([label,text])=>({label,text}))};
+    }
     const gh=x.source==='gh';
     const localized=gh ? clean(x.title).split('/').pop() :
       [guide?.title,x.zhTitle,x.title].map(clean).find(t=>chinese(t)&&t.length<=160&&
@@ -136,11 +157,59 @@
       }
       points.push(point);
     }
-    return {id:x.id,title,source:clean(x.sourceName)||sources[x.source],
+    const result={id:x.id,title,source:clean(x.sourceName)||sources[x.source],
       domain:url.hostname.replace(/^www\./,''),url:x.url,points,automatic,...(headlineOnly?{headlineOnly}: {})};
+    return catalog&&!headlineOnly?teach(result,x):result;
   }
 
-  const api={build};
+  // Short exercises are editorial examples, never quotations or measured results.
+  // Only choose an exercise when the public material names the underlying topic.
+  const exercises=[
+    [/快取|cache/i,'假設一百次查詢有八十次能沿用答案，就能少跑八十次運算。再測一次資料更新後，舊答案是否還會出現。'],
+    [/語音|逐字稿|錄音|辨識人聲/,'試著錄下「會議從週三改到週五」。檢查系統能否分辨取消的時間和最後確認的時間，別只看有沒有抄對每個字。'],
+    [/記憶體|量化|顯示記憶體/,'舉例來說，十億個參數，每個占兩個位元組，光是權重約需兩 GB。實際執行還得為運算和對話留空間。'],
+    [/搜尋|檢索|向量|RAG\b/,'可以用「取消訂單」搜尋只寫了「撤銷購買」的文件。再拿「取消訂閱」做對照，看系統能否找出同義詞，又排除無關內容。'],
+    [/開發代理|程式碼|編輯器|程式設計/,'試著讓工具修正一個小錯誤。先寫一個能重現問題的測試，確認修正後能通過，再跑舊測試，看有沒有影響原本的功能。'],
+    [/瀏覽器|網頁操作|電腦操作/,'可以用一張測試表單，先讓工具填入姓名，再把欄位順序對調一次。如果它只記得座標，第二次就可能填錯位置。'],
+    [/記憶|上下文|脈絡/,'給助理一個虛構偏好，接著改口，再開新對話提問。能記住最新值、忽略舊值，才算通過這個小測試。'],
+    [/摘要|會議|整理文件|文件分析/,'拿一份有「提案」和「決議」的會議紀錄測試。把討論中的想法誤寫成已決定的事項，就算句子通順，摘要也不可靠。'],
+    [/翻譯|多語/,'拿「下週五前不用交」當例子。回頭核對日期、否定詞和截止條件，這三處只要錯一個，讀者就可能做出相反的決定。'],
+    [/代理|自動化|MCP\b/i,'可以讓工具在測試清單加一筆待辦，然後重送相同的請求。如果出現兩筆，就要處理重試造成的重複操作。'],
+    [/價格|費用|成本|定價|訂閱/,'假設試一百次花兩百元，只有八十次能直接採用。每次嘗試花兩元，但每個可用結果的成本是兩元半。'],
+    [/圖片|影像|攝影|視覺/,'選同一張測試圖，分別裁切、調暗和縮小。每次只改一項，就能看出模型對哪一種變化特別敏感。'],
+    [/基準|評測|正確率|準確率/,'假設一百題裡，九十題都是同一類。永遠猜這一類也能答對九成。請再看剩下十題答對幾題，才知道模型會漏掉什麼。'],
+    [/推論|延遲|加速|吞吐/,'把計時拆成兩段。從送出問題到看到第一個字，衡量要等多久。從第一個字到最後一個字，衡量後續輸出的速度。'],
+    [/訓練|資料集|樣本/,'可以把同一份文件的不同版本放在同一組，再切分訓練和測試資料。否則測試分數可能只是反映模型看過相近內容。'],
+    [/課程|學習資源|教學|資源清單/,'選清單中的一個例子，先不看答案寫下你預期的結果，再改一個輸入重做一次。說得出差異，才知道自己理解了哪一步。'],
+    [/安全|隱私|權限/,'試著列出這個功能需要讀取、修改和分享哪些資料。只需要讀取的工作，可以先用唯讀權限驗證是否足夠。']
+  ];
+  function teach(story,x){
+    if(x.id==='hn-51112857')return story; // Preserve the existing recorded Marin lesson.
+    const points=story.points;
+    // Avoid repeating the project tagline when a README opens with a paraphrase.
+    if(x.source==='gh'&&points.length>2&&points[0].label==='專案簡介'&&
+       /定位|專案簡介|主要用途|服務定位|專案用途/.test(points[1].label)&&points[1].label!==points[2].label){
+      points.splice(1,1);
+    }
+    if(points.length>=2)return story;
+    const subject=[story.title,...points.map(p=>p.text)].join(' ');
+    const prompt=exercises.find(([pattern])=>pattern.test(subject))?.[1];
+    if(prompt)points.push({label:'延伸練習',text:prompt});
+    else if(points.length===1){
+      const exercise={
+        gh:'驗證工具能不能用，可以準備一個知道正確答案的小例子，再試一次空白輸入。把兩次的輸出和錯誤提示各自記下來。',
+        research:'讀論文時，可以先畫一張兩欄表。左邊記原本的方法，右邊記新方法。找出兩邊除了方法之外，資料量和測試條件有沒有改變。',
+        official:'讀產品公告時，可以把「已經開放」和「預計推出」分開記，再確認適用地區、帳號方案和版本，避免把預告當成現成功能。',
+        hn:'想檢驗這個說法，可以找一個符合描述的例子，再找一個可能不成立的例子。兩者差在哪裡，往往就是這個觀點的適用條件。',
+        tw:'讀這類消息時，可以分兩欄記下已經發生的事和未來預測。再為每個預測記下時間點，方便日後回頭驗證。'
+      }[x.source];
+      if(exercise)points.push({label:'延伸練習',text:exercise});
+    }
+    return story;
+  }
+
+
+  const api={build,match,kinds};
   if (typeof module!=='undefined' && module.exports) module.exports=api;
   else globalThis.InsightVideoStory=api;
 })();

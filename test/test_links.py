@@ -23,6 +23,11 @@ class ArticlePipelineTest(unittest.TestCase):
         self.web = Mock()
         self.web.read.return_value = (URL, '<article><p>' + TEXT + '</p></article>')
 
+    def test_failed_source_keeps_cached_link_timestamp(self):
+        self.feed['sources']['hn'].update(status='failed', ts=self.feed['generatedAt'] - 1)
+        self.assertEqual(collect(self.feed, {}, self.web), {})
+        self.web.read.assert_not_called()
+
     def test_collect_once_and_bind_quote_to_exact_url_item_and_title(self):
         self.items.extend([dict(ITEM, id='hn-346'), dict(ITEM, id='hn-347', desc='Regular text'),
                            dict(ITEM, id='hn-348', url=ITEM['discussion'])])

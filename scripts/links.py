@@ -80,6 +80,9 @@ def select(paragraphs, title):
 
 
 def collect(feed, catalog, reader=None, limit=110, seconds=110):
+    # A failed source keeps its previous timestamp, including the last check.
+    if feed['sources']['hn'].get('status') == 'failed':
+        return {}
     reader = reader or Reader()
     deadline = time.monotonic() + seconds
     groups = {}
@@ -125,6 +128,12 @@ def collect(feed, catalog, reader=None, limit=110, seconds=110):
 if __name__ == '__main__':
     feed = json.loads(Path('data/feed.json').read_text())
     catalog = json.loads(Path('guides/zh-TW.json').read_text())
+    # A verified editorial entry already has a primary source. Keep retrying
+    # related-only items so a later public release can supply the original.
+    lessons = json.loads(Path('guides/lessons.json').read_text())
+    for key, lesson in lessons.items():
+        if lesson.get('kind') == 'article':
+            catalog[key] = dict(linked=True, url=lesson['sourceUrl'], sourceTitle=lesson['sourceTitle'])
     links = collect(feed, catalog)
     Path('data/links.json').write_text(json.dumps(links))
     print('外部連結', len(links), '有候選摘要', sum(bool(x['rows']) for x in links.values()))

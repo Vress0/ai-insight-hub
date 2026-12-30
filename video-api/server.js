@@ -50,7 +50,7 @@ async function lookup(id, feed) {
   const localized = guides.localize(item, catalog);
   const guide = guides.view(localized, catalog);
   const readme = translatedReadme(localized, require('../readme/zh-TW.json'));
-  return require('../video-story.js').build(localized, guide, readme) || null;
+  return require('../video-story.js').build(localized, guide, readme, require('../guides/lessons.json')) || null;
 }
 
 function localRequest(req, studioPage) {

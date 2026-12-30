@@ -82,8 +82,8 @@ function card(x,options={}){
   const tags=tagsOf(x).slice(0,2);
   const {brief,original,translation}=discover.eventSummary(x);
   const entry=storyGuide(x);
-  const lead=entry?.linked?entry.rows[0][1]:brief||entry?.rows[0]?.[1]||'';
-  const leadLabel=entry?.linked?(entry.articleAutomatic?'外站自動摘要':'外站重點'):
+  const lead=entry?.lesson?entry.rows[0][1]:entry?.linked?entry.rows[0][1]:brief||entry?.rows[0]?.[1]||'';
+  const leadLabel=entry?.lesson?InsightVideoStory.kinds[entry.lesson.kind]:entry?.linked?(entry.articleAutomatic?'外站自動摘要':'外站重點'):
     entry?.external?'標題導讀':entry?.automatic&&!brief?'自動翻譯':'導讀';
   const translatedTitle=entry&&displayTitle(x)!==x.title;
   const projectHit=x.release&&options.match==='中文譯文';
@@ -91,7 +91,7 @@ function card(x,options={}){
   const snippet=options.match==='原文簡介'?body:original;
   const expanded=options.match==='中文譯文'||options.match==='版本說明'||openTranslations.has(x.id);
   const growth=discover.gain(x),since=x.starGainSince||x.commentGainSince;
-  const action=entry?.linked?'讀文章重點':hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
+  const action=entry?.lesson?'看重點':entry?.linked?'讀文章重點':hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
   const origin=hn&&!body&&!x.comments&&!entry?.linked?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
   return `<article class="news-card" data-id="${html(x.id)}">
     <div class="card-top">${sourceLabel(x)}
@@ -105,7 +105,7 @@ function card(x,options={}){
     ${lead&&lead!==displayTitle(x)?'<p class="translated"><small>'+leadLabel+'</small> '+html(lead)+'</p>':''}
     ${entry&&(translatedTitle||snippet)?`<details class="card-translation" ${openTranslations.has(x.id)?'open':''}>
       <summary>查看原文</summary>${translatedTitle?'<p dir="auto"><strong>'+html(x.title)+'</strong></p>':''}
-      ${entry.linked?'<p dir="auto">…'+html(entry.rows[0][2])+'…</p>':snippet?'<p dir="auto">'+html(snippet)+'</p>':''}</details>`:''}
+      ${entry.linked&&entry.rows[0]?.[2]?'<p dir="auto">…'+html(entry.rows[0][2])+'…</p>':snippet?'<p dir="auto">'+html(snippet)+'</p>':''}</details>`:''}
     ${!entry&&snippet&&(!brief||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
     ${!entry&&translated?'<details class="card-translation" '+(expanded?'open':'')+'><summary>'+(projectHit?'專案簡介機翻':'繁中機翻')+'</summary><p>'+html(translated)+'</p></details>':''}
     ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments&&!entry?.linked?'direct-read':'domain'):''}

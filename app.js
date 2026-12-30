@@ -110,33 +110,50 @@ function rememberCache(){
 function notify(s){const x=$('toast');x.textContent=s;x.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>x.classList.remove('show'),3200)}
 const unique=a=>{const seen=new Set();return a.filter(x=>{if(!x||seen.has(x.id))return false;seen.add(x.id);return true})};
 const feedURL=InsightUpdates.feedURL(location);
-let guides;
-const storyGuide=x=>InsightGuides.view(x,guides);
+let guides,lessons;
+const lessonFor=x=>InsightVideoStory.match(x,lessons);
+function storyGuide(x){
+  const guide=InsightGuides.view(x,guides);
+  const lesson=lessonFor(x);
+  if(!lesson||x.source==='gh'||lesson.kind==='lesson')return guide;
+  return {comments:[],...guide,lesson,title:['related','context'].includes(lesson.kind)?guide?.title||x.zhTitle||x.title:lesson.title,
+    supplement:lesson.kind!=='article'&&guide?.linked?guide.rows:undefined,
+    origin:lesson.url,linked:lesson.kind==='article',rows:lesson.rows,automatic:false};
+}
 function displayTitle(x){
   const entry=storyGuide(x);
   if(entry?.external&&!entry.title&&entry.linked)return entry.rows[0][1];
   return entry?.title||x.title;
 }
-async function loadGuides(){
-  if(guides)return;
-  try{
-    const r=await fetch('guides/zh-TW.json?v=20261230sl2',{cache:'force-cache',signal:AbortSignal.timeout(6500)});
-    if(r.ok){
+async function readCatalog(path){
+  // Bypass an unsuccessful preload once, then keep the manual retry available.
+  for(const attempt of [0,1]){
+    try{
+      const r=await fetch(path+(attempt?'&retry=1':''),{
+        cache:attempt?'reload':'default',signal:AbortSignal.timeout(attempt?3500:4500)
+      });
+      if(!r.ok)continue;
       const data=await r.json();
-      if(data && typeof data==='object' && !Array.isArray(data) && Object.keys(data).length)guides=data;
-    }
-  }catch{ /* Saved titles and scheduled translations remain usable. */ }
-  $('guideWarning').hidden=!!guides;
+      if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length)return data;
+    }catch{ /* Public stories remain readable if the guide is offline. */ }
+  }
+}
+async function loadCatalogs(){
+  const [translations,stories]=await Promise.all([
+    guides||readCatalog('guides/zh-TW.json?v=20261230sl2'),
+    lessons||readCatalog('guides/lessons.json?v=20261230l1')
+  ]);
+  guides??=translations;
+  lessons??=stories;
+  $('guideWarning').hidden=!!(guides&&lessons);
 }
 $('retryGuides').onclick=async()=>{
   $('retryGuides').disabled=true;
-  await loadGuides();
+  await loadCatalogs();
   $('retryGuides').disabled=false;
-  if(guides){
-    renderAll();
-    refreshOpenGuide();
-    notify('繁中導讀已載入。');
-  }else notify('無法載入導讀，請確認網路連線。');
+  renderAll();
+  refreshOpenGuide();
+  notify(guides&&lessons?'繁中導讀已載入。':'部分導讀未能載入，請確認網路連線。');
 };
 async function refresh(force=false){
   if(state.loading)return;
@@ -146,7 +163,7 @@ async function refresh(force=false){
   renderStatus();
   try{
     const [collection]=await Promise.all([InsightUpdates.update({url:feedURL,prior:state.collection.sources,
-      priorGeneratedAt:state.collection.generatedAt??cached?.generatedAt,force}),loadGuides()]);
+      priorGeneratedAt:state.collection.generatedAt??cached?.generatedAt,force}),loadCatalogs()]);
     state.collection=collection;
     if(!state.collection.generatedAt && state.period==='batch')state.period='all';
     if(!rememberCache())notify('快取保存失敗，本次資料仍可瀏覽。');
@@ -171,7 +188,7 @@ function refreshOpenGuide(){
   const x=lookup(openArticle.id);
   if(!x||x.title!==openArticle.title||x.url!==openArticle.url)return;
   const gh=x.source==='gh';
-  if(!gh&&!storyGuide(x))return;
+  if(!gh&&!storyGuide(x)&&!lessonFor(x))return;
   if(openArticle.zhTitle===x.zhTitle&&openArticle.zhHighlights===x.zhHighlights&&
     openArticle.linkedArticle===x.linkedArticle&&openArticle.zhBrief===x.zhBrief&&openArticle.passages===x.passages&&openArticle.release?.zhBrief===x.release?.zhBrief)return;
   openArticle=x;
@@ -180,6 +197,9 @@ function refreshOpenGuide(){
   const quoteOpen=[...$('readerFive').querySelectorAll('details[open] blockquote')].map(n=>n.textContent);
   const anchor=$('readerNote'),top=anchor.getBoundingClientRect().top;
   cover.outerHTML=readerCover(x,x.release);
+  if(!$('readerContent').querySelector('.lesson-transcript')){
+    $('readerFive').insertAdjacentHTML('beforebegin',caseStudy(lessonFor(x)));
+  }
   if(gh&&x.release){
     const panel=$('readerContent').querySelector('.release-panel');
     if(panel)panel.outerHTML=releasePanel(x.release);
@@ -188,7 +208,7 @@ function refreshOpenGuide(){
   if(titleFocused)$('readerContent').querySelector('.title').focus({preventScroll:true});
   if(!gh){
     $('readerFive').hidden=true;
-    if(storyGuide(x).title)$('readerContent').querySelector('.reading-tools .text-link')?.remove();
+    if(storyGuide(x)?.title)$('readerContent').querySelector('.reading-tools .text-link')?.remove();
   }
   delete $('readerSummary').dataset.comments;
   delete $('readerOriginal').dataset.mode;
@@ -199,14 +219,23 @@ function refreshOpenGuide(){
   if(anchor===document.activeElement)scrollBy(0,anchor.getBoundingClientRect().top-top);
 }
 function apiItems(){return InsightFeed.keys.flatMap(k=>state.collection.sources[k].items)}
+function localItem(x){
+  const item=InsightGuides.localize(x,guides);
+  const lesson=lessonFor(x);
+  if(!lesson)return item;
+  const words=[lesson.title,...lesson.rows.map(([label,text])=>label+' '+text)].join(' ');
+  const result={...item};
+  Object.defineProperty(result,'zhHighlights',{value:[item.zhHighlights,words].filter(Boolean).join(' ')});
+  return result;
+}
 function allItems(includeArchived=false){
-  const base=unique([...apiItems(),...state.manual]).map(x=>InsightGuides.localize(x,guides));
+  const base=unique([...apiItems(),...state.manual]).map(localItem);
   if(!includeArchived)return base;
   const ids=new Set(base.map(x=>x.id));
   const wanted=new Set([...state.saved,...state.reportIds,...Object.keys(state.notes),...noteDrafts.keys()]);
   for(const id of wanted){
     const item=state.snapshots[id]||noteDrafts.get(id)?.item;
-    if(!ids.has(id)&&item)base.push(InsightGuides.localize(InsightSources.normalizeItem(item),guides));
+    if(!ids.has(id)&&item)base.push(localItem(InsightSources.normalizeItem(item)));
   }
   return base;
 }
@@ -285,8 +314,10 @@ function sourcePassages(x){
     })).filter(c=>c.text);
     const discussionText=comments.slice(0,3).map(c=>c.author+' · '+c.text).join('\n');
     const quotes=storyGuide(x);
-    const evidence=quotes?.linked?quotes.rows.map(r=>r[2]).join('\n'):'';
-    const sourceText=[evidence&&'【外部原文摘錄】\n'+evidence,postText&&'【HN 貼文】\n'+postText,discussionText&&'【網友意見，未查證】\n'+discussionText].filter(Boolean).join('\n');
+    const excerpts=quotes?.linked||quotes?.lesson?.kind==='abstract'?quotes.rows:quotes?.supplement||[];
+    const evidence=excerpts.map(r=>r[2]).filter(Boolean).join('\n');
+    const refs=quotes?.lesson&&!quotes.supplement?[quotes.lesson.url,quotes.lesson.extraUrl].filter(validUrl):[x.url];
+    const sourceText=[evidence&&'【外部資料短摘】\n'+refs.join('\n')+'\n'+evidence,postText&&'【HN 貼文】\n'+postText,discussionText&&'【網友意見，未查證】\n'+discussionText].filter(Boolean).join('\n');
     return {entries:InsightReader.sentences(postText,'HN 貼文'),postText,comments,discussionText,sourceText,
       confidence:evidence?'僅含外部文章的短摘錄。HN 留言為個人看法。':postText?'Hacker News 貼文和討論摘錄，未擷取外站全文。':'只有討論串的留言，不能據此推測新聞全文。'};
   }
@@ -469,7 +500,7 @@ function renderReading(x){
       outline.hidden=false;
     }
     const body=hn&&($('extendedReading').querySelector('.hn-post-body')||entry.external)?'':desc;
-    const label=body?(x.source==='research'?'論文原題與摘要摘錄':hn?'貼文原題與內文':'公告原題與摘錄'):'查看原文標題';
+    const label=body?(x.source==='research'?'論文原題與摘要摘錄':hn?'貼文原題與內文':x.source==='tw'?'報導原題與摘錄':'公告原題與摘錄'):'查看原文標題';
     const title=translatedTitle?'<p dir="auto"><strong>'+html(x.title)+'</strong></p>':'';
     original.hidden=!body&&!title;
     const opened=original.querySelector('details')?.open;
@@ -479,7 +510,7 @@ function renderReading(x){
         ${title}${body?'<p dir="auto">'+html(body)+'</p>':''}</details>`;
     }
     const note=$('articleAvailability');
-    note.hidden=!entry.external||entry.linked;
+    note.hidden=!!entry.lesson||!entry.external||entry.linked;
     if(!note.hidden){
       const reason={
         restricted:'來源限制存取或摘錄。',unsupported:'這個連結的格式暫不支援。',oversize:'原始檔案超過讀取上限。',
@@ -534,7 +565,7 @@ function renderReading(x){
 let readmeCatalog, videoReadmes;
 function videoStoryFor(x){
   if(!x||x.source==='manual')return null;
-  return InsightVideoStory.build(x,storyGuide(x),InsightReader.translatedReadme(x,videoReadmes));
+  return InsightVideoStory.build(x,storyGuide(x),InsightReader.translatedReadme(x,videoReadmes),lessons);
 }
 async function ensureVideoReadmes(){
   // Keep the catalog off the home page. A slow README API must not block
@@ -552,6 +583,12 @@ async function loadReadmeOutline(x){
   const clip=videoStoryFor(openArticle||x);
   $('quickClip').hidden=$('makeClip').hidden=!clip;
   $('clipNotice').hidden=!clip?.headlineOnly;
+  const lesson=lessonFor(x);
+  if(lesson&&lesson.kind!=='lesson'){
+    outline.innerHTML=readingOutline({...lesson,lesson});
+    outline.hidden=false;
+    return;
+  }
   const pair=InsightReader.translatedReadme(x,catalog);
   if(pair){
     const intro=catalog?.[x.id]?.brief;
@@ -587,6 +624,7 @@ function readerOpen(id){
       <div class="article-body">
         ${releasePanel(release)}
         <div class="article-availability" id="articleAvailability" hidden></div>
+        ${caseStudy(lessonFor(x))}
         <section id="readerFive" hidden></section>
         <section id="readerSummary" hidden></section>
         <div role="status" class="reader-status" id="readerStatus" hidden></div>

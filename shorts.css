@@ -183,3 +183,69 @@
   content:"AI"; position:absolute; top:-2px; right:1px; font-size:10px; line-height:1.2;
   font-weight:800; padding:1px 4px; background:#d3c4ff; color:var(--ink); border-radius:5px
 }
+/* Focus the illustration stage on a worked comparison when numbers matter. */
+.reel-art.has-plot {
+  background-color:var(--tint);
+  background-image:radial-gradient(#21192f29 1.3px,transparent 1.4px);
+  background-size:13px 13px;
+  display:flex; align-items:center; justify-content:center;
+  padding:calc(63px + env(safe-area-inset-top)) 4% 33px;
+}
+.has-plot .reel-picture,.has-plot i { display:none }
+.has-plot canvas {
+  display:block; max-height:100%; width:auto; max-width:100%; aspect-ratio:624/524; border-radius:18px;
+  border:2px solid var(--ink); box-shadow:4px 4px var(--ink)
+}
+.reel-line {
+  background:linear-gradient(90deg,var(--tint) var(--read,0%),transparent var(--read,0%)) 0 95% / 100% .23em no-repeat;
+  -webkit-box-decoration-break:slice; box-decoration-break:slice
+}
+#page-shorts .is-intro p { color:#544660; font-size:.78em; font-weight:700; margin-top:1.25em }
+#reelHint { text-align:center }
+#page-shorts #reelSound.needs-tap { background:var(--gold); color:var(--ink); border:2px solid }
+@media(min-width:721px) and (min-height:681px) {
+  .reel-steps { width:108px; left:calc(100% + 5px); line-height:1.65 }
+}
+@media(max-height:740px) {
+  .reel-art.has-plot { padding-top:calc(55px + env(safe-area-inset-top)); padding-bottom:25px }
+}
+@media(orientation:landscape) and (max-height:600px) {
+  .reel-art.has-plot { padding-bottom:8px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .reel-line { background:none }
+}
+#page-shorts .quiz-entry {
+  position:absolute; bottom:38px; right:20px; background:var(--gold); border:2px solid;
+  box-shadow:3px 3px var(--ink); border-radius:14px; padding:0 16px; transform:rotate(-3deg)
+}
+.reel-quiz {
+  position:absolute; inset:calc(66px + env(safe-area-inset-top)) 4% 33px;
+  background:var(--paper); border:2px solid; border-radius:18px; padding:clamp(10px,4cqw,22px);
+  display:grid; align-content:safe center; gap:12px; box-shadow:4px 4px var(--ink);
+  overflow:auto; cursor:default
+}
+#page-shorts .reel-quiz h3 { font-size:clamp(17px,5.3cqw,26px); color:var(--ink); margin:0; line-height:1.4 }
+#page-shorts .reel-quiz p { margin:0; font-size:clamp(15px,4.5cqw,20px); line-height:1.5; color:var(--ink) }
+.reel-quiz div { display:flex; align-items:stretch; gap:10px }
+#page-shorts .reel-quiz button {
+  flex:1; color:var(--ink); border-radius:12px; padding:6px;
+  background:var(--gold); border:2px solid; box-shadow:1px 2px var(--ink)
+}
+#page-shorts .reel-quiz .correct { background:#79e6b7 }
+#page-shorts .reel-quiz .incorrect { background:#ffb1c3 }
+@media(max-height:680px) {
+  .reel-quiz { top:calc(55px + env(safe-area-inset-top)); bottom:24px; gap:7px; padding:8px }
+  #page-shorts .reel-quiz h3 { font-size:16px }
+  #page-shorts .reel-quiz p { font-size:14px }
+}
+@media(orientation:landscape) and (max-height:600px) {
+  .reel-quiz { bottom:8px; left:max(6%,env(safe-area-inset-left)) }
+}
+@media(orientation:portrait) and (max-height:650px) {
+  .reel-item:has(.reel-quiz) { grid-template-rows:64% minmax(0,1fr) }
+  .reel-item:has(.reel-quiz) .reel-meta { display:none }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-copy { font-size:15px; overflow:auto!important }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-copy h2 { display:none }
+  .reel-quiz { bottom:31px }
+}
