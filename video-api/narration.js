@@ -10,6 +10,30 @@ const DELIVERY = {
   coral: '語氣明亮、有活力，轉折時略微揚起，避免過度興奮。'
 };
 
+// Write numbers as they should be spoken, leaving on-screen text untouched.
+// Do not split identifiers, version numbers, release tags or dotted IPs.
+function spokenText(text) {
+  const digits = s => Array.from(s, c => '零一二三四五六七八九'[Number(c)]).join('');
+  function integer(value) {
+    const n = Number(value);
+    if (/^0\d/.test(value) || value.length > 8) return digits(value);
+    if (n < 10) return digits(value);
+    const unit = n >= 10000 ? 10000 : n >= 1000 ? 1000 : n >= 100 ? 100 : 10;
+    const rest = n % unit;
+    const top = n < 20 ? '' : integer(String(Math.floor(n / unit)));
+    const suffix = !rest ? '' : (rest < unit / 10 ? '零' : '') +
+      (rest >= 10 && rest < 20 ? '一' : '') + integer(String(rest));
+    return top + ({10:'十',100:'百',1000:'千',10000:'萬'})[unit] + suffix;
+  }
+  return text.replace(/(?<![\w.+-])([+-]?)((?:\d{1,3}(?:,\d{3})+|\d+))(?:\.(\d+))?([%％]?)(?![\w]|\.\d)/g,
+    (all, sign, whole, fraction, percent, offset) => {
+      const year = /^\d{4}$/.test(whole) && text[offset + all.length] === '年';
+      const number = year ? digits(whole) : integer(whole.replaceAll(',', ''));
+      return (sign === '-' ? '負' : sign === '+' ? '正' : '') + (percent ? '百分之' : '') +
+        number + (fraction ? '點' + digits(fraction) : '');
+    });
+}
+
 function directions(voice, text) {
   const notes = [
     '你是台灣科技節目主持人。用自然的台灣華語朗讀，' + DELIVERY[voice],
@@ -76,7 +100,7 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs = 1000
       const response = {
         conversation: 'none', instructions: directions(voice, text), output_modalities: ['audio'],
         audio: {output: {voice, format: {type: 'audio/pcm', rate: 24000}}},
-        input: [{type: 'message', role: 'user', content: [{type: 'input_text', text}]}]
+        input: [{type: 'message', role: 'user', content: [{type: 'input_text', text: spokenText(text)}]}]
       };
       try { socket.send(JSON.stringify({type: 'response.create', response})); }
       catch { fail(); }
@@ -111,4 +135,4 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs = 1000
   });
 }
 
-module.exports = {narrate};
+module.exports = {narrate, spokenText};

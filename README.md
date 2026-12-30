@@ -19,9 +19,17 @@
 
 ## 用文章製作短片
 
-有完整繁中重點的公開文章可點「生成影片」。預覽能跳到個別段落，也能拖曳時間軸。再次按「生成影片」會在裝置上製作 720 × 1280 的無聲動畫。請保持分頁在前景，完成後下載 MP4，瀏覽器不支援時會嘗試 WebM。關閉工具會清除暫存的影片。
+在手機或電腦開啟[範例文章](https://vress0.github.io/ai-insight-hub/#reader/hn-51112857)，點「生成影片」。已備好聲音的文章能直接試聽、製作及下載。試聽和現成旁白都不另收費。無聲動畫和現成配音使用手機本身的編碼器，匯出時請保持分頁在前景，優先 MP4，其次 WebM。若有重新編輯的重點，舊旁白不會套用到新字幕。
 
-展開「OpenAI 配音與 API 串接」可以下載字幕與時間軸 JSON，或複製這篇文章的本機 API 指令。[本機 API 說明](video-api/README.md) 包含如何在自己的程式裡直接產生 MP4 或取得分鏡。電腦上還可以啟動 OpenAI 配音工作室，核對講稿後製作有聲影片。這一步會把繁中講稿送到 OpenAI Realtime 並產生費用。公開網站不收取金鑰，筆記和留言不會加入講稿。
+### 站主從手機製作新旁白
+
+1. 使用 OpenAI 之前，請在 [Actions Secrets](https://github.com/Vress0/ai-insight-hub/settings/secrets/actions) 設定 `OPENAI_API_KEY`。網站不接收這把金鑰。中文標準旁白使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)，不需使用 OpenAI。
+2. 在短片工具展開「站主專用」，用站主帳號建立 [GitHub 細部權杖](https://github.com/settings/personal-access-tokens/new?name=AI+Insight+Video&target_name=Vress0&actions=write&expires_in=30)。Repository access 只選這一個專案，Repository permissions 只開 Actions 讀寫，其他保留必要的 Metadata 讀取。請設定短效期。這項權限可操作本專案的其他工作流程，請妥善保管。
+3. 只在可信任的正式網站輸入 GitHub 權杖。授權後同一個分頁可直接製作多篇。權杖只傳給 GitHub，僅留在記憶體，重新整理或登出需再次輸入。不想在網站授權時，也可直接到 [GitHub Actions](https://github.com/Vress0/ai-insight-hub/actions/workflows/video.yml) 點 Run workflow，選 main、填入文章編號並選擇聲線。
+4. 只在按下生成後送出一篇。Marin、Cedar 和 Coral 使用 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，會產生 API 費用。腳本取自已發布的繁中重點，不包含筆記、手動文章和討論留言。雲端工作建立後可切換分頁，停止等候不會取消工作或撤回費用。請在重送前先查看工作紀錄。
+5. GitHub 雲端合成 720 × 1280 的 MP4，一天後會清除工作成品。同分頁可取回已生成的同版影片。若瀏覽器擋住下載，請用工作紀錄連結登入 GitHub 下載 insight.mp4。這是公開專案，文章編號、聲線、工作紀錄與成品可能被其他有讀取權限的 GitHub 使用者看到。請在分享前核對 AI 旁白和字幕，尤其是數字、專名與縮寫。
+
+「下載分鏡與本機 API」保留選用的[離線製作工具和程式介面](video-api/README.md)。
 
 ## 來源與限制
 

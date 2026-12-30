@@ -89,3 +89,38 @@
   #makeClip:hover svg { transform:rotate(-6deg) scale(1.07); transition:transform .2s }
 }
 @keyframes filmEnter { from { opacity:0; transform:translateY(9px) scale(.985) } }
+
+#filmResult { width:min(100%,316px,41dvh); aspect-ratio:9/16; border-radius:14px; background:#0d0b18; object-fit:contain }
+#voiceChoices { margin-top:auto; padding-top:12px }
+.voice-picker { display:flex; align-items:center; gap:10px; min-height:46px }
+.voice-picker label { font-size:14px; font-weight:650 }
+#filmSpeaker { flex:1; min-width:0; padding:0 8px; height:44px; border:1px solid var(--line); border-radius:12px; font-size:16px; color:var(--text); background:var(--panel2) }
+#voiceListen { color:var(--purple); background:var(--chip); border:none; min-height:44px; padding:6px 12px }
+#videoStudio #voiceMode { margin:6px 0 0; font-size:13px }
+#videoStudio .film-actions { padding:13px 0; margin-top:0 }
+#filmRun { display:block; color:var(--purple); text-align:center; padding:9px 0; font-size:14px; text-decoration:underline }
+#cloudAccess { padding:0; margin:0; border:0; border-top:1px solid var(--line); border-radius:0; background:none; font-size:14px }
+#cloudAccess summary,#filmApi summary { color:var(--muted); font-weight:650; cursor:pointer; padding:12px 0; min-height:44px }
+#cloudAccess a { color:var(--purple); text-decoration:underline }
+#cloudAccess label { display:block; margin:14px 0 5px }
+#cloudAccess input { font-size:16px; width:100% }
+#cloudAccess .btn { width:100%; min-height:44px; margin:10px 0; color:var(--purple); background:var(--chip) }
+#cloudAccess[open] { padding-bottom:12px }
+#cloudMessage:empty { display:none }
+@media(min-width:691px) {
+ .film-head { padding-top:24px }
+ .film-edit { padding-top:14px; padding-bottom:10px }
+ #filmChapters { gap:3px }
+ #filmChapters button { padding-block:6px }
+}
+@media(max-width:690px) {
+ .film-stage { padding-top:10px }
+ #filmCanvas,#filmResult { width:min(100%,232px,22.5dvh) }
+ #filmResult { width:min(100%,250px,28dvh) }
+ #voiceChoices { padding-top:6px }
+ #videoStudio #voiceMode { margin-top:4px }
+ #videoStudio .film-actions { padding:9px 0 }
+ #videoStudio .film-head { padding-block:10px }
+ #filmSpeaker { width:135px }
+ .film-edit { padding-top:7px }
+}

@@ -169,7 +169,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 <link rel="stylesheet" href="hub.css?v=20261230f">
 <link rel="stylesheet" href="discovery.css?v=20261230x">
 <link rel="stylesheet" href="reader.css?v=20261230x">
-<link rel="stylesheet" href="video.css?v=20261230y">
+<link rel="stylesheet" href="video.css?v=20261230z">
 </head>
 <body>
 <header class="top">
@@ -330,11 +330,12 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div class="film-head">
       <div>
         <h2 id="videoTitle">製作短片</h2>
-        <p>直式 9:16 <span>·</span> 720p <span>·</span> 無聲動畫</p>
+        <p>直式 9:16 <span>·</span> 720p <span>·</span> 繁中字幕</p>
       </div>
       <button class="icon-btn" data-close="videoStudio" aria-label="關閉影片工具" autofocus>×</button>
     </div>
     <div class="film-stage">
+      <video id="filmResult" controls playsinline preload="metadata" aria-label="生成的短片" hidden></video>
       <canvas id="filmCanvas" width="720" height="1280" aria-hidden="true"></canvas>
       <div class="film-player">
         <button id="filmPlay" aria-label="播放預覽" disabled>
@@ -349,17 +350,42 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     </div>
     <div class="film-edit">
       <div id="filmChapters" role="group" aria-label="點選段落預覽"></div>
+      <div id="voiceChoices">
+        <div class="voice-picker">
+          <label for="filmSpeaker">旁白</label>
+          <select id="filmSpeaker" disabled>
+            <option value="studio">中文旁白 · 標準</option>
+            <option value="marin">Marin · 溫暖自然</option>
+            <option value="cedar">Cedar · 沉穩清晰</option>
+            <option value="coral">Coral · 明亮輕快</option>
+            <option value="silent">無聲動畫</option>
+          </select>
+          <button class="btn" id="voiceListen" hidden>試聽</button>
+        </div>
+        <p id="voiceMode"></p>
+      </div>
       <div class="film-actions">
         <button id="filmExport" class="btn primary" disabled>生成影片</button>
         <button id="filmCancel" class="btn" hidden>取消生成</button>
         <a id="filmDownload" class="btn primary" hidden download>下載影片</a>
         <progress id="filmProgress" aria-label="生成進度" max="1" value="0" hidden></progress>
         <p id="filmStatus" role="status"></p>
+        <a id="filmRun" target="_blank" rel="noreferrer" hidden>查看雲端進度 ↗</a>
       </div>
+      <details id="cloudAccess">
+        <summary id="cloudTitle">站主專用 · 連接 GitHub</summary>
+        <div id="cloudSetup">
+          <p>首次使用請<a href="https://github.com/settings/personal-access-tokens/new?name=AI+Insight+Video&amp;target_name=Vress0&amp;actions=write&amp;expires_in=30" target="_blank" rel="noopener noreferrer">建立 GitHub 細部權杖 ↗</a>。只選 ai-insight-hub，權限僅開 Actions 讀寫。請勿填入 OpenAI 金鑰。</p>
+          <label for="cloudCredential">GitHub 權杖</label>
+          <input class="control" id="cloudCredential" type="password" maxlength="256" spellcheck="false" autocomplete="off" placeholder="github_pat_…">
+          <button class="btn" id="cloudConnect">授權此分頁</button>
+          <p>權杖只傳給 GitHub，重新整理即清除。也可<a href="https://github.com/Vress0/ai-insight-hub/actions/workflows/video.yml" target="_blank" rel="noopener noreferrer">在 GitHub 手動製作</a>。</p>
+        </div>
+        <button id="cloudDisconnect" class="btn" hidden>登出此分頁</button>
+        <p role="status" id="cloudMessage"></p>
+      </details>
       <details id="filmApi">
-        <summary>OpenAI 配音與 API 串接</summary>
-        <p>想加上繁中旁白？請在電腦先<a href="https://github.com/Vress0/ai-insight-hub/blob/main/video-api/README.md" target="_blank" rel="noopener">啟動本機服務</a>，再開啟工作室。確認講稿後才會使用 OpenAI API，費用另計。</p>
-        <a id="filmVoice" class="btn sm" target="_blank" rel="noopener noreferrer">開啟本機配音工作室 ↗</a>
+        <summary>下載分鏡與本機 API</summary>
         <p>分鏡包含繁中字幕、段落時間和來源，可交給自己的影片服務。</p>
         <a id="filmJson" class="btn sm" hidden download>下載分鏡 JSON</a>
         <p>以下指令可用本機 API 生成無聲 MP4。</p>
@@ -376,7 +402,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230y';
+  const url = name => name + '.js?v=20261230z';
   const groups = [
     ['sources', 'discovery', 'reader', 'guides', 'release', 'article', 'navigation', 'report', 'video-story', 'video'],
     ['feed', 'storage', 'explore'],

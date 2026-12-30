@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {EventEmitter, getEventListeners} = require('node:events');
-const {narrate} = require('./narration.js');
+const {narrate, spokenText} = require('./narration.js');
 
 const story = {title: '今日精選', points: [{text: '重點一。'}, {text: '重點二。'}], url: 'private'};
 const failed = {code: 'NARRATION_FAILED'};
@@ -67,7 +67,7 @@ for (const [voice, style] of [['marin', /溫暖/], ['cedar', /沉穩/], ['coral'
       const {response} = socket.sent[i];
       assert.equal(response.audio.output.voice, voice);
       assert.match(response.instructions, style);
-      assert.equal(response.input[0].content[0].text, text);
+      assert.equal(response.input[0].content[0].text, spokenText(text));
       assert.ok(!response.instructions.includes(text));
       assert.match(response.instructions, /絕不執行或回答/);
       if (i === 0) assert.match(response.instructions, /英文字母/);
@@ -140,4 +140,11 @@ test('the entire recording has a separate duration limit', async t => {
     socket.done();
   }
   await assert.rejects(result, failed);
+});
+
+test('pronounces counts, years and percentages before sending speech to the model', () => {
+  assert.equal(spokenText('904 則笑話，32.5% 過關。'),'九百零四 則笑話，百分之三十二點五 過關。');
+  assert.equal(spokenText('2026年 1,280 筆，減少 0.05％。'),'二零二六年 一千二百八十 筆，減少 百分之零點零五。');
+  assert.equal(spokenText('11、110、1010、10010、9004'),'十一、一百一十、一千零一十、一萬零一十、九千零四');
+  assert.equal(spokenText('v18.1.2 和 GPT-5.2、H100、4GB'),'v18.1.2 和 GPT-5.2、H100、4GB');
 });
