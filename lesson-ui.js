@@ -42,16 +42,16 @@ const LessonUI=(()=>{
           if(!InsightVoice.isId(x.id))return;
           const load=async({revision})=>({...await asset(fmt.root+revision+'/cards/'+x.id+'.json',true),revision});
           const archive=await index;
-          if(!archive.ids.has(x.id))return;
-          row=await load(archive);
+          row=archive.ids.has(x.id)?await load(archive):undefined;
           // A newer feed can reach the reader before GitHub Raw expires its
-          // index. Only recheck on a verified mismatch, once per cache window.
-          if(row.key!==key){
+          // index. Recheck missing or outdated articles once per cache window.
+          if(row?.key!==key){
             recheck??=asset('https://api.github.com/repos/Vress0/ai-insight-hub/contents/index.json?ref=insight-lessons',
               false,{Accept:'application/vnd.github.raw+json'}).then(manifest).catch(()=>null);
             const latest=await recheck;
-            if(!latest?.ids.has(x.id)||latest.revision===archive.revision)return;
+            if(!latest||latest.revision===archive.revision)return;
             index=Promise.resolve(latest);
+            if(!latest.ids.has(x.id))return;
             row=await load(latest);
           }
         }
