@@ -10,7 +10,7 @@ const {isId}=require('../video-voice');
 const {compose,reserve,requestBody}=require('./lesson-openai');
 const translations=require('../guides/zh-TW.json'),readmes=require('../readme/zh-TW.json'),notes=require('../guides/lessons.json');
 const cap=20*4000000;
-const slots=32;
+const slots=192;
 const featured=['tw-b644a3372d27082ed5a4','official-cafa28babd98a68fd2cb','hn-51089914',
   'tw-b4135ab18ec8d1d87c8c','research-dc6c7af1d21c13136bdb','hn-51112857','gh-138552196',
   'research-6792515fdd87e35fc127','official-2270658696fa7f50e7b7','gh-224908244','tw-31ccb500161877f66ec8','hn-51113290'];
@@ -84,7 +84,7 @@ async function complete(store,work,token,create=compose){
   fs.mkdirSync(dir,{recursive:true});
   // Keep the public archive in sync with the reviewed pilot bundled on Pages.
   for(const row of Object.values(require('../guides/pilot.json'))){
-    if(ledger.published[row.id]===row.key&&format.valid(row,row.id)){
+    if(action==='activate'&&ledger.published[row.id]===row.key&&format.valid(row,row.id)){
       const {revision,...data}=row;
       write(path.join(dir,row.id+'.json'),data);
     }
@@ -106,12 +106,12 @@ async function complete(store,work,token,create=compose){
       }else{
         console.warn('Skipped',job.x.id,result.error);
         ++failures;
-        if(result.stop||(failures>=4&&failures>count))stop=true;
+        if(result.stop||(failures>=5&&failures>count))stop=true;
       }
     }
   }
-  if(action==='pilot')await worker();
-  else await Promise.all([worker(),worker(),worker()]);
+  const parallel=action==='pilot'?1:action==='activate'?3:5;
+  await Promise.all(Array.from({length:parallel},()=>worker()));
   ledger.months[period]+=spent-reserve*queue.length;
   if(stop)ledger.enabled=false;
   write(file,ledger);
