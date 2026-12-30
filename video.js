@@ -84,7 +84,7 @@ function setupVideo(load){
   let hash,prepared,base,previewAudio,login,cloudJob=false;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
   let library;
-  const catalogue=()=>library??=fetch('voices/index.json?v=20261230l2',{signal:AbortSignal.timeout(5500)})
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230l3',{signal:AbortSignal.timeout(5500)})
     .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
     .catch(()=>{library=null;return []});
   async function sampleFor(article){

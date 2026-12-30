@@ -141,7 +141,7 @@ async function readCatalog(path){
 async function loadCatalogs(){
   const [translations,stories]=await Promise.all([
     guides||readCatalog('guides/zh-TW.json?v=20261230sl2'),
-    lessons||readCatalog('guides/lessons.json?v=20261230l2')
+    lessons||readCatalog('guides/lessons.json?v=20261230l3')
   ]);
   guides??=translations;
   lessons??=stories;
