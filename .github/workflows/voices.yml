@@ -28,6 +28,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       revision: ${{ steps.plan.outputs.revision }}
+      articles: ${{ steps.plan.outputs.articles }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -38,6 +39,10 @@ jobs:
         env:
           READY_ONLY: ${{ inputs.ready_only }}
         run: |
+          git fetch --no-tags --depth=1 origin refs/heads/insight-data
+          echo "articles=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          export PUBLIC_ARTICLES="$RUNNER_TEMP/public-articles.json"
+          git show FETCH_HEAD:feed.json > "$PUBLIC_ARTICLES"
           git fetch --no-tags --depth=1 origin refs/heads/insight-lessons
           echo "revision=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
           git worktree add --detach "$RUNNER_TEMP/source" FETCH_HEAD
@@ -66,9 +71,13 @@ jobs:
       - name: Verify the local model and pinned public scripts
         env:
           REVISION: ${{ needs.queue.outputs.revision }}
+          ARTICLES: ${{ needs.queue.outputs.articles }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --depth=1 origin "$ARTICLES"
+          git show FETCH_HEAD:feed.json > "$RUNNER_TEMP/public-articles.json"
+          echo "PUBLIC_ARTICLES=$RUNNER_TEMP/public-articles.json" >> "$GITHUB_ENV"
           git fetch --no-tags --depth=1 origin "$REVISION"
           git worktree add --detach "$RUNNER_TEMP/source" FETCH_HEAD
           python -m pip install --only-binary=:all: -r video-api/neural-requirements.txt

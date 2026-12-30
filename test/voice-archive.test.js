@@ -23,6 +23,7 @@ test('bounded voice shards publish each missing lesson exactly once and skip mat
 test('a changed quiz changes the audio key and all answer positions are reachable',async()=>{
   const r=structuredClone(Object.values(require('../guides/pilot.json'))[0]);
   const {build}=require('../lessons'),{key}=require('../video-voice');
+  delete r.challenges;
   const old=build({id:r.id},{id:r.id},'principle',r);
   r.challenges=[{},{},{}];
   const next=build({id:r.id},{id:r.id},'principle',r);
@@ -37,4 +38,20 @@ test('a changed quiz changes the audio key and all answer positions are reachabl
     positions.add(s.answers.indexOf(s.quiz[1]));
   }
   assert.equal(positions.size,3);
+});
+test('pending articles are narrated from the exact public preview until a matching lesson is published',async()=>{
+  const {previews}=require('../video-api/voice-library');
+  const {candidates,fresh}=require('../scripts/lesson-batch');
+  const ts=Date.parse('2026-05-01T00:00:00Z');
+  const [id,entry]=Object.entries(require('../guides/lessons.json')).find(([k])=>k.startsWith('hn-'));
+  const item={id,source:'hn',sourceName:'Hacker News',title:entry.sourceTitle,url:entry.sourceUrl,
+    category:'工具',tags:['工具'],desc:'AI',hasBody:true,eventLabel:'更新',metric:10,comments:0,
+    discussion:'https://news.ycombinator.com/item?id='+id.slice(3),date:new Date(ts).toISOString(),firstSeenAt:ts};
+  const feed={version:1,generatedAt:ts,sources:{gh:{status:'failed',ts:0,items:[]},hn:{status:'ok',ts,items:[item]}}};
+  const [{key,x,base}]=await candidates(feed,fresh(),ts);
+  const story=require('../lessons').build(x,base,'principle');
+  const [job]=await previews(feed,new Map([[id,'outdated']]));
+  assert.equal(job.key,await require('../video-voice').key(story));
+  assert.equal(job.advanced,false);
+  assert.deepEqual(await previews(feed,new Map([[id,key]])),[]);
 });

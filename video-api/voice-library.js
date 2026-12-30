@@ -41,18 +41,41 @@ async function publish(files){
   }
   throw Error('Failed to append recordings');
 }
-async function catalog(dir){
+// Resolve the same public preview as the browser when a new article has no
+// matching authored lesson yet (e.g. the monthly allowance is exhausted).
+// Never request a paid generation or use a previous version's audio.
+async function previews(feed,keys){
+  const {readFeed}=require('../feed'),guides=require('../guides'),reader=require('../reader');
+  const articles=require('../video-story'),tr=require('../guides/zh-TW.json');
+  const readmes=require('../readme/zh-TW.json'),notes=require('../guides/lessons.json');
+  const jobs=[];
+  for(const part of Object.values(readFeed(feed).sources)){
+    for(const item of part.items){
+      if(!voice.isId(item.id)||item.source==='manual')continue;
+      const x=guides.localize(item,tr),id=x.id;
+      const base=articles.build(x,guides.view(x,tr),reader.translatedReadme(x,readmes),notes);
+      if(!base||keys.get(id)===await fmt.sourceKey(x,base))continue;
+      const story=lessons.build(x,base,'principle');
+      if(!checkScript(story))continue;
+      jobs.push({id,key:await voice.key(story),lines:voice.lines(story),advanced:false});
+    }
+  }
+  return jobs;
+}
+async function catalog(dir,feed){
   const index=JSON.parse(fs.readFileSync(path.join(dir,'index.json')));
-  const result=[];
+  const result=new Map(),keys=new Map();
   for(const id of new Set(index.ids)){
     if(!voice.isId(id))throw Error('Bad public id');
     const row=JSON.parse(fs.readFileSync(path.join(dir,'cards',id+'.json')));
     if(!fmt.valid(row,id))throw Error('Invalid lesson '+id);
     const story=lessons.build({id},{id},'principle',row);
     if(!checkScript(story)||!story.generated)throw Error('Invalid script '+id);
-    result.push({id,key:await voice.key(story),lines:voice.lines(story),advanced:!!story.challenge});
+    keys.set(id,row.key);
+    result.set(id,{id,key:await voice.key(story),lines:voice.lines(story),advanced:!!story.challenge});
   }
-  return result;
+  if(feed)for(const job of await previews(feed,keys))result.set(job.id,job);
+  return [...result.values()];
 }
 function shards(rows,stored,max=18){
   const pending=rows.filter(r=>!stored.has(archive.name(r.key)));
@@ -80,7 +103,8 @@ async function encode(job){
 }
 async function main(){
   const [cmd,dir]=process.argv.slice(2);
-  const rows=await catalog(dir);
+  const feed=process.env.PUBLIC_ARTICLES;
+  const rows=await catalog(dir,feed?JSON.parse(fs.readFileSync(feed)):undefined);
   if(cmd==='plan'){
     const head=current();
     const existing=new Set(head?git('ls-tree','-r','--name-only',head).split('\n'):[]);
@@ -111,4 +135,4 @@ async function main(){
   if(failed.length)throw Error('Retry on next pass: '+failed.join(', '));
 }
 if(require.main===module)main().catch(error=>{console.error(error.message.slice(0,600));process.exitCode=1});
-module.exports={catalog,shards,publish};
+module.exports={catalog,shards,publish,previews};
