@@ -335,6 +335,38 @@ def save_passages(pending):
                                 'count': item['comments'] if quotes else 0}
 
 
+def short_quote(text):
+    if HAN.search(text):
+        return text[:24]
+    tokens = list(re.finditer(r'\S+', text))
+    return text[:tokens[min(12, len(tokens))-1].end()] if tokens else ''
+
+
+def save_links(feed, candidates):
+    count = 0
+    for item in feed['sources'].get('hn', {}).get('items', []):
+        page = candidates.get(item['id'])
+        if (not page or page['url'] != item['url'] or page['title'] != item['title']
+                or item.get('discussion') == item['url']
+                or re.sub(r'https?://\S+', '', item.get('desc', '')).strip()):
+            continue
+        summary = page.get('summary') or {}
+        evidence = {text for _, text in page['rows']}
+        points = [[label, zh, short_quote(text)] for label, zh, text in summary.get('rows', [])[:2]
+                  if text in evidence and text.strip()]
+        status = page['status']
+        if page['rows']:
+            status = 'review' if 'summary' in page else 'pending'
+        if points:
+            status = 'ready'
+            if summary.get('title'):
+                item['zhTitle'] = summary['title']
+            count += 1
+        item['linkedArticle'] = dict(url=item['url'], checkedAt=feed['generatedAt'], status=status,
+                                     title=summary.get('title', '') if points else '', rows=points)
+    print('已整理外站重點', count, '/', len(candidates))
+
+
 def queue_readmes(feed, candidates, work, convert):
     pending = []
     for item in feed['sources'].get('gh', {}).get('items', []):
@@ -361,7 +393,7 @@ def save_readmes(pending):
     return count
 
 
-def enrich(path, model_zip=None, readmes=None, passages=None):
+def enrich(path, model_zip=None, readmes=None, passages=None, links=None):
     from opencc import OpenCC
     convert = OpenCC('s2twp').convert
     feed = json.loads(path.read_text(encoding='utf-8'))
@@ -415,6 +447,8 @@ def enrich(path, model_zip=None, readmes=None, passages=None):
                     continue
                 for item, field in work[text]:
                     item[field] = result
+    if links and links.is_file():
+        save_links(feed, json.loads(links.read_text(encoding='utf-8')))
     save_passages(stories)
     if pending:
         print('新增繁中 README 重點', save_readmes(pending), '個專案')
@@ -425,8 +459,9 @@ def enrich(path, model_zip=None, readmes=None, passages=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=Path, default=Path('data/feed.json'), nargs='?')
+    parser.add_argument('--links', type=Path)
     parser.add_argument('--passages', type=Path)
     parser.add_argument('--readmes', type=Path)
     parser.add_argument('--model-zip', type=Path)
     args = parser.parse_args()
-    enrich(args.path, args.model_zip, args.readmes, args.passages)
+    enrich(args.path, args.model_zip, args.readmes, args.passages, args.links)

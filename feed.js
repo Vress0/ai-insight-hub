@@ -47,7 +47,7 @@
     for (const item of part.items) {
       if (!validItem(item, key) || seen.has(item.id) ||
           !timestamp(item.firstSeenAt) || item.firstSeenAt > part.ts ||
-          Date.parse(item.date) > part.ts || item.observedAt > part.ts ||
+          Date.parse(item.date) > part.ts || item.observedAt > part.ts || item.linkedArticle?.checkedAt > part.ts ||
           item.trend?.some(([ts]) => ts > part.ts) || Date.parse(item.release?.date) > part.ts) {
         throw new Error('來源項目無效 ' + key);
       }
@@ -113,6 +113,8 @@
         if (previous.release && !item.release) item.release = previous.release;
         // A README excerpt and its translation are a snapshot of the same passage.
         if (previous.readme && !item.readme) item.readme = previous.readme;
+        if (previous.linkedArticle && !item.linkedArticle && item.desc===previous.desc)
+          item.linkedArticle=previous.linkedArticle;
         if (previous.passages && !item.passages && item.desc===previous.desc) item.passages=previous.passages;
         if (previous.zhBrief && !item.zhBrief && item.desc === previous.desc) item.zhBrief = previous.zhBrief;
         // Fresh release notes can arrive before the next translation pass. Reuse

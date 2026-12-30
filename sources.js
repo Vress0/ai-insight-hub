@@ -134,6 +134,17 @@
       (r.zhSummary === undefined || typeof r.zhSummary === 'string');
   }
 
+  function validLinkedArticle(p,x) {
+    return x.source==='hn' && p && p.url===x.url && x.url!==x.discussion &&
+      !x.desc.replace(/https?:\/\/\S+/g,'').trim() && isCount(p.checkedAt) &&
+      ['ready','empty','pending','review','restricted','unsupported','oversize','unavailable'].includes(p.status) &&
+      (p.title===undefined || (typeof p.title==='string' && p.title.length<=160)) &&
+      Array.isArray(p.rows) && (p.status==='ready'?p.rows.length>0:!p.rows.length) &&
+      p.rows.length<=2 && p.rows.every(row=>Array.isArray(row) && row.length===3 &&
+        row.every(nonempty) && row[0].length<=42 && row[1].length<=1400 &&
+        /\p{Script=Han}/u.test(row[1]) && row[2].length<=300);
+  }
+
   function validPassages(p,key) {
     return ['hn','research','official'].includes(key) && p && isCount(p.count) &&
       Array.isArray(p.rows) && p.rows.length<=3 && p.rows.every(row=>
@@ -151,6 +162,7 @@
         !isCount(x.metric) || !isCount(x.comments) || !webUrl(x.url)) return false;
     if ((x.tags !== undefined && (!Array.isArray(x.tags) || !x.tags.every(nonempty))) ||
         (x.hasBody !== undefined && x.hasBody !== !!x.desc) ||
+        (x.linkedArticle !== undefined && !validLinkedArticle(x.linkedArticle,x)) ||
         (x.passages !== undefined && !validPassages(x.passages,key)) ||
         (x.zhTitle !== undefined && typeof x.zhTitle !== 'string') ||
         (x.zhBrief !== undefined && typeof x.zhBrief !== 'string') ||

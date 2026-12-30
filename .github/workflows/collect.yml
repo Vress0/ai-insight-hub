@@ -26,7 +26,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 32
     defaults:
       run:
         shell: bash
@@ -85,15 +85,45 @@ jobs:
           path: ${{ runner.temp }}/ai-insight-model
           key: argos-en-zh-1.9-433e7c4f034d
 
-      - name: Translate public excerpts to Traditional Chinese
-        id: translation
-        timeout-minutes: 9
+      - name: Set up and test translation tools
+        id: setup
+        timeout-minutes: 3
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/translate"
           "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
           "$RUNNER_TEMP/translate/bin/python" -B -m unittest discover -s test -p 'test_*.py'
-          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --readmes data/readmes.json --passages data/passages.json --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
+
+      - name: Read public HN links without credentials
+        id: external
+        if: steps.setup.outcome == 'success'
+        timeout-minutes: 3
+        continue-on-error: true
+        run: "$RUNNER_TEMP/translate/bin/python -B scripts/links.py"
+
+      - name: Cache verified link summarizer
+        if: steps.external.outcome == 'success'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/link-model
+          key: linux-qwen3-4b-3605803b-llama-b13810
+
+      - name: Summarize public HN articles locally
+        id: summaries
+        if: steps.external.outcome == 'success'
+        timeout-minutes: 11
+        continue-on-error: true
+        run: |
+          "$RUNNER_TEMP/translate/bin/python" -B scripts/summarize.py --cache "$RUNNER_TEMP/link-model"
+
+      - name: Translate public excerpts to Traditional Chinese
+        id: translation
+        if: steps.setup.outcome == 'success'
+        timeout-minutes: 9
+        continue-on-error: true
+        run: |
+          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --readmes data/readmes.json --passages data/passages.json --links data/links.json --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
 
       - name: Validate final feed
         run: node -e "require('./feed.js').readFeed(require('./data/feed.json'))"
@@ -116,7 +146,7 @@ jobs:
           git push origin "$commit:$FEED_REF"
 
       - name: Report missing translations after preserving public content
-        if: steps.translation.outcome == 'failure'
+        if: steps.setup.outcome == 'failure' || steps.external.outcome == 'failure' || steps.summaries.outcome == 'failure' || steps.translation.outcome == 'failure'
         run: |
-          echo "::error::Published the original feed but translation failed. Review the translation step before retrying."
+          echo "::error::Published available data. Check the setup, external reader and translation steps."
           exit 1
