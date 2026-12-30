@@ -27,14 +27,14 @@
 
 | 模式 | 目標片長 | 教學內容 |
 | --- | --- | --- |
-| 快速新知 | 約 30 秒 | 重要發現、案例與判斷方法 |
-| 原理教學 | 60–90 秒 | 拆解運作方式、示範、判讀與適用限制 |
+| 快速新知 | 約 30–45 秒 | 重要發現、案例與判斷方法 |
+| 原理教學 | 約 1–2 分鐘 | 拆解運作方式、示範、判讀與適用限制 |
 | 實戰教學 | 3–5 分鐘 | 設計對照、操作步驟、檢查、排錯與變化練習 |
 
 ### 新文章如何更新
 
 1. [教學排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/lessons.yml)在蒐集成功後及每小時檢查新增或異動的公開文章。GPT-5.4 mini 依公開標題和節錄產出三種模式共用的教材與五組插畫構圖。網站以 Canvas 繪製動畫。私人筆記、手動文章與討論留言不會送入生成流程。
-2. [測驗排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/challenges.yml)在教學排程成功後，用公開講稿為每種模式另出一題，並為不同誤判撰寫解說。新題尚未通過檢查時，保留原有練習。
+2. [測驗排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/challenges.yml)在教學排程成功後，用公開講稿為每種模式另出一題，並為不同誤判撰寫解說。新題尚未通過檢查時，保留原有練習。排程優先處理新文章，再針對過短、容易看語氣猜答案或選項長度差距過大的題目做一次針對性改寫，沿用同一份預算。
 3. [旁白排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/voices.yml)在測驗排程結束後及每六小時檢查一次，補錄缺少旁白的原理教學。GitHub Actions 使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 分段合成中文旁白，存入 [insight-voice](https://github.com/Vress0/ai-insight-hub/tree/insight-voice)。講稿或題目改動時會依新內容重新配音。快速新知和實戰教學有現成錄音時也能自動播放。
 
 「OpenAI 分鏡」表示講稿已通過格式與長度檢查。案例、類比和試算可能由模型設計，實測數據請核對原文。分鏡尚未就緒時會先顯示文章重點與站內練習。缺少正文時僅提供來源查證或延伸練習。若預算用完或仍在等新教材，旁白排程會按網站目前可用的原理練習先錄音，完整教學發布後再配新稿。重新整理頁面不會要求重新生成。

@@ -87,7 +87,7 @@ function setupVideo(load){
   let hash,prepared,base,previewAudio,login,cloudJob=false,recording,loadingVoice;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
   let library;
-  const catalogue=()=>library??=fetch('voices/index.json?v=20261230v8',{signal:AbortSignal.timeout(5500)})
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230v9',{signal:AbortSignal.timeout(5500)})
     .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
     .catch(()=>{library=null;return []});
   async function sampleFor(article){
@@ -231,7 +231,7 @@ function setupVideo(load){
       if(cancel?.aborted)abort();
       const remote=voice==='library';
       const url=remote?InsightArchive.root+InsightArchive.name(key):
-        'voices/'+(voice==='marin'?'marin-':'')+key+'.json';
+        'voices/'+(voice==='marin'?'marin-':'')+key+'.json?v=20261230v9';
       const response=await fetch(url,{signal:controller.signal,credentials:'omit',cache:remote?'default':'force-cache'});
       if(!response.ok||+response.headers.get('content-length')>InsightArchive.limit)throw Error('旁白載入失敗，請稍後重試。');
       return remote?InsightArchive.tracks(await response.arrayBuffer()):await response.json();

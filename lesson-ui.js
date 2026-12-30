@@ -3,7 +3,7 @@
 // a workflow or cause a generated script to be attached to a different source.
 const LessonUI=(()=>{
   const fmt=InsightLessonFormat,labels=InsightLessons.modes;
-  const times={quick:'約 30 秒',principle:'約 1 分鐘',practice:'3–5 分鐘'};
+  const times={quick:'約 30–45 秒',principle:'約 1–2 分鐘',practice:'3–5 分鐘'};
   let mode='principle',index,pilot,expires=0,recheck;
   const records=new Map(),pending=new Map();
   const asset=async(path,immutable=false,headers={})=>{
