@@ -86,3 +86,30 @@ test('explore and bookmarks can find a translated detail without indexing commen
   assert.equal(searchFor('A demo')(item),'標題');
   assert.deepEqual(library([item],{saved:new Set([x.id]),notes:{}},{query:'舊格式'}),[item]);
 });
+
+test('article and HN comments retain their separate sources and provenance',()=>{
+  const x={source:'hn',id:'hn-70',title:'New paper',url:'https://example.org/post',desc:'',
+    discussion:'https://news.ycombinator.com/item?id=70',sourceName:'Hacker News',comments:1,
+    metric:10,category:'研究技術',date:'2026-12-30T00:00:00Z',eventLabel:'貼文發布'};
+  const c={[x.id]:{sourceTitle:x.title,url:x.url,title:'新研究',rows:[],
+    comments:[{id:'71',author:'reader',text:'This works.',zh:'這可行。'}]}};
+  const post={...x,linkedArticle:{url:x.url,checkedAt:123,status:'ready',
+    rows:[['研究結果','研究採用不同樣本。','different samples']]}};
+  const v=view(post,c);
+  assert.equal(v.linked,true);
+  assert.equal(v.articleAutomatic,true);
+  assert.equal(v.automatic,false);
+  assert.deepEqual(v.comments,c[x.id].comments);
+  assert.equal(validItem(post,'hn'),true);
+  assert.equal(localize(post,c).zhHighlights.includes('不同樣本'),true);
+  for(const changed of [{url:'https://example.org/other'},{desc:'A new post now has a body.'}]){
+    const other={...post,...changed};
+    assert.equal(validItem(other,'hn'),false);
+    assert.equal(view(other,c).linked,false);
+  }
+  const now=Date.parse(x.date)+6000;
+  assert.deepEqual(mergeItems([post],[x],now)[0].linkedArticle,post.linkedArticle);
+  assert.equal(mergeItems([post],[{...x,desc:'changed'}],now)[0].linkedArticle,undefined);
+  assert.equal(view(x,c).status,'pending');
+  assert.equal(view({...x,linkedArticle:{url:x.url,status:'restricted',rows:[]}},c).rows.length,0);
+});

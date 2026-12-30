@@ -66,6 +66,11 @@ class ArticlePipelineTest(unittest.TestCase):
             answer = deepcopy(ANSWER)
             answer['points'][0].update(changes)
             self.assertIsNone(verify(answer, page))
+        self.assertEqual(select(['Run it with Plugins → Development → Demo.',
+                                 'npx skills add example/demo adds a skill with the best recipe.'], ITEM['title']), [])
+        answer = deepcopy(ANSWER)
+        answer['points'][0]['summary'] = '廠商宣布新方法能讀取多份文件。'
+        self.assertIsNone(verify(answer, page))
         self.assertEqual(select(['Subscribe now to see more research.', 'It is a new product.'], ITEM['title']), [])
         page['summary'] = None
         save_links(self.feed, {ITEM['id']: page})

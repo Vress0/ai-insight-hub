@@ -20,9 +20,11 @@ NOISE = re.compile(
     r'sign (?:in|up)|click here|all rights reserved|accept all|terms of service|'
     r'privacy policy|our partners|follow us|javascript|captcha|enable scripts?|'
     r'ignore (?:all |the )?(?:above|previous|prior)|system prompt|'
-    r'free trial|read more|checkout|shipping|sponsored by|log in|membership)\b|'
+    r'free trial|read more|checkout|shipping|sponsored by|log in|membership|'
+    r'npx|npm|pip install|git clone|curl|sudo|localhost|download now|buy now)\b|[→›]|'
     r'[<>{}\\]|\ufffd|[\u202a-\u202e\u2066-\u2069]', re.I)
 ANAPHORA = re.compile(r'^(?:I |You |It |They |He |She |These |Those |That |'
+                      r'Run |Import |Install |Save |Click |Stop |Enable |Open the |Choose |Press |Get started|To turn this |'
                       r'This (?:is |was |means |has )|And |But |So |Also |For example,|'
                       r'Here |As a result|In other words|First,|\d+[.)] )', re.I)
 TOPICS = [
@@ -61,15 +63,18 @@ def select(paragraphs, title):
             if len(words) < 4 or words == subject or len(text.split()) > 36:
                 continue
             label = next((name for name, rx in TOPICS if rx.search(text)), '')
-            score = (min(len(subject & words), 4)*3 + (3 if label else 0) + (2 if i < 5 else 0)
-                     + (1 if 65 <= len(text) <= 176 else 0) + (1 if j == 0 else 0))
+            score = (min(len(subject & words), 3)*3 + (3 if label else 0)
+                     + (4 if i < 3 else 2 if i < 12 else 0)
+                     + (2 if 60 <= len(text) <= 176 else 0) + (1 if j == 0 else 0))
+            if re.search(r'\b(?:agent|model|system|service|tool|study)s?\b', text, re.I):
+                score += 2
             candidates.append((score, label, text, words))
     chosen = []
     for rank, label, text, words in sorted(candidates, key=lambda x: -x[0]):
         if rank < 4 or any(len(other & words) > min(len(other), len(words))*.64 for *_, other in chosen):
             continue
         chosen.append((label or '文章重點', text, words))
-        if len(chosen) >= 4:
+        if len(chosen) >= 6:
             break
     return [[label, text] for label, text, _ in chosen]
 

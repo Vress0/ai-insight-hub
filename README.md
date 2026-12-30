@@ -10,7 +10,7 @@
 - 「追蹤主題」支援主題與自訂關鍵字，例如 Claude、Gemini、Repomix。選擇「我的追蹤」可只看相符項目。搜尋與自訂追蹤詞共用中英同義詞和比對欄位，搜尋結果會標示命中欄位。UI、ML 這類縮寫會按完整單字比對。
 - 「近 14 天」及「近 24 小時」依版本發布、新專案建立、推送或文章發布時間篩選。「本批新增」依本站首次收錄時間計算。首次蒐集會把全部項目列為新增。
 - 「各來源熱門」分開比較 GitHub 累積星數、HN 票數，公告和論文按時間排列。「近期成長」依同項目近 24 小時觀察到的星數或留言增量分組排序。只列增加的項目，至少要有兩次觀察，實際觀察間隔可能短於 24 小時。從未觀測的差值不會填成零。
-- HN 依原文網址合併顯示，相同網址的其他討論串會留在閱讀頁。列表按文章計數，來源狀態和總覽按原始記錄計數。留言屬社群觀點，HN 貼文不包含外部新聞全文。
+- HN 依原文網址合併顯示，相同網址的其他討論串會留在閱讀頁。列表按文章計數，來源狀態和總覽按原始記錄計數。留言屬社群觀點，對只有外部連結的分享，閱讀頁會把外站文章重點與 HN 留言分開，點「查看原文」或「全部對照」可閱讀短摘錄，完整文章請到原始網站查看。
 - GitHub 閱讀頁優先顯示繁中 README 重點。點圖示跳到段落，點「查看原文」可讀取當時的摘錄。展開「閱讀完整 README 原文」可核對 GitHub 目前的版本。趨勢圖以實際觀測時間和星數或留言數繪製，點圖表可看逐次數字。系統設定「減少動態效果」會停用動畫。
 - 公開文章可複製閱讀網址。返回列表可復原篩選、顯示數量和位置。離開資料範圍後，原始來源可能仍可開啟。手動收錄的文章只供本機閱讀。
 - 「我的收藏」可搜尋收藏、只寫過筆記的文章與封存文章。Markdown、TXT 包括所有已儲存的筆記。JSON 完整備份包含收藏、筆記、追蹤偏好、手動文章與有序雙週精選，沿用 v2 格式。匯入前先確認差異，還原會取代本機資料。
@@ -33,7 +33,17 @@
 
 手機上可以左右滑動今日精選，或使用下方切換鈕。點「篩選」可選擇來源、主題、排序與事件。今日精選使用對應文章或版本的導讀，沒有版本導讀時會保留原始版本摘要。探索和收藏都可以用繁中重點搜尋。Hacker News、研究論文及官方公告預設顯示繁中標題與重點，原文可逐段展開。雙週精選會帶入文章重點與來源網址。
 
-[繁中導讀](guides/zh-TW.json) 用文章編號、原始標題和網址比對，也可補充專案簡介與相符版本的導讀。HN 只翻譯可取得的貼文內容和至多兩段留言。留言與貼文分開，載入即時討論後，會依留言編號、作者與引文核對。只有連結時不推測外站內容。排程為新文章挑選至多三段短文，經品質檢查後標示為自動翻譯。
+[繁中導讀](guides/zh-TW.json) 用文章編號、原始標題和網址比對，也可補充專案簡介與相符版本的導讀。HN 只翻譯可取得的貼文內容和至多兩段留言。留言與貼文分開，載入即時討論後，會依留言編號、作者與引文核對。資料不足時會標明原因。排程為新文章挑選至多三段短文，經品質檢查後標示為自動翻譯。
+
+### Hacker News 外部文章
+
+每 6 小時處理新連結。瀏覽器的「即時更新」只會補查 HN 和 GitHub。新分享在下一輪排程處理前會顯示等待狀態。
+
+- [連結讀取](scripts/public_web.py) 僅用 HTTPS 讀取公開頁面，逐次檢查目的地、重新導向與 robots.txt。限制大小、連線時間及各站請求間隔，無須登入、不執行網站程式。
+- [正文擷取](scripts/article_text.py) 排除導覽、廣告及標示禁止摘錄的內容。支援公開 HTML 與純文字，含 GitHub README 和 arXiv 摘要。登入牆、付費限制、PDF、影片及須執行 JavaScript 才能讀取的頁面可能沒有摘要。
+- [選句](scripts/links.py) 依主題、位置與內容挑選候選句。[摘要](scripts/summarize.py) 在 GitHub Actions 執行器上，用 [Qwen3-4B-Instruct-2507 的量化版](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) 與 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13810) 產生最多兩點繁中摘要。兩者下載後均核對 SHA-256。模型只選原句編號，程式取回原文短摘，並檢查數字及專名。自動摘要仍可能誤解原意。
+- 每輪最多處理 110 個不同網址。重複連結在同一批只讀一次。網路錯誤可在下輪再試，來源限制或缺少合適摘錄時至少等一天才重試。成功的摘錄連同譯文保留，原始網址、標題或內文變動後重新判定。對應文章的編校版本以導讀檔中的 `linked` 標記，優先於自動摘要。
+- 公開檔僅保存重點、短摘及狀態，完整 HTML 不會寫入資料分支。筆記、收藏及個人資訊不參與排程。
 
 [繁中 README 摘錄](readme/zh-TW.json) 以儲存庫 ID 和名稱配對，每列依序保存小標、繁中譯文及原文。若有額外編寫的專案簡介，閱讀頁會用它取代機翻。開啟第一篇 GitHub 文章才載入。它是編寫時的快照，來源文件日後異動時仍保留與譯文成對的摘錄。每次排程另為沒有編寫譯文的新專案或異動專案檢查最多 125 份 README，從中挑選至多 3 段文字，套用下述模型、繁中轉換和品質檢查，通過才會顯示為自動翻譯。若未取得可用譯文，可展開完整原文，或到 GitHub 查看。
 
@@ -63,7 +73,10 @@ python3.12 -m venv /tmp/insight-translate
 /tmp/insight-translate/bin/python -m pip install -r scripts/requirements.txt
 /tmp/insight-translate/bin/python -B -m unittest discover -s test -p 'test_*.py'
 node scripts/passages.js
-/tmp/insight-translate/bin/python scripts/translate.py --readmes data/readmes.json --passages data/passages.json
+/tmp/insight-translate/bin/python -B scripts/links.py
+# 以下推論工具預設使用 Ubuntu x64，其他平台可用 --binary 指向已安裝的 llama-server
+/tmp/insight-translate/bin/python -B scripts/summarize.py --cache /tmp/insight-link-model
+/tmp/insight-translate/bin/python scripts/translate.py --readmes data/readmes.json --passages data/passages.json --links data/links.json
 ```
 
 來源清理、快照及更新邏輯分別在 sources.js、feed.js、updates.js。列表、閱讀、歷史導覽、雙週精選與個人資料由 discovery.js、explore.js、reader.js、navigation.js、report.js、storage.js 和 app.js 協作。index.html 依相依順序啟動程式，下載失敗會自動重試一次，持續失敗則提供重新載入按鈕。

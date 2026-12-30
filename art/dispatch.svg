@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="350" viewBox="0 0 510 350" fill="none">
+ <defs>
+  <linearGradient id="coral" x2=".7" y2="1"><stop stop-color="#ffe8ac"/><stop offset=".36" stop-color="#ff996c"/><stop offset=".88" stop-color="#ef4c48"/><stop offset="1" stop-color="#c63665"/></linearGradient>
+  <linearGradient id="edge" x2=".75" y2=".4"><stop stop-color="#b73268"/><stop offset=".25" stop-color="#ff7959"/><stop offset="1" stop-color="#db3652"/></linearGradient>
+  <linearGradient id="paper" x2=".65" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fff5ef"/><stop offset="1" stop-color="#ffbb9c"/></linearGradient>
+  <linearGradient id="violet" x2=".7" y2="1"><stop stop-color="#b6acff"/><stop offset=".48" stop-color="#7c57eb"/><stop offset="1" stop-color="#341881"/></linearGradient>
+  <radialGradient id="planet" cx=".27" cy=".22" r=".87"><stop stop-color="#fff2c3"/><stop offset=".38" stop-color="#ff995b"/><stop offset=".77" stop-color="#fb5256"/><stop offset="1" stop-color="#af346a"/></radialGradient>
+  <filter id="shade" x="-40%" y="-40%" width="180%" height="200%"><feGaussianBlur stdDeviation="13"/></filter>
+  <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1" fill="#d97782" opacity=".55"/></pattern>
+  <path id="doc" d="M12 0H192Q204 0 204 12V163Q204 175 192 175H12Q0 175 0 163V12Q0 0 12 0Z"/>
+  <path id="spark" d="M0-16Q1 0 14 0Q0 1 0 16Q-1 0-14 0Q0-1 0-16Z"/>
+ </defs>
+ <ellipse cx="260" cy="165" rx="214" ry="146" fill="url(#dots)"/>
+ <g transform="rotate(-23 255 175)" stroke-width="1.4">
+  <ellipse cx="255" cy="175" rx="238" ry="95" stroke="#f2917e" opacity=".74"/>
+  <ellipse cx="255" cy="175" rx="210" ry="119" stroke="#9379de" opacity=".65" stroke-dasharray="4 9"/>
+ </g>
+ <circle cx="87" cy="117" r="18" fill="url(#planet)"/>
+ <circle cx="388" cy="289" r="10" fill="url(#violet)"/>
+ <circle cx="435" cy="66" r="6" fill="url(#planet)"/>
+ <ellipse cx="270" cy="268" rx="127" ry="37" fill="#962766" opacity=".25" filter="url(#shade)"/>
+ <g transform="matrix(1.04 -.31 .31 .95 123 123)">
+  <use href="#doc" y="27" fill="url(#edge)"/>
+  <use href="#doc" y="20" fill="url(#coral)" stroke="#ffc990" stroke-width="2"/>
+  <use href="#doc" x="-7" y="10" fill="#ffd2ba" stroke="#eb7668" stroke-width="2"/>
+  <use href="#doc" x="-7" y="6" fill="#fff7eb" stroke="#fff" stroke-width="2"/>
+  <use href="#doc" x="-15" y="-7" fill="url(#paper)" stroke="#fff" stroke-width="2"/>
+  <rect x="4" y="10" width="166" height="28" rx="6" fill="url(#coral)"/>
+  <path d="M16 19H48M16 27H80M149 24H158" stroke="#fff" stroke-linecap="round" stroke-width="4"/>
+  <rect x="5" y="53" width="68" height="63" rx="6" fill="url(#violet)"/>
+  <circle cx="50" cy="74" r="12" fill="url(#planet)"/>
+  <path d="M5 104L26 82L47 102L61 90L73 103V110Q73 116 67 116H11Q5 116 5 110Z" fill="#ddd7ff"/>
+  <path d="M89 59H166M89 74H155M89 89H167M89 104H136M8 132H164M8 147H114" stroke="#74658e" stroke-opacity=".75" stroke-linecap="round" stroke-width="5.5"/>
+  <path d="M128-9H160V52L144 38L128 52Z" fill="url(#violet)" stroke="#e8dfff" stroke-width="1.5"/>
+ </g>
+ <g transform="rotate(12 376 183)">
+  <rect x="337" y="154" width="83" height="77" rx="23" fill="#4e339d"/>
+  <rect x="337" y="146" width="83" height="77" rx="23" fill="url(#violet)" stroke="#faf6ff" stroke-width="2"/>
+  <g transform="translate(379 184) scale(1.6)"><use href="#spark" fill="#fff"/></g>
+  <use href="#spark" transform="translate(399 165) scale(.43)" fill="#ffdc9e"/>
+ </g>
+ <use href="#spark" x="117" y="69" fill="#fe8756"/><use href="#spark" x="396" y="95" fill="#886ae6"/>
+ <use href="#spark" transform="translate(149 274) scale(.75)" fill="#9866ec"/>
+ <circle cx="99" cy="253" r="7" fill="url(#violet)"/><circle cx="442" cy="198" r="4" fill="#ff9974"/>
+</svg>

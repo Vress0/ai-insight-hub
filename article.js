@@ -51,7 +51,8 @@ function readerCover(x,release){
   const machine=!guideInfo&&!x.zhBrief&&cleanSnippet(discoveryBrief(x));
   const guide=machine&&!InsightReader.overlaps(machine,x.title)&&machine!==readingDescription(x)&&machine!==subtitle?machine:'';
   const date=release?.date||x.date;
-  return `<header class="article-cover" data-source="${html(x.source)}">
+  return `<header class="article-cover${guideInfo?.linked?' linked-cover':''}" data-source="${html(x.source)}">
+    ${guideInfo?.linked?'<div class="dispatch-art" aria-hidden="true"><i></i><i></i></div>':''}
     <div class="article-identity">${sourceLabel(x)}
       ${author?'<span class="article-author">'+html(author)+'</span>':''}
       ${x.category?'<span class="article-topic">'+html(x.category)+'</span>':''}
@@ -60,7 +61,7 @@ function readerCover(x,release){
       <h1 class="title" tabindex="-1" dir="auto">${parts.length?'<span class="sr-only">'+html(parts[0])+'/</span>'+html(parts[1]):html(displayTitle(x))}</h1>
       ${release?'<span class="release-tag">'+html(release.tag)+'</span>':''}
     </div>
-    ${x.zhBrief&&x.zhBrief!==displayTitle(x)&&guideInfo?.rows.length!==1?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
+    ${x.zhBrief&&!guideInfo?.external&&x.zhBrief!==displayTitle(x)&&guideInfo?.rows.length!==1?'<p class="article-lead">'+html(x.zhBrief)+'</p>':''}
     ${guideInfo?.automatic&&guideInfo.title?'<small>標題為自動翻譯</small>':''}
     ${subtitle?'<p class="article-lead">'+html(subtitle)+'</p>':''}
     <p id="readerBrief" class="article-lead" ${guide?'':'hidden'}>${html(guide)}</p>
@@ -144,27 +145,30 @@ function topicIcon(label,index){
   return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="none"><path d="${mapIcons[name]}"/></svg>`;
 }
 
-function sourceQuote(label,source){
+function sourceQuote(label,source,short=false){
   return `<details class="source-drawer quote">
     <summary><span class="show-quote">查看原文</span><span class="hide-quote">收合原文</span><span class="sr-only">，${html(label)}</span></summary>
-    <blockquote dir="auto">${html(source)}</blockquote>
+    <blockquote dir="auto" ${short?'aria-label="原文短摘"':''}>${html(source)}</blockquote>
   </details>`;
 }
 
-function readingOutline({rows,automatic},source='gh'){
-  const title=({gh:'README 重點',hn:'貼文重點',research:'論文重點',official:'公告重點'})[source];
+function readingOutline({rows,automatic,linked,origin,articleAutomatic},source='gh'){
+  const title=linked?'外站文章重點':({gh:'README 重點',hn:'貼文重點',research:'論文重點',official:'公告重點'})[source];
   const map=rows.length>1&&rows.length<=4?`<nav class="topic-map" aria-label="跳到${title}">
     ${rows.map(([label],i)=>`<button data-topic="${i}" aria-controls="point-${i}">
       <span>${topicIcon(label,i)}</span>${html(label)}</button>`).join('')}
   </nav>`:'';
-  return `<div class="block-title">${readingIcon(source==='hn'?'chat':source==='official'?'update':'book',22)}<h2>${title}</h2>
-    <span class="source-caption">${automatic?'繁中 · 自動翻譯':'繁中導讀'}</span></div>
+  const caption=linked?(articleAutomatic?'自動摘要':'繁中導讀'):automatic?'繁中 · 自動翻譯':'繁中導讀';
+  return `<div class="block-title">${readingIcon(linked?'book':source==='hn'?'chat':source==='official'?'update':'book',22)}<h2>${title}</h2>
+    <span class="source-caption">${caption}</span></div>
+    ${linked?`<div class="article-origin"><a href="${cleanUrl(origin)}" target="_blank" rel="noopener noreferrer">${readingIcon('link',16)}<span>${html(new URL(origin).hostname.replace(/^www\./,''))}</span>${readingIcon('arrow',15)}</a>
+    ${rows.length>1?'<button data-compare aria-expanded="false" aria-controls="linked-points">全部對照</button>':''}</div>`:''}
     ${map}
-    <ol class="highlights points">${rows.map(([label,zh,source],i)=>`
+    <ol class="highlights points" ${linked?'id="linked-points"':''}>${rows.map(([label,zh,source],i)=>`
       <li class="highlight" id="point-${i}" tabindex="-1">
         <h3><span aria-hidden="true">0${i+1}</span>${html(label)}</h3>
         <p lang="zh-Hant">${html(zh)}</p>
-        ${sourceQuote(label,source)}
+        ${sourceQuote(label,source,linked)}
       </li>`).join('')}</ol>`;
 }
 

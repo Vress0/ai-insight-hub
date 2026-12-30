@@ -75,7 +75,8 @@ function makeReport(markdown=true){
     if(entry){
       if(entry.automatic&&entry.title)lines.push('標題經自動翻譯，請核對原文。');
       if(brief&&!entry.rows.length&&brief!==displayTitle(x))lines.push('中文導讀　'+brief);
-      for(const [label,zh] of entry.rows)lines.push(label+(entry.automatic?'（自動翻譯）':'')+'　'+zh);
+      if(entry.linked)lines.push('外站文章重點'+(entry.articleAutomatic?'（自動摘要，請核對原文）':''));
+      for(const [label,zh] of entry.rows)lines.push(label+(entry.automatic&&!entry.linked?'（自動翻譯）':'')+'　'+zh);
     }else{
       if(original)lines.push('來源摘錄　'+original);
       if(brief)lines.push('中文導讀　'+brief);

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 420" fill="none">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      @keyframes float { from { transform:translate(2px,16px) } }
+      @keyframes transit { from { transform:translate(51px,-24px) } }
+      @keyframes gleam { 50% { opacity:.22 } }
+      @keyframes dust { from { stroke-dashoffset:135 } }
+      .planet { animation:float 2.3s cubic-bezier(.14,.62,.22,1) }
+      .moon { animation:transit 4.7s cubic-bezier(.18,.75,.32,1) }
+      .light { animation:gleam 2.3s ease-in-out 2 }
+      .dust { animation:dust 4.9s ease-out }
+    }
+  </style>
+  <defs>
+    <radialGradient id="aura">
+      <stop stop-color="#ffaabc"/><stop offset=".47" stop-color="#d685ff" stop-opacity=".67"/>
+      <stop offset="1" stop-color="#9652fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ocean" x1=".66" y1=".01" x2=".35" y2=".96">
+      <stop stop-color="#fff3c9"/><stop offset=".12" stop-color="#ffb7a1"/>
+      <stop offset=".35" stop-color="#fa83ca"/><stop offset=".62" stop-color="#a75bff"/>
+      <stop offset=".84" stop-color="#592de7"/><stop offset="1" stop-color="#38127d"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx=".87" cy=".97" r=".93">
+      <stop stop-color="#120f41"/><stop offset=".47" stop-color="#241474" stop-opacity=".88"/>
+      <stop offset=".87" stop-color="#63249a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffefbe" stop-opacity=".58"/>
+    </radialGradient>
+    <radialGradient id="luna" cx=".26" cy=".19" r=".78">
+      <stop stop-color="#f9f4ff"/><stop offset=".46" stop-color="#ae9cfd"/>
+      <stop offset="1" stop-color="#593dd5"/>
+    </radialGradient>
+    <linearGradient id="ice">
+      <stop stop-color="#be97ff"/><stop offset=".21" stop-color="#fffbe3"/>
+      <stop offset=".49" stop-color="#ffd5f3"/><stop offset=".77" stop-color="#b4c3ff"/>
+      <stop offset="1" stop-color="#9e85ff"/>
+    </linearGradient>
+    <clipPath id="disc"><circle r="106"/></clipPath>
+    <path id="star" d="M0-10C1-2 2-1 10 0 2 1 1 2 0 10-1 2-2 1-10 0-2-1-1-2 0-10Z" fill="#fff"/>
+    <g id="rings" stroke="url(#ice)">
+      <path d="M-197 0a197 42 0 0 0 394 0" stroke-width="1.2"/>
+      <path d="M-186 0a186 39 0 0 0 372 0" stroke-width="5" opacity=".35"/>
+      <path d="M-177 0a177 37 0 0 0 354 0" stroke-width="2.4"/>
+      <path d="M-161 0a161 33 0 0 0 322 0" stroke-width="16" opacity=".58"/>
+      <path d="M-162 0a162 33 0 0 0 324 0" stroke-width="5"/>
+      <path d="M-145 0a145 30 0 0 0 290 0" stroke-width="1.6"/>
+      <path d="M-137 0a137 27 0 0 0 274 0" stroke-width="6" opacity=".45"/>
+      <path class="dust" d="M-213 0a213 46 0 0 0 426 0" stroke-dasharray="1 6 4 8 2 5" stroke-width="2.5"/>
+    </g>
+  </defs>
+  <circle cx="222" cy="207" r="211" fill="url(#aura)"/>
+  <g transform="translate(222 207) rotate(-24)">
+    <g stroke="#d1cbff" stroke-width=".8" opacity=".46">
+      <circle r="157"/><circle r="197" stroke-dasharray="1 7" stroke-width="2"/>
+      <ellipse rx="302" ry="110"/><ellipse rx="283" ry="98"/>
+    </g>
+    <g class="planet">
+      <use href="#rings" transform="scale(1 -1)"/>
+      <circle r="106" fill="url(#ocean)"/>
+      <g clip-path="url(#disc)">
+        <g stroke="#ffeac8" opacity=".38">
+          <path d="M-110-93Q0-27 110-93" stroke-width="7"/>
+          <path d="M-110-82Q0-16 110-82" stroke-width="1.5"/>
+          <path d="M-110-67Q0-3 110-67" stroke-width="11" opacity=".36"/>
+          <path d="M-110-56Q0 4 110-56" stroke-width="2"/>
+          <path d="M-110-27Q0 27 110-27" stroke-width="6" opacity=".56"/>
+          <path d="M-110-20Q0 33 110-20"/>
+          <path d="M-110 35Q0 93 110 35" stroke-width="7"/>
+          <path d="M-110 46Q0 105 110 46" stroke-width="2"/>
+        </g>
+        <circle r="106" fill="url(#shadow)"/>
+      </g>
+      <circle r="106" stroke="url(#ice)" stroke-width="1.3"/>
+      <use href="#rings"/>
+    </g>
+  </g>
+  <circle cx="98" cy="79" r="11" fill="url(#luna)"/>
+  <g class="moon"><circle cx="330" cy="322" r="21" fill="url(#luna)"/><circle cx="293" cy="339" r="4" fill="#ffd4cc"/></g>
+  <g class="light">
+    <use href="#star" transform="translate(301 58) scale(1.35)"/>
+    <use href="#star" transform="translate(376 238) scale(.9)"/>
+    <use href="#star" transform="translate(135 304) scale(1.43)"/>
+    <use href="#star" transform="translate(53 174) scale(.72)"/>
+  </g>
+  <path stroke="white" stroke-width="3.6" stroke-linecap="round" d="M70 118h.1M42 235h.1M356 85h.1M387 283h.1M204 365h.1M56 309h.1M240 42h.1M158 63h.1M160 344h.1M375 195h.1"/>
+</svg>

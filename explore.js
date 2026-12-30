@@ -82,15 +82,17 @@ function card(x,options={}){
   const tags=tagsOf(x).slice(0,2);
   const {brief,original,translation}=discover.eventSummary(x);
   const entry=storyGuide(x);
-  const lead=brief||entry?.rows[0]?.[1]||'';
-  const translatedTitle=entry?.title&&entry.title!==x.title;
+  const lead=entry?.linked?entry.rows[0][1]:brief||entry?.rows[0]?.[1]||'';
+  const leadLabel=entry?.linked?(entry.articleAutomatic?'外站自動摘要':'外站重點'):
+    entry?.external?'標題導讀':entry?.automatic&&!brief?'自動翻譯':'導讀';
+  const translatedTitle=entry&&displayTitle(x)!==x.title;
   const projectHit=x.release&&options.match==='中文譯文';
   const translated=projectHit?discoveryBrief(x):brief&&options.match!=='中文譯文'?'':translation;
   const snippet=options.match==='原文簡介'?body:original;
   const expanded=options.match==='中文譯文'||options.match==='版本說明'||openTranslations.has(x.id);
   const growth=discover.gain(x),since=x.starGainSince||x.commentGainSince;
-  const action=hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
-  const origin=hn&&!body&&!x.comments?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
+  const action=entry?.linked?'讀文章重點':hn&&!body?x.comments?'看討論':'閱讀與筆記':x.release?'看版本':'看重點';
+  const origin=hn&&!body&&!x.comments&&!entry?.linked?'讀原文':validUrl(x.url)?new URL(x.url).hostname.replace(/^www\./,''):'';
   return `<article class="news-card" data-id="${html(x.id)}">
     <div class="card-top">${sourceLabel(x)}
     <span class="event-time">${gh?html(type)+' · ':''}<span>${Number.isFinite(time)?taipeiTime.format(time):'—'}</span></span>
@@ -100,13 +102,13 @@ function card(x,options={}){
     ${options.archived?'<small>已封存</small>':''}
     ${options.libraryNote?'<p class="note-preview">筆記 · '+html(options.libraryNote)+'</p>':''}
     ${x.release?external(x.release.url,x.release.tag+' 版本說明'):''}
-    ${lead&&lead!==displayTitle(x)?'<p class="translated"><small>'+(entry?.automatic&&!brief?'自動翻譯':'導讀')+'</small> '+html(lead)+'</p>':''}
+    ${lead&&lead!==displayTitle(x)?'<p class="translated"><small>'+leadLabel+'</small> '+html(lead)+'</p>':''}
     ${entry&&(translatedTitle||snippet)?`<details class="card-translation" ${openTranslations.has(x.id)?'open':''}>
       <summary>查看原文</summary>${translatedTitle?'<p dir="auto"><strong>'+html(x.title)+'</strong></p>':''}
-      ${snippet?'<p dir="auto">'+html(snippet)+'</p>':''}</details>`:''}
+      ${entry.linked?'<p dir="auto">…'+html(entry.rows[0][2])+'…</p>':snippet?'<p dir="auto">'+html(snippet)+'</p>':''}</details>`:''}
     ${!entry&&snippet&&(!brief||options.match==='版本說明'||options.match==='原文簡介')?'<p dir="auto">'+html(snippet)+'</p>':''}
     ${!entry&&translated?'<details class="card-translation" '+(expanded?'open':'')+'><summary>'+(projectHit?'專案簡介機翻':'繁中機翻')+'</summary><p>'+html(translated)+'</p></details>':''}
-    ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments?'direct-read':'domain'):''}
+    ${hn||(!gh&&!x.release)?external(x.url,origin,hn&&!body&&!x.comments&&!entry?.linked?'direct-read':'domain'):''}
     ${others?articleLink(x,'同一篇文章有 '+(1+others)+' 個討論串','thread-count'):''}
     ${Number.isSafeInteger(growth)&&growth>0?'<small class="delta" title="'+taipeiTime.format(since)+' 至 '+taipeiTime.format(x.observedAt)+'">近期 +'+int(growth)+(gh?' 星':' 則留言')+'</small>':''}
     ${typeof options.match==='string'?'<small class="match">符合'+html(options.match)+'</small>':''}
@@ -123,7 +125,8 @@ function renderDigest(items,filtered){
   const list=digest.querySelector('.digest-list'),pages=digest.querySelector('.digest-pages');
   const stories=picks.map((x,n)=>{
     const {brief,original}=discover.eventSummary(x);
-    const summary=brief||storyGuide(x)?.rows[0]?.[1]||(storyGuide(x)?'':original)||discover.why(x);
+    const entry=storyGuide(x);
+    const summary=entry?.linked?entry.rows[0][1]:brief||entry?.rows[0]?.[1]||(entry?'':original)||discover.why(x);
     const title=(x.source==='gh'?x.title.split('/').pop():displayTitle(x))+(x.release?' '+x.release.tag:'');
     const context=x.source==='gh'?x.title.split('/')[0]:itemLabel(x);
     const meta=x.source==='hn'||x.source==='gh'?metricText(x):taipeiTime.format(discover.eventTime(x));

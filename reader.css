@@ -510,3 +510,69 @@
   .reading-aside:has(.history-chart) .reading-tools { margin-block:7px }
   #readerContent .reading-aside:has(.history-chart) .source-meta { padding-block:7px }
 }
+
+/* Stories linked from a discussion have their own source and visual identity. */
+#readerContent .linked-cover {
+  background:radial-gradient(ellipse at 85% 44%,#fff9de 0,transparent 40%),linear-gradient(115deg,#fff6ee,#ffdfd2);
+  border-color:#f1d7ce;
+}
+[data-theme=dark] #readerContent .linked-cover {
+  background:radial-gradient(ellipse at 85% 44%,#763549 0,transparent 39%),linear-gradient(115deg,#262037,#45233d);
+  border-color:#623e55;
+}
+.linked-cover::before { display:none }
+.dispatch-art {
+  position:absolute; pointer-events:none; width:42%; aspect-ratio:51/35;
+  right:0; top:50%; translate:0 -50%; background:url(art/dispatch.svg) center / contain no-repeat;
+}
+.dispatch-art i {
+  position:absolute; width:4%; aspect-ratio:1; border-radius:50%;
+  left:86%; top:31%; background:radial-gradient(circle at 30% 24%,#ffedab,#ff7150 45%,#d3465f 80%);
+  box-shadow:0 4px 8px #da45513d;
+}
+.dispatch-art i + i { left:35%; top:83%; width:2.5% }
+.article-origin, .article-origin > a, #readerContent .article-availability {
+  display:flex; align-items:center; gap:8px; color:var(--article-secondary);
+}
+.article-origin { justify-content:space-between; margin:-10px 0 2px; flex-wrap:wrap }
+.article-origin a { font-weight:590; font-size:14px; max-width:100%; min-height:44px; text-decoration:none }
+.article-origin a:hover span { text-decoration:underline; text-underline-offset:3px }
+#readerContent .article-origin button { color:var(--purple); font-size:14px; min-height:44px; padding:0 6px; margin-right:-5px; font-weight:650; border-radius:10px; border:0; background:transparent }
+#readerContent .article-origin button:is(:hover,[aria-expanded=true]) { background:var(--accent-wash) }
+#readerContent .article-availability { padding:21px 0; align-items:start; gap:11px; font-size:15px; line-height:1.75 }
+.article-availability svg { margin-top:4px; color:var(--purple) }
+.article-availability strong { color:var(--text) }
+#readerContent .quote blockquote[aria-label]::before { content:attr(aria-label); display:block; color:var(--muted); font-size:13px; font-weight:650; margin:0 0 4px }
+#linked-points .highlight:first-child h3 span { background:#ffebde; color:#a2341a }
+[data-theme=dark] #linked-points .highlight:first-child h3 span { background:#573342; color:#ffbc9d }
+#readerContent #readerFive:has(.article-origin) .topic-map button:first-child { --node:#ef7043 }
+#readerFive:has(.article-origin) .topic-map { background:linear-gradient(105deg,#ff936516,transparent),var(--panel2) }
+#readerContent #linked-points .quote blockquote { border-left:3px solid #ed865a }
+@media (max-width:700px) {
+  .dispatch-art { width:165px; translate:0; top:-1px; right:-8px }
+  .article-origin { margin-top:-8px }
+}
+@media (max-width:420px) { .dispatch-art { width:146px; top:4px } }
+@media (max-width:365px) { .dispatch-art { width:126px; top:11px } }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes unfold-paper {
+    0% { opacity:0; transform:rotate(-13deg) scale(.8) translateY(16px) }
+    74% { opacity:1; transform:rotate(2deg) scale(1.02) translateY(-3px) }
+    100% { transform:none }
+  }
+  @keyframes send-dot {
+    0% { transform:translate(-45%,135%) scale(.55); opacity:0 }
+    48% { transform:translate(35%,-135%) scale(1.1); opacity:1 }
+    100% { transform:none }
+  }
+  .dispatch-art { animation:unfold-paper .78s cubic-bezier(.2,.77,.34,1) both; transition:scale .38s ease }
+  .dispatch-art i { animation:send-dot 1.35s .32s both }
+  .dispatch-art i + i { animation-delay:.64s; animation-direction:alternate; animation-iteration-count:3 }
+  .linked-cover:is(:hover,:focus-within) .dispatch-art { scale:1.035 }
+  .article-origin button { transition:background-color .22s ease }
+  .article-origin a svg:last-child { transition:transform .24s ease }
+  .article-origin a:hover svg:last-child { transform:translate(3px,-3px) }
+  #readerContent .translated-comment { animation:reading-in .36s ease-out both }
+  #readerContent .translated-comment + .translated-comment { animation-delay:.1s }
+  .article-tools button[aria-pressed=true]:focus svg { animation:mark-saved .38s ease-out }
+}
