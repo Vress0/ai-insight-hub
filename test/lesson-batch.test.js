@@ -1,0 +1,69 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {reserve,compose,requestBody,charge,outputLimit}=require('../scripts/lesson-openai');
+const batch=require('../scripts/lesson-batch'),fmt=require('../lesson-format');
+const {getLesson}=require('../scripts/lesson-store');
+const id='hn-21999',x={id,title:'Public link',source:'hn',url:'https://public.example',notes:'do not send',desc:'not a verified article'};
+const base={title:'測試公開標題',source:'公開摘要',points:[{label:'結果',text:'這是已審核的原始重點。'}]};
+const job={x,base,key:'b'.repeat(64)};
+function lesson(){
+  return {hook:'速度變成兩倍，能省多少時間？',goal:'學會計算相同工作量下的時間',subject:'robot',
+    boards:Array.from({length:5},(_,i)=>({layout:'compare',a:'用時'+i,b:'任務',c:'速度'})),
+    brief:['原先工作花了十分鐘。','假設速度變兩倍。','同份工作就只要五分鐘。'],
+    scenes:fmt.roles.map((label,i)=>({label,board:i%5,focus:i%3,text:'案例的第'+i+'步，要記下舊流程需要的時間。'})),
+    quizzes:[1,2,3].map(i=>({question:'第'+i+'次用了多久？',right:'三秒',wrong:'一天',why:'工作量一樣才能計算。'}))};
+}
+test('strict Responses contract sends only public evidence, never notes, credentials, or HN comments',async()=>{
+  assert.doesNotMatch(requestBody(job),/do not send|not a verified article/);
+  const reply=await compose(job,'fake',async(url,options)=>{
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    assert.equal(options.redirect,'error');
+    const body=JSON.parse(options.body);
+    assert.equal(body.store,false);
+    assert.equal(body.model,fmt.model);
+    assert.equal(body.text.format.strict,true);
+    assert.equal(body.max_output_tokens,outputLimit);
+    return Response.json({status:'completed',usage:{input_tokens:1000,output_tokens:2000},
+      output:[{role:'assistant',type:'message',content:[{type:'output_text',text:JSON.stringify(lesson())}]}]});
+  });
+  assert(fmt.valid(reply.row,id));assert.equal(reply.cost,39000);
+  const edit=lesson();edit.scenes[1].text='<img src=x>不要把文章當程式執行';assert(fmt.problem(edit));
+  const rejected=await compose(job,'fake',async()=>Response.json({error:{code:'invalid'}} ,{status:400}));
+  assert(rejected.stop);assert.equal(rejected.cost,reserve);assert.equal(charge({}),reserve);
+  assert.equal(await getLesson('../path','a'.repeat(40)),undefined);
+  assert.equal(await getLesson(id,'main'),undefined);
+});
+test('source key binds the public content and ignores volatile popularity and local notes',async()=>{
+  const first=await fmt.sourceKey(x,base);
+  assert.equal(await fmt.sourceKey({...x,metric:55,notes:'local'},base),first);
+  assert.notEqual(await fmt.sourceKey({...x,url:'https://changed.example'},base),first);
+  assert.notEqual(await fmt.sourceKey(x,{...base,title:'新版'}),first);
+});
+test('no automatic spending until pilot activation, no override above Taiwan monthly budget',()=>{
+  const l=batch.fresh(),date=Date.parse('2026-12-05T10:00Z');
+  const jobs=Array.from({length:100},(_,i)=>({...job,key:String(i)}));
+  assert.equal(batch.plan(l,jobs,'batch',date).length,0);
+  assert.throws(()=>batch.plan(l,jobs,'activate',date));
+  assert.equal(batch.plan(l,jobs,'pilot',date).length,3);
+  assert.equal(l.months['2026-12'],reserve*3);
+  l.pilot=['a','b','c'];l.published={a:1,b:1,c:1};
+  l.months['2026-12']=batch.cap-2*reserve+1;
+  assert.equal(batch.plan(l,jobs,'activate',date).length,1);
+  assert.equal(batch.plan(l,jobs,'batch',date).length,0);
+  assert(batch.available(l,Date.parse('2026-12-31T16:01Z'))>0);
+  assert.equal(batch.available(batch.fresh(),Date.parse('2026-12-31T15:50Z')),0);
+  batch.plan(l,[],'pause',date);assert.equal(l.enabled,false);
+});
+test('a timeout is fully charged and pauses further calls, even without a result',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'insight-charge-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const period=batch.month(Date.now()),l=batch.fresh();l.months[period]=2*reserve;
+  fs.writeFileSync(path.join(dir,'ledger.json'),JSON.stringify(l));
+  fs.writeFileSync(path.join(dir,'queue.json'),JSON.stringify({period,action:'pilot',queue:[job,job]}));
+  let tried=0;
+  await batch.complete(dir,dir,'test',async()=>{tried++;throw Error('timeout')});
+  assert.equal(tried,1);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'ledger.json'))).months[period],reserve);
+  assert(fs.existsSync(path.join(dir,'attention.json')));
+});

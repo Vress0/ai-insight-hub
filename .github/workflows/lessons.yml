@@ -1,0 +1,88 @@
+name: Teach public articles
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "先驗收三篇，再啟用自動補齊。每月教學生成預算上限 20 美元。"
+        type: choice
+        options: [pilot, activate, batch, pause]
+        default: pilot
+        required: true
+  schedule:
+    - cron: '39 * * * *'
+  workflow_run:
+    workflows: ["Collect AI insights"]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: lesson-publication
+  cancel-in-progress: false
+jobs:
+  teach:
+    if: >-
+      github.repository == 'Vress0/ai-insight-hub' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_dispatch' || (github.actor == github.repository_owner && github.triggering_actor == github.repository_owner)) &&
+      (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check limits and persist reservation before spending
+        id: reserve
+        env:
+          ACTION: ${{ inputs.action || 'batch' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/library"
+          echo "STORE=$store" >> "$GITHUB_ENV"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --depth=1 origin refs/heads/insight-data
+          git cat-file blob FETCH_HEAD:feed.json > "$RUNNER_TEMP/feed.json"
+          remote=$(git ls-remote --heads origin refs/heads/insight-lessons)
+          init=existing
+          if [[ -n "$remote" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/insight-lessons
+            git worktree add --detach "$store" FETCH_HEAD
+          elif [[ "$ACTION" == pilot ]]; then
+            git worktree add --orphan -b insight-lessons "$store"
+            init=first
+          else
+            echo 'Pilot has not started.'
+            exit 0
+          fi
+          node scripts/lesson-batch.js plan "$store" "$RUNNER_TEMP" "$ACTION" "$init"
+          git -C "$store" add ledger.json
+          if ! git -C "$store" diff --cached --quiet; then
+            git -C "$store" commit -qm "Reserve lesson allowance or update schedule"
+            git -C "$store" push origin HEAD:refs/heads/insight-lessons
+          fi
+          if [[ -s "$RUNNER_TEMP/queue.json" ]]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Prepare bounded educational scripts and illustration plans
+        if: steps.reserve.outputs.ready == 'yes'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node scripts/lesson-batch.js generate "$STORE" "$RUNNER_TEMP"
+      - name: Publish completed lessons and settle usage
+        if: steps.reserve.outputs.ready == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$STORE" add ledger.json cards/
+          git -C "$STORE" commit --allow-empty -qm 'Save validated storyboards and usage'
+          revision=$(git -C "$STORE" rev-parse HEAD)
+          node scripts/lesson-batch.js publish "$STORE" "$RUNNER_TEMP" "$revision"
+          git -C "$STORE" add index.json
+          git -C "$STORE" commit -qm 'Point readers at immutable lesson files'
+          git -C "$STORE" push origin HEAD:refs/heads/insight-lessons
+          if [[ -f "$RUNNER_TEMP/attention.json" ]]; then
+            echo "::error::Check generation results and API quota before resuming."
+            exit 1
+          fi
