@@ -8,7 +8,7 @@
 
 1. 第一次使用先完成下方的安裝。用 Finder 開啟專案內的 `video-api/OpenAI-Video.command`，或在專案根目錄執行 `zsh video-api/OpenAI-Video.command`。
 2. 在終端機貼上 [OpenAI API 金鑰](https://platform.openai.com/api-keys)，按 Return。輸入不會顯示。若已設定環境變數 `OPENAI_API_KEY` 就不必再輸入。啟動器會嘗試載入最新公開文章快照，失敗時使用本機快照，不覆寫檔案。
-3. 保持終端機開啟，複製畫面顯示的「本機配音碼」。在同一台電腦開啟 `http://127.0.0.1:8787/studio#hn-51112857`，把 `#` 後的範例編號換成文章網址 `#reader/` 和 `?` 之間的文章編號。本機頁面只接受配音碼。請勿在網頁輸入 OpenAI 金鑰。
+3. 保持終端機開啟，複製畫面顯示的「本機配音碼」。在同一台電腦開啟 `http://127.0.0.1:8787/studio#hn-51112857`，把 `#` 後的範例編號換成文章網址 `#reader/` 和 `?` 之間的文章編號。預設為原理教學，改用實戰教學可開啟 `http://127.0.0.1:8787/studio#hn-51112857?mode=practice`。本機頁面只接受配音碼。請勿在網頁輸入 OpenAI 金鑰。
 4. 核對講稿，貼上本機配音碼，按「使用 OpenAI 生成有聲 MP4」。完成後試聽、下載。結束時回到終端機按 Control+C。要使用後來新增的文章，請重新啟動。
 
 按下生成才會傳送繁中標題與各段重點給 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，使用 `gpt-realtime-2.1-mini` 逐段合成台灣華語旁白。需有模型權限與可用 API 額度，[API 費用與 ChatGPT 訂閱分開](https://developers.openai.com/api/docs/quickstart)。中斷或重試仍可能產生費用。旁白可能讀錯或改詞，分享前請確認專有名詞、數字與原意。成片標明「AI 合成旁白」。
@@ -46,7 +46,7 @@ node video-api/server.js
 ```sh
 curl --fail --show-error http://127.0.0.1:8787/v1/videos \
   --header 'Content-Type: application/json' \
-  --data '{"articleId":"hn-51112857"}' \
+  --data '{"articleId":"hn-51112857","mode":"quick"}' \
   --output insight.mp4
 ```
 
@@ -109,13 +109,20 @@ curl --fail --show-error http://127.0.0.1:8787/v1/storyboards \
   --output storyboard.json
 ```
 
-回傳的 `scenes` 陣列以片頭開始，每段有 `label`、`text`、`start` 和 `end`。起訖和總長 `duration` 以秒計。可在後端將各段文字和長度轉成供應商的請求格式。文章文字屬於外部內容，請當成資料處理。若需要服務金鑰，請只放在後端環境變數。分鏡端點不會向 OpenAI 發送請求。
+回傳的 `scenes` 陣列以片頭開始，每段有 `label`、`text`、`start` 和 `end`。起訖和總長 `duration` 以秒計，生成旁白後會依各段音檔長度調整。可在後端將各段文字和長度轉成供應商的請求格式。文章文字屬於外部內容，請當成資料處理。若需要服務金鑰，請只放在後端環境變數。分鏡端點不會向 OpenAI 發送請求。
 
 ## 介面與限制
 
-三個 API 端點都只接受 POST 和一個 `articleId` 欄位，JSON 上限為 256 位元組。服務會在本機快照中核對來源和編號，使用已收錄的繁中導讀與 README 重點。外部網址、任意文字、檔案、指令和其他欄位都不接受。
+三個 API 端點都只接受 POST，JSON 上限為 256 位元組。必須提供 `articleId`，另可指定下列欄位。
 
-服務只監聽 `127.0.0.1:8787`，檢查 Host 與 Origin，不開放跨來源瀏覽器呼叫。請勿公開轉送連接埠。本機程式可直接要求無聲影片和分鏡，有聲影片需要額外驗證。每次只處理一支影片。無聲版片長上限 60 秒，處理時限 120 秒。有聲版片長上限 120 秒，處理時限 300 秒。連線中斷或逾時會取消渲染並清除暫存檔。
+| 欄位 | 用途 |
+| --- | --- |
+| `mode` | `quick` 快速新知、`principle` 原理教學（預設）或 `practice` 實戰教學。 |
+| `lessonRevision` | 教學資料的 40 碼小寫 Git 版本。請從網站的影片設定複製符合該篇文章的指令。未指定時使用內建教學。 |
+
+服務會在本機快照中核對來源和編號。指定教學版本時，會從該版本讀取分鏡，核對文章內容是否相符。若原文或版本已變動，請重新抓取快照並核對講稿。外部網址、任意文字、檔案、指令和其他欄位都不接受。GitHub Actions 會在配音前固定講稿與分鏡，確保影片使用相同版本。
+
+服務只監聽 `127.0.0.1:8787`，檢查 Host 與 Origin，不開放跨來源瀏覽器呼叫。請勿公開轉送連接埠。本機程式可直接要求無聲影片和分鏡，有聲影片需要額外驗證。每次只處理一支影片，含片頭最多 30 段。無聲版片長上限 360 秒，處理時限 12 分鐘。有聲版片長上限 480 秒，處理時限 21 分鐘。這些上限預留了較慢語速與轉場時間。連線中斷或逾時會取消本機渲染並清除暫存檔。
 
 | HTTP 狀態 | 處理方式 |
 | --- | --- |

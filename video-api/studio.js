@@ -3,12 +3,16 @@
 (async()=>{
   if(!['127.0.0.1','localhost'].includes(location.hostname)||location.pathname!=='/studio')return;
   const $=id=>document.getElementById(id);
-  const articleId=location.hash.slice(1);
+  const [articleId,query]=location.hash.slice(1).split('?');
   if(!articleId)return;
+  const params=new URLSearchParams(query);
+  const mode=params.get('mode')??'principle';
+  const lessonRevision=params.get('lessonRevision')??undefined;
+  const requestBody=JSON.stringify({articleId,mode,lessonRevision});
   const send=async(path,token)=>{
     const headers={'Content-Type':'application/json'};
     if(token)headers.Authorization='Bearer '+token;
-    const res=await fetch('/v1/'+path,{method:'POST',headers,body:JSON.stringify({articleId})});
+    const res=await fetch('/v1/'+path,{method:'POST',headers,body:requestBody});
     if(!res.ok){
       const messages={
         openai_not_configured:'請在終端機設定 OPENAI_API_KEY 並重新啟動本機服務。',
@@ -33,7 +37,8 @@
       li.textContent=text;
       $('lines').append(li);
     }
-    message.textContent=script.source+' · '+script.scenes.length+' 段旁白 · 直式 720p';
+    const label={quick:'快速新知',principle:'原理教學',practice:'實戰教學'}[mode];
+    message.textContent=script.source+' · '+label+' · '+script.scenes.length+' 段旁白 · 直式 720p';
     $('review').hidden=false;
   }catch(err){message.textContent=err.message;return}
   make.onclick=async()=>{
@@ -51,7 +56,7 @@
       const file=URL.createObjectURL(await res.blob());
       $('review').hidden=true;
       $('player').src=$('download').href=file;
-      $('download').download='insight-'+articleId+'-voice.mp4';
+      $('download').download='insight-'+articleId+'-'+mode+'-voice.mp4';
       $('download').hidden=$('player').hidden=false;
       message.textContent='有聲影片已完成，旁白由 AI 合成。';
     }catch(err){message.textContent=err.message;make.disabled=false}

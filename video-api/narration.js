@@ -1,5 +1,6 @@
 'use strict';
 
+const {checkScript, maxSeconds, validMode} = require('./limits.js');
 const ENDPOINT = 'wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini';
 const BYTES_PER_SECOND = 24000 * 2; // mono PCM16 LE
 // Only these delivery notes enter the instructions. Keep the full article text
@@ -64,12 +65,13 @@ function connectOpenAI() {
   });
 }
 
-async function narrate(story, signal, {connect = connectOpenAI, timeoutMs = 100000, voice = 'marin'} = {}) {
+async function narrate(story, signal, {connect = connectOpenAI, timeoutMs, voice = 'marin'} = {}) {
   signal?.throwIfAborted();
   if (typeof voice !== 'string' || !Object.hasOwn(DELIVERY, voice)) throw failure();
-  if (!Array.isArray(story?.points) || !story.points.length || story.points.length > 4) throw failure();
+  if (!checkScript(story)) throw failure();
   const lines = [story.title, ...story.points.map(p => p?.text)];
-  if (lines.some(s => typeof s !== 'string' || !s.trim() || s.length > 160)) throw failure();
+  const maxSpeech = validMode(story.mode) ? maxSeconds - lines.length : 100;
+  timeoutMs ??= validMode(story.mode) ? 480000 : 100000;
 
   const socket = connect();
   const clips = [];
@@ -115,7 +117,7 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs = 1000
         const chunk = Buffer.from(event.delta, 'base64');
         bytes += chunk.length;
         total += chunk.length;
-        if (bytes > 30 * BYTES_PER_SECOND || total > 100 * BYTES_PER_SECOND ||
+        if (bytes > 30 * BYTES_PER_SECOND || total > maxSpeech * BYTES_PER_SECOND ||
             chunk.toString('base64') !== event.delta) return fail();
         chunks.push(chunk);
       } else if (event.type === 'response.done') {

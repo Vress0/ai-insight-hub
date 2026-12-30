@@ -1,0 +1,57 @@
+.lesson-modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:var(--chip)}
+.lesson-modes button { border:none;background:transparent;padding:8px 2px;border-radius:12px;min-height:44px;font:inherit;font-size:15px;line-height:1.45;font-weight:750;color:var(--muted);cursor:pointer }
+.lesson-modes small { display:block;font-size:12px;font-weight:550;opacity:.94 }
+.lesson-modes button[aria-pressed=true],.lesson-watch { background:#5239bc;color:#fff;box-shadow:0 3px 8px #32119325 }
+.lesson-modes button:disabled { cursor:wait;opacity:.62 }
+#filmCredit { font-size:13px;margin:6px 0 0;color:var(--muted) }
+#filmChapters { max-height:clamp(135px,23dvh,240px);overflow:auto;scrollbar-width:thin }
+#lessonPanel { background:var(--panel);border:1px solid var(--line);padding:clamp(14px,4vw,25px);border-radius:22px;margin:24px 0;color:var(--text);overflow-wrap:anywhere }
+#lessonPanel h3 { font-size:clamp(19px,3vw,24px);font-weight:800;line-height:1.45;margin:22px 0 6px }
+#lessonPanel p { margin:0;line-height:1.7 }
+.lesson-launch { display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0 }
+.lesson-launch small { color:var(--muted);font-size:13px }
+.lesson-watch { padding:10px 18px;border-radius:14px;border:0;min-height:46px;font-size:15px;font-weight:700;cursor:pointer }
+.lesson-watch:before { content:'';display:inline-block;margin-right:8px;width:10px;height:12px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%) }
+.lesson-notes { border-top:1px solid var(--line);padding-top:6px }
+.lesson-notes summary { color:var(--purple);cursor:pointer;font-size:15px;font-weight:700;line-height:44px }
+.lesson-notes ol { margin:0 0 18px;padding-left:26px }
+.lesson-notes li { padding:10px 0 10px 5px }
+.lesson-notes li::marker,.lesson-notes strong { color:var(--purple);font-weight:750 }
+#lessonPanel .lesson-question { background:var(--chip);border-radius:16px;padding:16px }
+#lessonPanel .lesson-question h3 { font-size:18px;margin:0 0 14px }
+#lessonPanel .lesson-choices { display:flex;flex-wrap:wrap;gap:10px }
+#lessonPanel .lesson-choices button { flex:1 1 158px;color:var(--text);background:var(--panel);font:inherit;font-size:15px;border:1px solid var(--line);border-radius:13px;padding:10px;cursor:pointer;min-height:46px }
+#lessonPanel .lesson-choices .correct { color:#123b2e;background:#9bf2cf;border-color:#46b592 }
+#lessonPanel .lesson-choices .incorrect { color:#5f1935;background:#ffd4e0;border-color:#e07d9d }
+#lessonPanel .lesson-feedback:not(:empty) { margin-top:12px }
+.lesson-feedback:empty { display:none }
+#page-shorts .reel-top h1.sr-only { position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%) }
+#reelModes { pointer-events:auto;background:var(--ink);border-radius:100px;justify-self:center;width:min(208px,calc(100% - 12px));gap:0;padding:3px }
+#page-shorts #reelModes button { background:transparent;color:#fff;font-weight:800;white-space:nowrap;box-shadow:none;border:none;min-height:40px;font-size:15px;border-radius:50px }
+#page-shorts #reelModes button[aria-pressed=true] { background:var(--gold);color:var(--ink) }
+#page-shorts #reelModes button:focus-visible { outline:3px solid #aa95ff }
+#reelCount { color:#574c62;font-size:12px;font-weight:750;letter-spacing:-.02em;white-space:nowrap }
+#reelTrack { min-width:0;gap:3px;overflow-x:auto;scrollbar-width:none }
+#reelTrack::-webkit-scrollbar { display:none }
+#reelTrack button { min-width:15px;flex:1 0 15px }
+#reelTrack button[aria-pressed=true]:before { background:#f3be39 }
+#page-shorts .reel-meta { gap:10px }
+#page-shorts .reel-meta .quiz-entry { background:#d3c4ff;box-shadow:2px 2px var(--ink) }
+#page-shorts .reel-quiz button { line-height:1.4;overflow-wrap:anywhere }
+@media (max-width:400px) {
+  #lessonPanel .lesson-modes button { font-size:14px }
+  #lessonPanel .lesson-modes small { font-size:11px }
+  #lessonPanel .lesson-launch { gap:8px }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #reelModes { width:min(208px,calc(100% - 6px)) }
+  #page-shorts #reelModes button { font-size:13px }
+}
+@media (orientation:portrait) and (max-height:650px) {
+  #page-shorts .reel-item:has(.reel-quiz) .reel-meta { display:flex }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-copy { display:none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lesson-modes button { transition:background .16s,color .16s }
+  .lesson-feedback:not(:empty) { animation:paper-in .22s ease-out }
+}

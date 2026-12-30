@@ -60,3 +60,12 @@ test('child processes receive only selected system variables', () => {
     OPENAI_API_KEY: 'fake', OTHER_SECRET: 'private', NODE_OPTIONS: 'unexpected'}),
   {PATH: '/bin', HOME: '/user', LANG: 'zh_TW.UTF-8'});
 });
+
+test('a five-minute lesson preserves chapter timing through the last audio sample', () => {
+  const lesson={...story,mode:'practice',points:Array(19).fill(story.points[0]),sceneSeconds:Array(20).fill(15)};
+  const plan=narration(lesson,Array(20).fill(clip));
+  assert.equal(plan.count,24*300);
+  assert.equal(plan.pcm.length,bytesPerSecond*300);
+  assert.equal(plan.pcm.at(285*bytesPerSecond+9600),1);
+  assert.throws(()=>narration({...lesson,sceneSeconds:Array(20).fill(25)},Array(20).fill(clip)),/Invalid duration/);
+});

@@ -42,7 +42,7 @@
     return !!row&&row.version===version&&row.model===model&&row.id===id&&
       typeof row.key==='string'&&/^[a-f0-9]{64}$/.test(row.key)&&!problem(row.plan);
   }
-  const api={version,model,layouts,subjects,modes,root,revision,roles,sourceKey,safe,problem,valid};
+  const api={version,model,layouts,subjects,modes,root,revision,roles,input,sourceKey,safe,problem,valid};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else globalThis.InsightLessonFormat=api;
 })();

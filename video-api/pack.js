@@ -6,6 +6,7 @@ const {tmpdir} = require('node:os');
 const {join} = require('node:path');
 const {promisify} = require('node:util');
 const {childEnv} = require('./render.js');
+const {maxScenes} = require('./limits.js');
 
 const run = promisify(execFile);
 const RATE = 24000;
@@ -43,8 +44,8 @@ function prepare(pcm) {
 }
 
 async function pack(clips) {
-  if (!Array.isArray(clips) || clips.length < 1 || clips.length > 5)
-    throw Error('Expected one to five clips');
+  if (!Array.isArray(clips) || clips.length < 1 || clips.length > maxScenes)
+    throw Error('Invalid number of clips');
   const tracks = Array.from(clips, prepare);
   const cwd = await mkdtemp(join(tmpdir(), 'ai-voice-'));
   try {

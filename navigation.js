@@ -38,6 +38,7 @@ function switchView(view){
     history.pushState({view,from:state.view,item:x?.id},'',hash);
   }
   if(state.view==='shorts'&&view!=='shorts')InsightShorts.close();
+  if(state.view==='reader'&&view!=='reader')LessonUI.quiet();
   state.view=view;
   for(const section of document.querySelectorAll('.page'))section.classList.toggle('active',section.id==='page-'+view);
   for(const nav of document.querySelectorAll('[data-nav]')){

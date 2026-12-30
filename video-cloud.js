@@ -99,6 +99,10 @@
     try{await record('delete');return true}catch{return false}
   }
   const jobs=new Map(),pending=new Map();
+  // Two modes can share spoken lines but differ in visuals and pacing.
+  function jobKey(story,hash,voice){
+    return hash+voice+(story?.mode?'.'+story.mode+'.'+(story.lessonKey||''):'');
+  }
   const runHistoryKey=dbName+'.runs';
   const recent=task=>Number.isSafeInteger(task?.id)&&task.id>0&&Number.isFinite(task.at)&&
     task.at<=Date.now()&&Date.now()-task.at<23*3600000;
@@ -144,7 +148,7 @@
       headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',
         'X-GitHub-Api-Version':'2026-03-10',...(body?{'Content-Type':'application/json'}:{})},
       body:body?JSON.stringify(body):undefined,
-      signal:AbortSignal.any([signal,AbortSignal.timeout(file?90000:25000)])
+      signal:AbortSignal.any([signal,AbortSignal.timeout(file?180000:25000)])
     });
     if(await limited(result))throw Error(slowDown);
     if(result.status===401||result.status===403){
@@ -195,9 +199,13 @@
   });
   async function generate({story,hash,voice,signal,report}){
     await ready;
+    const {mode,lessonRevision,lessonKey}=story;
     if(!authorized()||!InsightVoice.isId(story.id)||!['studio',...InsightVoice.voices].includes(voice)||
+        (mode!==undefined&&!['quick','principle','practice'].includes(mode))||
+        (lessonRevision!==undefined&&(!mode||typeof lessonRevision!=='string'||!/^[a-f0-9]{40}$/.test(lessonRevision)))||
+        (lessonKey!==undefined&&(!mode||typeof lessonKey!=='string'||!/^[a-f0-9]{16,64}$/.test(lessonKey)))||
         await InsightVoice.key(story)!==hash)throw Error('請重新開啟文章並確認授權。');
-    const key=hash+voice;
+    const key=jobKey(story,hash,voice);
     let task=previous(key);
     if(!task){
       report('正在送出這篇文章的配音工作…');
@@ -207,7 +215,7 @@
         // Closing the dialog stops polling. Preserve the run ID if GitHub
         // accepts a request while the user is closing or reopening it.
         const submit=request(workflow,{signal:AbortSignal.timeout(25000),body:{ref:'main',inputs:{
-          article_id:story.id,voice,script_key:hash
+          article_id:story.id,voice,script_key:hash,mode,lesson_revision:lessonRevision,lesson_key:lessonKey
         }}}).then(result=>{
           const id=result.workflow_run_id;
           if(!Number.isSafeInteger(id)||id<1)throw Error('請到 GitHub 確認工作是否已建立，避免重複扣款。');
@@ -221,7 +229,7 @@
       signal.throwIfAborted();
     }
     const url=runURL(task.id);
-    const end=Date.now()+14*60000;
+    const end=Date.now()+34*60000;
     while(true){
       report('雲端製作中，可切換分頁。完成後會保留一天。',url);
       const run=await request('runs/'+task.id,{signal});
@@ -238,10 +246,10 @@
     report('正在取回影片…',url);
     const results=await request('runs/'+task.id+'/artifacts',{signal});
     const artifact=results.artifacts?.find(item=>item.name==='insight.mp4'&&!item.expired);
-    if(!Number.isSafeInteger(artifact?.id)||artifact.size_in_bytes>36*1024*1024)throw Error('請從 GitHub 執行紀錄下載影片。');
+    if(!Number.isSafeInteger(artifact?.id)||artifact.size_in_bytes>96*1024*1024)throw Error('請從 GitHub 執行紀錄下載影片。');
     try{
       const file=await request('artifacts/'+artifact.id+'/zip',{signal,file:true});
-      if(file.size<1024||file.size>36*1024*1024||await file.slice(4,8).text()!=='ftyp')throw Error();
+      if(file.size<1024||file.size>96*1024*1024||await file.slice(4,8).text()!=='ftyp')throw Error();
       return file.slice(0,file.size,'video/mp4');
     }catch{
       signal.throwIfAborted();
@@ -249,5 +257,5 @@
       return null;
     }
   }
-  globalThis.InsightCloud={ready,authorize,authorized,isRemembered,logout,previous,generate};
+  globalThis.InsightCloud={ready,authorize,authorized,isRemembered,logout,jobKey,previous,generate};
 })();

@@ -81,6 +81,26 @@ test('denies foreign hosts, origins, unsupported methods, routes, and input befo
   assert.equal(findStory.mock.callCount(), 0);
 });
 
+test('the local studio defaults to principle and pins an optional lesson revision for all routes', async t => {
+  const token='unit-test-local-only-authorization';
+  const revision='b'.repeat(40);
+  const findStory=t.mock.fn(id=>({id,title:'教學',source:'快訊',points:[{label:'例子',text:'試算。'}]}));
+  const request=await setup(t,{findStory,token,enabled:true,voice:()=>[Buffer.alloc(2)]});
+  assert.equal((await request()).status,200);
+  assert.deepEqual(findStory.mock.calls[0].arguments,['hn-51112857','principle',undefined]);
+  for(const path of ['/v1/storyboards','/v1/videos','/v1/narrated-videos']){
+    const body=JSON.stringify({mode:'practice',articleId:'hn-51112857',lessonRevision:revision});
+    assert.equal((await request({path,body,headers:{Authorization:'Bearer '+token}})).status,200);
+    assert.deepEqual(findStory.mock.calls.at(-1).arguments,['hn-51112857','practice',revision]);
+  }
+  for(const body of ['{"articleId":"hn-1","mode":"quick","mode":"practice"}',
+    '{"articleId":"hn-1","mode":"arbitrary"}','{"articleId":"hn-1","mode":null}',
+    '{"articleId":"hn-1","lessonRevision":"main"}','{"articleId":"hn-1","lessonRevision":"../path"}']){
+    assert.equal((await request({body})).status,400);
+  }
+  assert.equal(findStory.mock.callCount(),4);
+});
+
 test('missing articles, insufficient content, and rendering errors do not leak data', async t => {
   const request = await setup(t, {
     findStory: id => ({'gh-1': null, 'tw-0123456789abcdef0123': {id}})[id],

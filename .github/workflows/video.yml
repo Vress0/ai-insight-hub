@@ -1,5 +1,5 @@
 name: Article video
-run-name: "Article video · ${{ inputs.article_id }} · ${{ inputs.voice }}"
+run-name: "Article video · ${{ inputs.article_id }} · ${{ inputs.mode }} · ${{ inputs.voice }}"
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +17,20 @@ on:
         description: "網站自動填入講稿版本。手動執行可留空。"
         type: string
         required: false
+      mode:
+        description: "quick 快速新知、principle 原理教學、practice 實戰教學"
+        type: choice
+        options: [quick, principle, practice]
+        default: principle
+        required: true
+      lesson_revision:
+        description: "教學資料的 Git 版本，網站自動填入。留空會使用內建教學。"
+        type: string
+        required: false
+      lesson_key:
+        description: "網站自動填入教學來源識別碼。手動執行可留空。"
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -26,11 +40,14 @@ jobs:
   video:
     if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 32
     env:
       ARTICLE_ID: ${{ inputs.article_id }}
       VOICE: ${{ inputs.voice }}
       SCRIPT_KEY: ${{ inputs.script_key }}
+      LESSON_MODE: ${{ inputs.mode }}
+      LESSON_REVISION: ${{ inputs.lesson_revision }}
+      LESSON_KEY: ${{ inputs.lesson_key }}
       WORK: ${{ github.workspace }}/article-video
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -76,7 +93,11 @@ jobs:
         run: |
           node video-api/cloud.js render "$WORK"
           ffprobe -v error -show_entries stream=codec_name,width,height,duration -of json "$WORK/insight.mp4" | tee "$WORK/check.json"
-          jq -e 'any(.streams[]; .codec_name == "h264" and .width == 720 and .height == 1280) and any(.streams[]; .codec_name == "aac")' "$WORK/check.json"
+          jq -e '
+            (.streams[] | select(.codec_name == "h264" and .width == 720 and .height == 1280) | .duration | tonumber) as $video |
+            (.streams[] | select(.codec_name == "aac") | .duration | tonumber) as $audio |
+            ($video > 0 and $video <= 480 and $audio > 0 and ($video - $audio) < 0.1 and ($audio - $video) < 0.1)
+          ' "$WORK/check.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: ${{ env.WORK }}/insight.mp4

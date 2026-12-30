@@ -95,6 +95,20 @@ test('invalid scripts and pre-cancelled jobs never connect', async () => {
   await assert.rejects(narrate(story, AbortSignal.abort(), options), {name: 'AbortError'});
 });
 
+test('a practice lesson can include 30 voice cues and rejects an oversized lesson before connecting', async t => {
+  const input={...story,mode:'practice',points:Array.from({length:29},(_,i)=>({text:'第'+(i+1)+'個練習。'}))};
+  const {socket,result}=setup(t,{input});
+  for(let i=0;i<30;i++){
+    assert.equal(socket.sent.length,i+1);
+    socket.audio([1,0]);socket.done();
+  }
+  assert.equal((await result).length,30);
+  for(const invalid of [{...input,points:[...input.points,input.points[0]]},
+    {...input,mode:'untrusted'},{...input,points:[{text:'字'.repeat(81)}]}]){
+    await assert.rejects(narrate(invalid,undefined,{connect:()=>assert.fail('unexpected connection')}),failed);
+  }
+});
+
 test('cancellation interrupts a partially received clip', async t => {
   const {socket, controller, result} = setup(t);
   socket.audio([1, 2]);

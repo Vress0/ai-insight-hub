@@ -7,7 +7,7 @@ function setupVideo(load){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let pending,story,ctx,shots,duration,position=0,frame,job,download;
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const ready=()=>pending??=Promise.all([load('video-render'),load('video-export'),load('video-voice'),load('video-cloud')])
+  const ready=()=>pending??=Promise.all([load('video-render'),load('video-export'),load('video-cloud')])
     .then(()=>Promise.all([InsightCloud.ready,InsightVideoRender.prepare()]))
     .catch(error=>{pending=null;throw error});
   function pause(){
@@ -28,7 +28,10 @@ function setupVideo(load){
       chapters.dataset.shot=current;
       Array.from(chapters.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current)));
       const selected=chapters.children[current];
-      if(chapters.scrollWidth>chapters.clientWidth){
+      if(chapters.scrollHeight>chapters.clientHeight&&chapters.clientHeight>0){
+        chapters.scrollTop+=selected.getBoundingClientRect().top-chapters.getBoundingClientRect().top-
+          (chapters.clientHeight-selected.offsetHeight)/2;
+      }else if(chapters.scrollWidth>chapters.clientWidth){
         chapters.scrollLeft+=selected.getBoundingClientRect().left-chapters.getBoundingClientRect().left-
           (chapters.clientWidth-selected.offsetWidth)/2;
       }
@@ -84,7 +87,7 @@ function setupVideo(load){
   let hash,prepared,base,previewAudio,login,cloudJob=false;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
   let library;
-  const catalogue=()=>library??=fetch('voices/index.json?v=20261230l3',{signal:AbortSignal.timeout(5500)})
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230m1',{signal:AbortSignal.timeout(5500)})
     .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
     .catch(()=>{library=null;return []});
   async function sampleFor(article){
@@ -142,7 +145,7 @@ function setupVideo(load){
     const voice=speaker.value;
     const silent=voice==='silent',paid=InsightVoice.voices.includes(voice);
     const mode=$('voiceMode');
-    const task=InsightCloud.previous(hash+voice);
+    const task=InsightCloud.previous(InsightCloud.jobKey(base,hash,voice));
     listen.hidden=!['studio','marin'].includes(voice);
     listen.setAttribute('aria-label',cached()?'試聽本文的片頭':'試聽範例聲線');
     showAccess();
@@ -164,7 +167,7 @@ function setupVideo(load){
         runLink.textContent='查看雲端進度 ↗';
       }
     }
-    if(base.headlineOnly)mode.textContent='僅含快訊，不含內文摘要。'+mode.textContent;
+    if(base.headlineOnly)mode.textContent='僅含延伸練習，沒有內文摘要。'+mode.textContent;
   }
   function layout(version){
     story=version;
@@ -244,6 +247,7 @@ function setupVideo(load){
   };
 
   function busy(value){
+    for(const b of $('filmModes').children)b.disabled=value;
     play.disabled=seek.disabled=zoom.disabled=speaker.disabled=listen.disabled=value;
     for(const button of chapters.children)button.disabled=value;
     progress.hidden=cancel.hidden=!value;
@@ -307,7 +311,7 @@ function setupVideo(load){
       if(job!==work||!blob)return;
       download=URL.createObjectURL(blob);
       const type=blob.type.startsWith('video/mp4')?'mp4':'webm';
-      save.download='insight-'+story.id+'-'+speaker.value+'.'+type;
+      save.download='insight-'+story.id+'-'+story.mode+'-'+speaker.value+'.'+type;
       save.href=download;
       save.textContent='下載 '+type.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB';
       save.hidden=false;
@@ -346,7 +350,7 @@ function setupVideo(load){
     api.open=false;
     api.hidden=!/^(?:(?:gh|hn)-[1-9]\d{0,19}|(?:official|research|tw)-[a-f0-9]{20})$/.test(id);
 
-    code.textContent=api.hidden?'':"curl --fail http://127.0.0.1:8787/v1/videos \\\n  -H 'Content-Type: application/json' \\\n  -d '"+JSON.stringify({articleId:id})+"' \\\n  -o "+id+".mp4";
+    code.textContent=api.hidden?'':"curl --fail http://127.0.0.1:8787/v1/videos \\\n  -H 'Content-Type: application/json' \\\n  -d '"+JSON.stringify({articleId:id,mode:story.mode,lessonRevision:/^[a-f0-9]{40}$/.test(story.lessonRevision)?story.lessonRevision:undefined})+"' \\\n  -o "+id+".mp4";
     copy.textContent='複製指令';
     copy.onclick=async()=>{
       try{await navigator.clipboard.writeText(code.textContent);copy.textContent='已複製指令'}
@@ -383,16 +387,22 @@ function setupVideo(load){
     chapters.replaceChildren();
     ctx?.clearRect(0,0,canvas.width,canvas.height);
   }
-  async function open(item=openArticle,quickButton=null){
-    if(dialog.open)return;
+  let editing;
+  document.addEventListener('lessonmode',()=>{
+    if(dialog.open&&editing&&!job)open(editing,null,true);
+  });
+  async function open(item=openArticle,quickButton=null,switchMode=false){
+    if(dialog.open&&!switchMode)return;
+    LessonUI.quiet();
+    editing=item;
     // A different tab can change the preference between painting and tapping.
     // Never dispatch a paid job unless its voice and price warning were shown.
-    const choice=preferred();
+    const choice=switchMode?speaker.value:preferred();
     const quick=quickButton&&quickButton.textContent.trim()===quickLabel(choice);
     clear();
     let current=story=videoStoryFor(item);
     if(!current){notify('這篇文章暫時沒有足夠的繁中重點。');return}
-    setupCommand(story.id);
+    $('filmCredit').textContent='正在載入分鏡…';
     make.hidden=false;
     cancel.hidden=progress.hidden=true;
     play.disabled=seek.disabled=zoom.disabled=make.disabled=speaker.disabled=true;
@@ -402,12 +412,14 @@ function setupVideo(load){
     seek.value=0;
     $('filmTime').textContent='';
     status.textContent='正在準備預覽…';
-    dialog.showModal();
+    if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
     try{
-      await Promise.all([ready(),item.source==='gh'&&ensureVideoReadmes()]);
+      await Promise.all([ready(),LessonUI.ensure(item)]);
       if(current!==story||!dialog.open)return;
       current=story=videoStoryFor(item)||current;
+      setupCommand(story.id);
+      $('filmCredit').textContent=LessonUI.bio(story)+' · '+(story.points.length+1)+' 個分鏡 · 預覽不含旁白';
       ctx=canvas.getContext('2d',{alpha:false});
       const script=InsightVideoRender.storyboard(story);
       const [digest,index]=await Promise.all([InsightVoice.key(current),catalogue()]);
@@ -417,7 +429,7 @@ function setupVideo(load){
       base=story;
       speaker.value=choice||(hash===marinSample&&InsightVideoExport.supported(true)?'marin':'studio');
       json.href=URL.createObjectURL(new Blob([JSON.stringify(script,null,2)],{type:'application/json'}));
-      json.download='insight-'+story.id+'.json';
+      json.download='insight-'+story.id+'-'+story.mode+'.json';
       json.hidden=false;
       layout(base);
       busy(false);

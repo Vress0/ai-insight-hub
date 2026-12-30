@@ -41,7 +41,19 @@ function setupShorts(){
       const linked=lookup(viewID);
       if(linked&&linked.source!=='manual')ordered.unshift(linked);
     }
-    return [...ordered,...entries.values()].map(item=>({item,story:videoStoryFor(item)})).filter(x=>x.story);
+    return [...ordered,...entries.values()].filter(item=>baseVideoStory(item)).map(item=>({item}));
+  }
+  function lesson(i){
+    const entry=items[i];
+    if(!entry)return;
+    if(entry.story?.mode!==LessonUI.mode)entry.story=videoStoryFor(entry.item);
+    return entry.story;
+  }
+  function hydrate(entry){
+    return entry.promise??=LessonUI.ensure(entry.item).then(()=>{
+      entry.hydrated=true;
+      entry.story=videoStoryFor(entry.item);
+    });
   }
   function bookmark(){
     if(!story)return;
@@ -50,41 +62,20 @@ function setupShorts(){
     save.title=active?'取消收藏':'收藏文章';
   }
   function populate(i){
-    const el=list.children[i],s=items[i].story;
+    const el=list.children[i];
     el.innerHTML='<div class="reel-art"><div class="reel-picture"></div>'+
       '<i></i><i></i></div><div class="reel-paper">'+
       '<div class="reel-meta"><b></b><span></span></div><div class="reel-copy"></div></div>';
-    el.querySelector('b').textContent=s.source;
-    el.querySelector('.reel-meta span').textContent=(s.headlineOnly?s.points[0].label+' · ':s.automatic?'自動整理 · ':'')+s.domain;
+    const test=document.createElement('button');
+    test.className='quiz-entry';
+    el.querySelector('.reel-meta').append(test);
     copy(i,0);
     live.add(i);
   }
-  // A short transfer question stays inside the illustration. Swiping still works.
-  function quiz(i,art,values){
-    const [prompt,yes,no,why]=values;
-    const card=document.createElement('section');
-    card.className='reel-quiz';
-    card.setAttribute('aria-label','換你試試');
-    const question=document.createElement('h3'),answers=document.createElement('div'),feedback=document.createElement('p');
-    question.textContent=prompt;
-    feedback.setAttribute('role','status');
-    card.append(question,answers,feedback);
-    for(const text of (i%2?[no,yes]:[yes,no])){
-      const option=document.createElement('button');
-      option.textContent=text;
-      option.onclick=()=>{
-        for(const child of answers.children)child.className=child.textContent===yes?'correct':'';
-        if(text!==yes)option.className='incorrect';
-        feedback.textContent=(text===yes?'答對了！':'再想一下。')+why;
-      };
-      answers.append(option);
-    }
-    list.children[i].querySelector('.quiz-entry')?.remove();
-    art.append(card);
-    $('reelLive').textContent='換你試試。'+prompt;
-  }
   function copy(i,n){
-    const {story:s}=items[i],el=list.children[i],box=el.querySelector('.reel-copy');
+    const s=lesson(i),el=list.children[i],box=el.querySelector('.reel-copy');
+    el.querySelector('b').textContent=s.generated?'OpenAI 分鏡':s.headlineOnly?'延伸練習':'文章練習';
+    el.querySelector('.reel-meta span').textContent=s.source+' · '+s.domain;
     const panel=InsightVideoRender.scenePanel(s,n);
     el.style.setProperty('--tint',themes[panel]);
     el.style.setProperty('--col',panel%3);
@@ -92,38 +83,47 @@ function setupShorts(){
     if(i===index)$('page-shorts').style.setProperty('--tint',themes[panel]);
     const label=document.createElement('h2'),body=document.createElement('p');
     label.textContent=n?s.points[n-1].label:s.title;
-    body.textContent=n?s.points[n-1].text:[...new Set(s.points.map(p=>p.label))].join('  →  ');
+    body.textContent=n?s.points[n-1].text:s.goal;
     const art=el.querySelector('.reel-art');
     const diagram=s.chart?.at===n;
+    const question=s.quizStart===n;
     const old=art.querySelector('.reel-quiz');
-    el.querySelector('.quiz-entry')?.remove();
-    const check=n===s.points.length&&lessonFor(items[i].item)?.quiz;
-    if(!check)old?.remove();
-    else if(!old){
-      const button=document.createElement('button');
-      button.className='quiz-entry';
-      button.textContent='換你試試 ↗';
-      button.onclick=()=>{
-        pause();
-        quiz(i,art,check);
-      };
-      (diagram?el.querySelector('.reel-meta'):art).append(button);
+    if(!question)old?.remove();
+    if(question&&!old){
+      const card=LessonUI.quizCard(s);
+      card.classList.add('reel-quiz');
+      card.setAttribute('aria-label','換你試試');
+      art.append(card);
     }
+    if(question){
+      label.textContent='換你試試';
+      body.textContent='選一個答案，看看你的判斷有沒有漏掉什麼。';
+    }
+    const test=el.querySelector('.quiz-entry');
+    test.textContent=question?'看解答':'小測驗';
+    test.onclick=()=>{
+      if(i!==index||!story)return;
+      pause();
+      jump(story.quizStart+(question?1:0));
+    };
     let canvas=art.querySelector('canvas');
-    if(diagram&&!canvas){
+    if(!canvas){
       canvas=document.createElement('canvas');canvas.width=624;canvas.height=524;
-      canvas.setAttribute('aria-hidden','true');art.append(canvas);
+      canvas.setAttribute('aria-hidden','true');art.prepend(canvas);
     }
-    if(canvas)canvas.hidden=!diagram;
-    art.classList.toggle('has-plot',diagram);
-    if(diagram)InsightVideoRender.chart(canvas.getContext('2d'),s.chart,reduced.matches?2:i===index?elapsed:0);
+    canvas.hidden=question;
+    art.classList.add('has-plot');
+    const g=canvas.getContext('2d');
+    const age=reduced.matches?2:i===index?elapsed:2;
+    if(diagram)InsightVideoRender.chart(g,s.chart,age);
+    else if(!question)InsightVideoRender.illustrate(g,s,n,age);
     const reading=document.createElement('span');
     const active=n?body:label;
     reading.textContent=active.textContent;
     reading.className='reel-line';active.replaceChildren(reading);
     if(i===index){
       copyLine=reading;
-      graphic=diagram?canvas.getContext('2d'):null;
+      graphic=question?null:g;
     }
     box.classList.toggle('is-intro',!n);
     box.replaceChildren(label,body);
@@ -166,7 +166,10 @@ function setupShorts(){
     const shot=shots[segment],ratio=Math.min(1,elapsed/(shot.end-shot.start));
     track.children[segment].style.setProperty('--pct',ratio);
     if(reduced.matches)return;
-    if(graphic&&elapsed<1.75)InsightVideoRender.chart(graphic,story.chart,elapsed);
+    if(graphic){
+      if(segment!==story.quizStart&&story.chart?.at!==segment)InsightVideoRender.illustrate(graphic,story,segment,elapsed);
+      else if(story.chart?.at===segment&&elapsed<1.75)InsightVideoRender.chart(graphic,story.chart,elapsed);
+    }
     if(copyLine)copyLine.style.setProperty('--read',Math.min(100,ratio*110)+'%');
   }
   function speak(){
@@ -193,6 +196,8 @@ function setupShorts(){
       button.setAttribute('aria-pressed',String(j===segment));
       button.style.setProperty('--pct',j<segment?1:0);
     }
+    const current=track.children[segment];
+    track.scrollLeft=current.offsetLeft-track.children[0].offsetLeft-(track.clientWidth-current.offsetWidth)/2;
     $('reelLive').textContent=shots[segment].text;
     if(playing&&ready)speak();
     progress();
@@ -209,12 +214,8 @@ function setupShorts(){
       }
       progress();
       if(!waiting&&elapsed>=length){
-        if(segment+1<shots.length)jump(segment+1);
-        else{
-          pause();
-          list.children[index].querySelector('.quiz-entry')?.click();
-          return;
-        }
+        if(segment===story.quizStart||segment+1===shots.length){pause();return}
+        jump(segment+1);
       }
     }
     frame=requestAnimationFrame(tick);
@@ -222,8 +223,8 @@ function setupShorts(){
   async function start(){
     if(playing||!story||document.hidden||$('videoStudio').open)return;
     const ticket=++version;
-    if(elapsed>=shots[segment].end-shots[segment].start)jump(0);
-    else if(list.children[index].querySelector('.reel-quiz'))jump(segment);
+    if(segment===story.quizStart)jump(segment+1);
+    else if(elapsed>=shots[segment].end-shots[segment].start)jump(0);
     playing=true;ready=false;
     list.classList.remove('is-paused');
     icon(play,'pause','暫停');
@@ -250,8 +251,8 @@ function setupShorts(){
     if(!mute)jump(0);
     start();
   };
-  function select(i){
-    if(i===index||!items[i])return;
+  function select(i,rebuild=false){
+    if((i===index&&!rebuild)||!items[i])return;
     pause();
     if(index>=0){
       list.children[index].setAttribute('aria-hidden','true');
@@ -263,13 +264,15 @@ function setupShorts(){
     }
     for(let j=Math.max(0,i-2);j<=Math.min(items.length-1,i+2);j++)if(!live.has(j))populate(j);
     list.children[i].removeAttribute('aria-hidden');
-    story=items[i].story;
+    const entry=items[i];
+    story=lesson(i);
+    if(rebuild)populate(i);
     shots=InsightVideoRender.timeline(story);
     $('reelCount').textContent=(i+1)+' / '+items.length;
     prev.disabled=!i;next.disabled=i===items.length-1;
     $('reelMake').textContent=InsightStudio.quickLabel();
     bookmark();
-    narration.prepare(story,items[i+1]?.story);
+    if(entry.hydrated)narration.prepare(story,lesson(i+1));
     mode(narration.muted?'mute':'paused');
     track.replaceChildren(...shots.map((s,n)=>{
       const b=document.createElement('button');
@@ -279,7 +282,14 @@ function setupShorts(){
       return b;
     }));
     jump(0);
-    if(!reduced.matches)start();
+    if(!entry.hydrated){
+      const versionAtOpen=version;
+      mode(narration.muted?'mute':'loading');
+      hydrate(entry).then(()=>{
+        if(items[index]===entry&&versionAtOpen===version)select(i,true);
+      });
+    }else if(!reduced.matches)start();
+    if(!navigator.connection?.saveData&&items[i+1])hydrate(items[i+1]);
     viewID=story.id;
     try{
       const options={};
@@ -287,6 +297,11 @@ function setupShorts(){
       history.replaceState({...history.state,view:'shorts',options},'','#shorts/'+viewID);
     }catch{ /* Some mobile browsers throttle history writes during fast scrolling. */ }
   }
+  document.addEventListener('lessonmode',()=>{
+    if(index<0||!story)return;
+    for(const i of live)if(i!==index)populate(i);
+    select(index,true);
+  });
   // Avoid accumulating a rounded pixel on tall, fractional-height slides.
   const pageHeight=()=>list.getBoundingClientRect().height;
   function step(delta){
@@ -364,7 +379,7 @@ function setupShorts(){
     loading=true;
     const version=session;
     try{
-      await Promise.all([InsightStudio.ready(),ensureVideoReadmes()]);
+      await Promise.all([InsightStudio.ready(),ensureVideoReadmes(),LessonUI.ready()]);
       if(session!==version)return;
       items=articles();
       if(!items.length){
@@ -377,9 +392,11 @@ function setupShorts(){
         el.setAttribute('aria-hidden','true');
         return el;
       });
+      const first=Math.max(0,items.findIndex(x=>x.item.id===viewID));
+      await hydrate(items[first]);
+      if(session!==version)return;
       dock.hidden=save.hidden=false;
       list.replaceChildren(...cells);
-      const first=Math.max(0,items.findIndex(x=>x.story.id===viewID));
       list.scrollTop=first*pageHeight();
       select(first);
     }catch(error){

@@ -73,7 +73,7 @@ function recording(t, mode, voiced = false) {
     cancelAnimationFrame:clearImmediate,
     InsightVideoRender:{
       timeline:()=>[{start:0,end:3.5},{start:3.5,end:8}],
-      duration:story=>story.sceneSeconds?.reduce((a,b)=>a+b) ?? .4,
+      duration:story=>story.sceneSeconds?.reduce((a,b)=>a+b) ?? (mode==='long lesson'?300:mode==='too long'?700:.4),
       draw({canvas}, story, seconds) {
         assert.deepEqual([canvas.width, canvas.height], [720, 1280]);
         if (mode === 'draw failure' && seconds > 0) throw new Error('draw failed');
@@ -159,6 +159,12 @@ for (const mode of ['normal','start failure','async failure']) {
     assert.equal(pad.buffer.silence,true);
   });
 }
+test('practice export runs through the five-minute mark and refuses runaway timelines', async t=>{
+  const {frames,result}=recording(t,'long lesson');
+  assert.equal((await result).type,'video/mp4');
+  assert.equal(frames.at(-1),300);
+  await assert.rejects(recording(t,'too long').result,/匯出範圍/);
+});
 for (const [mode,error] of [['abort',{name:'AbortError'}],['hidden',/背景/],
   ['interruption',/旁白/],['missing',/旁白/],['silent',/旁白/],['no track',/旁白/]]) {
   test('does not export a silent fallback on '+mode, async t=>{

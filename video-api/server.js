@@ -8,12 +8,14 @@ const guides = require('../guides.js');
 const {translatedReadme} = require('../reader.js');
 const {render} = require('./render.js');
 const {storyboard} = require('../video-render.js');
+const {isId} = require('../video-voice.js');
+const {validMode, validRevision} = require('./limits.js');
 
 const HOST = '127.0.0.1';
 const PORT = 8787;
 const MAX_BODY = 256;
-const TIMEOUT = 120_000;
-const VOICE_TIMEOUT = 300_000;
+const TIMEOUT = 12 * 60_000;
+const VOICE_TIMEOUT = 21 * 60_000;
 const speak = (story,signal) => require('./narration.js').narrate(story,signal);
 // Use a separate, local credential for the paid operation. Never accept an
 // OpenAI key as a browser credential or share one with the UI.
@@ -24,8 +26,19 @@ function authorized(req, token) {
   const expected = Buffer.from('Bearer ' + token);
   return actual.length === expected.length && timingSafeEqual(actual,expected);
 }
-// The only accepted JSON shape. Also rejects duplicate keys and escaped paths.
-const INPUT = /^[ \n\r\t]*\{[ \n\r\t]*"articleId"[ \n\r\t]*:[ \n\r\t]*"((?:gh|hn)-[1-9]\d{0,19}|(?:tw|official|research)-[a-f0-9]{20})"[ \n\r\t]*\}[ \n\r\t]*$/;
+// Allow only flat string fields, in any order. Reject duplicate keys and
+// escape sequences before JSON.parse can normalize an ambiguous request.
+function parseInput(body) {
+  if (!/^[\x20\t\r\n]*\{[a-zA-Z0-9_" ,:\t\r\n-]+\}[\x20\t\r\n]*$/.test(body)) return;
+  let data;
+  try { data = JSON.parse(body); } catch { return; }
+  const fields = Object.keys(data);
+  if (fields.length !== body.split(':').length - 1 ||
+      fields.some(field => !['articleId', 'mode', 'lessonRevision'].includes(field)) ||
+      !isId(data.articleId) || (data.mode !== undefined && !validMode(data.mode)) ||
+      (data.lessonRevision !== undefined && !validRevision(data.lessonRevision))) return;
+  return {articleId:data.articleId, mode:data.mode ?? 'principle', revision:data.lessonRevision};
+}
 
 // The desktop launcher can use the latest public snapshot for this run only.
 // Pin one snapshot across script review and paid narration.
@@ -41,7 +54,9 @@ async function snapshot(refresh) {
   return JSON.parse(await readFile(join(__dirname, '..', 'data', 'feed.json'), 'utf8'));
 }
 
-async function lookup(id, feed) {
+async function lookup(id, feed, mode, revision) {
+  if (!isId(id) || (mode !== undefined && !validMode(mode)) ||
+      (revision !== undefined && (!mode || !validRevision(revision)))) return;
   feed ??= await snapshot(false);
   const source = id.split('-')[0];
   const item = feed.sources[source]?.items?.find(x => x.id === id && x.source === source);
@@ -50,7 +65,16 @@ async function lookup(id, feed) {
   const localized = guides.localize(item, catalog);
   const guide = guides.view(localized, catalog);
   const readme = translatedReadme(localized, require('../readme/zh-TW.json'));
-  return require('../video-story.js').build(localized, guide, readme, require('../guides/lessons.json')) || null;
+  const base = require('../video-story.js').build(localized, guide, readme, require('../guides/lessons.json'));
+  // The collector uses the unexpanded public story as source material.
+  if (!base || !mode) return base || null;
+  // Only the specific lesson revision used for playback may drive an export.
+  // Without a revision, match the browser's offline version without a fetch.
+  const lessons = require('../lessons.js');
+  const generated = revision ? await require('../scripts/lesson-store.js').getLesson(id, revision) : undefined;
+  if (revision && (!generated || generated.key !== await lessons.sourceKey(localized, base)))
+    throw Error('Lesson unavailable. Refresh before generating.');
+  return lessons.build(localized, base, mode, generated) || null;
 }
 
 function localRequest(req, studioPage) {
@@ -63,7 +87,8 @@ function localRequest(req, studioPage) {
     (studioPage || !req.headers['sec-fetch-site'] || ['none', 'same-origin'].includes(req.headers['sec-fetch-site']));
 }
 
-function createServer({findStory = lookup, encode = render, voice = speak, token, enabled = !!process.env.OPENAI_API_KEY} = {}) {
+function createServer({findStory = (id, mode, revision) => lookup(id, undefined, mode, revision),
+  encode = render, voice = speak, token, enabled = !!process.env.OPENAI_API_KEY} = {}) {
   let busy = false;
   const server = http.createServer({maxHeaderSize: 8192, headersTimeout: 5000, requestTimeout: 10000,
     connectionsCheckingInterval: 1000}, async (req, res) => {
@@ -109,8 +134,9 @@ function createServer({findStory = lookup, encode = render, voice = speak, token
         body += chunk.toString('latin1'); // All accepted keys and IDs are ASCII.
       }
     } catch { return fail(400, 'invalid_request'); }
-    const id = INPUT.exec(body)?.[1];
-    if (!id) return fail(400, 'invalid_article_id');
+    const input = parseInput(body);
+    if (!input) return fail(400, 'invalid_article_id');
+    const {articleId:id, mode, revision} = input;
     if (res.destroyed) return;
     if (busy) return fail(429, 'busy');
 
@@ -120,7 +146,7 @@ function createServer({findStory = lookup, encode = render, voice = speak, token
     const disconnect = () => job.abort();
     res.once('close', disconnect);
     try {
-      const story = await findStory(id);
+      const story = await findStory(id, mode, revision);
       job.signal.throwIfAborted();
       if (story === undefined) return fail(404, 'article_not_found');
       if (story === null) return fail(422, 'insufficient_content');
@@ -163,7 +189,7 @@ async function start() {
   if (token.length < 24 || token.length > 256 || /^sk-/i.test(token) || token === process.env.OPENAI_API_KEY || !/^[A-Za-z0-9_-]+$/.test(token))
     throw new Error('請使用獨立的 VIDEO_API_TOKEN，至少 24 個英數字、底線或連字號。');
   const feed = await snapshot(process.argv.includes('--refresh'));
-  const server = createServer({token,findStory:id=>lookup(id,feed)});
+  const server = createServer({token,findStory:(id,mode,revision)=>lookup(id,feed,mode,revision)});
   server.listen(PORT, HOST, () => {
     console.log('影片 API 已啟動 http://' + HOST + ':' + PORT + '/v1/videos');
     if (!process.env.OPENAI_API_KEY) console.log('未設定 OPENAI_API_KEY，目前只開放無聲影片及分鏡。');

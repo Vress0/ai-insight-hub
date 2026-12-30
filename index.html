@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<link rel="preload" href="guides/lessons.json?v=20261230l3" as="fetch" crossorigin>
+<link rel="preload" href="guides/lessons.json?v=20261230m2" as="fetch" crossorigin>
 <link rel="preload" href="guides/zh-TW.json?v=20261230sl2" as="fetch" crossorigin>
 <link rel="icon" type="image/svg+xml" href="art/mark.svg">
 <link rel="preload" as="image" href="art/saturn.svg">
@@ -171,7 +171,8 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 <link rel="stylesheet" href="discovery.css?v=20261230x">
 <link rel="stylesheet" href="reader.css?v=20261230x">
 <link rel="stylesheet" href="video.css?v=20261230sl1">
-<link rel="stylesheet" href="shorts.css?v=20261230l3">
+<link rel="stylesheet" href="shorts.css?v=20261230m1">
+<link rel="stylesheet" href="lesson.css?v=20261230m1">
 </head>
 <body>
 <header class="top">
@@ -277,11 +278,12 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     <div id="reelList" tabindex="0" aria-label="上下滑動換文章，輕點插畫左右切換重點"></div>
     <div class="reel-top">
       <button id="reelClose" aria-label="離開滑讀"></button>
-      <h1>插畫滑讀 <span id="reelCount"></span></h1>
+      <h1 class="sr-only">插畫滑讀</h1><div id="reelModes"></div>
       <button id="reelSave" aria-label="收藏文章" hidden></button>
     </div>
     <div id="reelDock" hidden>
       <div class="reel-controls">
+        <span id="reelCount"></span>
         <button id="reelPlay" aria-label="暫停"></button>
         <div id="reelTrack" role="group" aria-label="切換段落"></div>
         <button id="reelSound" aria-label="開啟連續旁白"></button>
@@ -361,7 +363,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
   <div class="film-wrap">
     <div class="film-head">
       <div>
-        <h2 id="videoTitle">製作短片</h2>
+        <h2 id="videoTitle">製作教學影片</h2>
         <p>直式 9:16 <span>·</span> 720p <span>·</span> 繁中字幕</p>
       </div>
       <button class="icon-btn" data-close="videoStudio" aria-label="關閉影片工具" autofocus>×</button>
@@ -381,6 +383,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
       </div>
     </div>
     <div class="film-edit">
+      <div id="filmModes"></div><p id="filmCredit"></p>
       <div id="filmChapters" role="group" aria-label="點選段落預覽"></div>
       <div id="voiceChoices">
         <div class="voice-picker">
@@ -436,11 +439,11 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230l3';
+  const url = name => name + '.js?v=20261230m1';
   const groups = [
-    ['sources', 'discovery', 'reader', 'guides', 'release', 'article', 'navigation', 'report', 'video-story', 'video', 'reel-audio', 'shorts'],
-    ['feed', 'storage', 'explore'],
-    ['updates'],
+    ['sources', 'discovery', 'reader', 'guides', 'release', 'video-voice', 'lesson-format', 'lesson-fallback', 'article', 'navigation', 'report', 'video-story', 'video', 'reel-audio', 'shorts'],
+    ['feed', 'storage', 'explore', 'lessons'],
+    ['updates','lesson-ui'],
     ['app']
   ];
   for (const name of groups.slice(1).flat()) {
@@ -463,6 +466,8 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
     });
   }
   for (const group of groups) await Promise.all(group.map(name => load(name)));
+  LessonUI.controls(document.getElementById('filmModes'));
+  LessonUI.controls(document.getElementById('reelModes'),true);
   setupVideo(load);
   setupShorts();
   setupExplore();

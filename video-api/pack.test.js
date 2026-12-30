@@ -44,7 +44,7 @@ function levels(pcm, startMs, endMs) {
 }
 
 test('rejects malformed, oversized or silent PCM before encoding', async () => {
-  for (const invalid of [null, [], new Array(2), Array(6).fill(noise(20, 6000)),
+  for (const invalid of [null, [], new Array(2), Array(31).fill(noise(20, 6000)),
     [Buffer.alloc(0)], [Buffer.alloc(7)], [silence(100)], [silence(35001)], ['abc']]) {
     await assert.rejects(pack(invalid), /clips|PCM|Silent/);
   }
@@ -66,6 +66,12 @@ test('encodes five clips in order with matched speech levels and peak headroom',
     return rms;
   });
   assert.ok(Math.max(...volumes) / Math.min(...volumes) < 1.2, volumes.join(', '));
+});
+
+test('encodes all chapters of a long lesson in one bounded job', {skip}, async () => {
+  const packed=await pack(Array(30).fill(noise(100,12000)));
+  assert.equal(packed.length,30);
+  assert.ok(decode(packed.at(-1)).length>=4800);
 });
 
 test('trims long edges only, preserving soft onsets, endings and an internal pause', {skip}, async () => {

@@ -164,7 +164,7 @@
         // encoder can be allocated. Try another format if start() throws.
         for (const mimeType of types) {
           try {
-            recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond:4500000,
+            recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond:seconds > 100 ? 1500000 : 4500000,
               ...(audio ? {audioBitsPerSecond:128000} : {})});
             recorder.onerror = () => {
               // Chrome can report an unavailable AVC encoder asynchronously.
@@ -227,7 +227,8 @@
     }
     let seconds;
     try { seconds = render?.duration(story) } catch { /* Invalid input. */ }
-    if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('無法取得影片長度，請重新開啟文章後再試。');
+    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > (audio ? 480 : 360))
+      throw new Error('影片長度超出可匯出範圍，請重新開啟文章後再試。');
     let blob;
     try {
       blob = await record(render, story, seconds, types, signal, onProgress, audio);

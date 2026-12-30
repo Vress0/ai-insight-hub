@@ -7,10 +7,9 @@ const {tmpdir} = require('node:os');
 const {join} = require('node:path');
 const {pipeline} = require('node:stream/promises');
 const {timeline} = require('../video-render.js');
+const {maxSeconds, maxBytes, maxScenes, validMode} = require('./limits.js');
 
 const FPS = 24;
-const MAX_BYTES = 32 * 1024 * 1024;
-const MAX_NARRATED_SECONDS = 120;
 const SAMPLE_RATE = 24000;
 const BYTES_PER_SECOND = SAMPLE_RATE * 2; // mono signed 16-bit little endian
 const BYTES_PER_FRAME = BYTES_PER_SECOND / FPS;
@@ -25,7 +24,9 @@ function childEnv(source = process.env) {
 
 function narration(story, audio) {
   const scenes = timeline(story);
-  if (!Array.isArray(audio) || audio.length !== scenes.length) throw Error('Missing narration');
+  if (!Array.isArray(audio) || audio.length !== scenes.length || scenes.length > maxScenes)
+    throw Error('Missing narration');
+  const limit = validMode(story.mode) ? maxSeconds : 120;
   // Use integer frames as the common clock. Exactly 1,000 PCM samples per frame.
   let count = 0;
   const offsets = [];
@@ -36,7 +37,7 @@ function narration(story, audio) {
     const frames = Math.max(Math.ceil((end - start) * FPS),
       Math.ceil((LEAD + clip.length + TAIL) / BYTES_PER_FRAME));
     count += frames;
-    if (!Number.isSafeInteger(count) || count > MAX_NARRATED_SECONDS * FPS)
+    if (!Number.isSafeInteger(count) || count > limit * FPS)
       throw Error('Invalid duration');
     return frames / FPS;
   });
@@ -102,9 +103,9 @@ async function render(story, signal, audio) {
       await document.fonts.ready;
       return window.InsightVideoRender.duration(story);
     }, {story: track?.story ?? story, sheet});
-    // Four longer passages can put the reader's timeline above 30 seconds.
+    const silentLimit = validMode(story.mode) ? 360 : 60;
     if (!Number.isFinite(seconds) || seconds <= 0 ||
-        (track ? Math.abs(seconds * FPS - track.count) > 1e-6 : seconds > 60))
+        (track ? Math.abs(seconds * FPS - track.count) > 1e-6 : seconds > silentLimit))
       throw Error('Invalid duration');
     signal.throwIfAborted();
     const audioArgs = track ? [
@@ -117,6 +118,9 @@ async function render(story, signal, audio) {
       ...audioArgs, '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
       '-c:v', 'libx264', '-threads', '3', '-preset', 'veryfast', '-crf', '17',
+      // A sustained high-motion lesson can otherwise exceed the phone's
+      // download limit before the final chapter. Leave space for AAC + muxing.
+      ...(seconds > 100 ? ['-maxrate', '1400k', '-bufsize', '2800k'] : []),
       '-movflags', '+faststart', '-f', 'mp4', file
     ], {stdio: ['pipe', 'ignore', 'ignore'], env});
     closed = once(encoder, 'close');
@@ -126,7 +130,7 @@ async function render(story, signal, audio) {
     signal.throwIfAborted();
     if (code !== 0) throw Error('Encoding failed');
     const {size} = await stat(file);
-    if (!size || size > MAX_BYTES) throw Error('Invalid output');
+    if (!size || size > maxBytes) throw Error('Invalid output');
     return await readFile(file);
   } finally {
     signal.removeEventListener('abort', stop);

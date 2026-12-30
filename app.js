@@ -115,10 +115,11 @@ const lessonFor=x=>InsightVideoStory.match(x,lessons);
 function storyGuide(x){
   const guide=InsightGuides.view(x,guides);
   const lesson=lessonFor(x);
-  if(!lesson||x.source==='gh'||lesson.kind==='lesson')return guide;
+  const quoted=lesson?.kind==='lesson'&&x.source==='hn'&&lesson.rows.length>0&&lesson.rows.every(row=>row[2]);
+  if(!lesson||x.source==='gh'||(lesson.kind==='lesson'&&!quoted))return guide;
   return {comments:[],...guide,lesson,title:['related','context'].includes(lesson.kind)?guide?.title||x.zhTitle||x.title:lesson.title,
     supplement:lesson.kind!=='article'&&guide?.linked?guide.rows:undefined,
-    origin:lesson.url,linked:lesson.kind==='article',rows:lesson.rows,automatic:false};
+    origin:lesson.url,linked:quoted||lesson.kind==='article',rows:lesson.rows,automatic:false};
 }
 function displayTitle(x){
   const entry=storyGuide(x);
@@ -141,7 +142,7 @@ async function readCatalog(path){
 async function loadCatalogs(){
   const [translations,stories]=await Promise.all([
     guides||readCatalog('guides/zh-TW.json?v=20261230sl2'),
-    lessons||readCatalog('guides/lessons.json?v=20261230l3')
+    lessons||readCatalog('guides/lessons.json?v=20261230m2')
   ]);
   guides??=translations;
   lessons??=stories;
@@ -197,9 +198,7 @@ function refreshOpenGuide(){
   const quoteOpen=[...$('readerFive').querySelectorAll('details[open] blockquote')].map(n=>n.textContent);
   const anchor=$('readerNote'),top=anchor.getBoundingClientRect().top;
   cover.outerHTML=readerCover(x,x.release);
-  if(!$('readerContent').querySelector('.lesson-transcript')){
-    $('readerFive').insertAdjacentHTML('beforebegin',caseStudy(lessonFor(x)));
-  }
+  LessonUI.reader(x);
   if(gh&&lessonFor(x)?.kind==='article')loadReadmeOutline(x);
   if(gh&&x.release){
     const panel=$('readerContent').querySelector('.release-panel');
@@ -568,7 +567,11 @@ function renderReading(x){
 }
 
 let readmeCatalog, videoReadmes;
-function videoStoryFor(x){
+function videoStoryFor(x,mode=LessonUI.mode){
+  const base=baseVideoStory(x);
+  return base?InsightLessons.build(x,base,mode,LessonUI.cached(x,base)):null;
+}
+function baseVideoStory(x){
   if(!x||x.source==='manual')return null;
   return InsightVideoStory.build(x,storyGuide(x),InsightReader.translatedReadme(x,videoReadmes),lessons);
 }
@@ -629,7 +632,7 @@ function readerOpen(id){
       <div class="article-body">
         ${releasePanel(release)}
         <div class="article-availability" id="articleAvailability" hidden></div>
-        ${caseStudy(lessonFor(x))}
+        <section id="lessonPanel" aria-label="影片教學" hidden></section>
         <section id="readerFive" hidden></section>
         <section id="readerSummary" hidden></section>
         <div role="status" class="reader-status" id="readerStatus" hidden></div>
@@ -644,6 +647,7 @@ function readerOpen(id){
       ${readerAside(x)}
     </div>`;
   setupReaderNote(id);
+  LessonUI.reader(x);
   $('copyReaderLink')?.addEventListener('click',()=>copyReaderText(new URL(articleHash(x),location.origin+location.pathname).href,'已複製文章連結。'));
   switchView('reader');
   if(x.source==='gh')loadReadmeOutline(x);

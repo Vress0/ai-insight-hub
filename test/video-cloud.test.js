@@ -7,7 +7,7 @@ const {webcrypto}=require('node:crypto');
 const InsightVoice=require('../video-voice');
 const story={id:'hn-111',title:'公開標題',points:[{label:'重點',text:'公開摘要'}],notes:'private'};
 const auth='github_pat_'+'y'.repeat(64);
-function client({fail=false,device={},status,headers={}}={}){
+function client({fail=false,device={},status,headers={},checkDispatch}={}){
   const calls=[],saved=new Map();
   const ctx={...device,AbortSignal,InsightVoice,Blob,setTimeout,clearTimeout,sessionStorage:{
     getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)
@@ -19,7 +19,8 @@ function client({fail=false,device={},status,headers={}}={}){
     if(status)return Response.json({message:'denied'},{status,headers});
     if(url.endsWith('/dispatches')){
       assert.equal(opts.method,'POST');
-      assert.deepEqual(JSON.parse(opts.body),{ref:'main',inputs:{article_id:story.id,voice:'marin',script_key:await InsightVoice.key(story)}});
+      if(checkDispatch)checkDispatch(JSON.parse(opts.body));
+      else assert.deepEqual(JSON.parse(opts.body),{ref:'main',inputs:{article_id:story.id,voice:'marin',script_key:await InsightVoice.key(story)}});
       if(fail)throw Error('timeout');
       return Response.json({workflow_run_id:321});
     }
@@ -151,4 +152,26 @@ test('never automatically retries a paid submission after a network failure',asy
   await api.authorize(auth,signal);
   await assert.rejects(request(api),/timeout/);
   assert.equal(calls.filter(x=>x.endsWith('/dispatches')).length,1);
+});
+test('exports pin lesson revision and mode without disclosing source text, and cache only matching jobs',async()=>{
+  const requests=[];
+  const {api}=client({checkDispatch:data=>requests.push(data)});
+  await api.authorize(auth,signal);
+  const hash=await InsightVoice.key(story);
+  const entry={...story,mode:'practice',lessonRevision:'1'.repeat(40),lessonKey:'e'.repeat(64)};
+  const submit=patch=>api.generate({hash,story:{...entry,...patch},voice:'studio',signal,report(){}});
+  for(const patch of [{mode:'unknown'},{lessonRevision:'latest'},{lessonKey:entry.title}])
+    await assert.rejects(submit(patch));
+  assert.deepEqual(requests,[]);
+  await submit({});
+  await submit({});
+  await submit({mode:'principle'});
+  assert.equal(requests.length,2);
+  assert.deepEqual(requests[0],{ref:'main',inputs:{
+    article_id:entry.id,voice:'studio',script_key:hash,mode:entry.mode,
+    lesson_revision:entry.lessonRevision,lesson_key:entry.lessonKey
+  }});
+  assert.equal(requests[1].inputs.mode,'principle');
+  assert.equal(api.previous(api.jobKey(entry,hash,'studio')).id,321);
+  assert.equal(api.previous(api.jobKey(entry,hash,'marin')),null);
 });

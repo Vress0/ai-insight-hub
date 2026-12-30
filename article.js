@@ -73,7 +73,7 @@ function readerCover(x,release){
       ${gh&&x.lang?'<span><i class="language-dot"></i>'+html(x.lang)+'</span>':''}
       ${hn?'<span>'+readingIcon('chat',16)+html(metricText(x))+'</span>':''}
     </div>
-    <small id="clipNotice" ${clip?.headlineOnly?'':'hidden'}>這篇只能製作快訊，影片會交代來源和日期，沒有內文摘要。</small>
+    <small id="clipNotice" ${clip?.headlineOnly?'':'hidden'}>暫時沒有可核對的內文，影片只會示範相關閱讀練習。</small>
     <div class="reader-links">
       ${release?readerLink(release.url,'版本說明','primary'):''}
       ${readerLink(x.url,origin,release?'':'primary')}
@@ -160,16 +160,6 @@ function sourceQuote(label,source,short=false){
     <summary><span class="show-quote">查看原文</span><span class="hide-quote">收合原文</span><span class="sr-only">，${html(label)}</span></summary>
     <blockquote dir="auto" ${short?'aria-label="原文短摘"':''}>${html(source)}</blockquote>
   </details>`;
-}
-
-function caseStudy(lesson){
-  if(lesson?.kind!=='lesson')return '';
-  return `<details class="reader-fold lesson-transcript">
-    <summary>${readingIcon('book',18)}影片講解 · ${html(lesson.title)}</summary>
-    <p class="hint">依來源整理並加入教學示例。試算與練習僅供說明。</p>
-    <ol class="highlights">${lesson.rows.map(([label,text],i)=>`
-      <li class="highlight"><h3><span>${i+1}</span>${html(label)}</h3><p>${html(text)}</p></li>`).join('')}</ol>
-    </details>`;
 }
 
 function readingOutline({rows,automatic,linked,origin,articleAutomatic,lesson,supplement},source='gh'){

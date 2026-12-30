@@ -100,7 +100,10 @@ def main():
     for i, job in enumerate(jobs):
         try:
             key, lines = job["key"], job["lines"]
-            if not re.fullmatch("[0-9a-f]{64}", key) or not isinstance(lines, list) or not 1 <= len(lines) <= 5:
+            if (not re.fullmatch("[0-9a-f]{64}", key) or not isinstance(lines, list)
+                    or not 1 <= len(lines) <= 30
+                    or any(not isinstance(line, str) or not line.strip() or len(line) > 160
+                           for line in lines)):
                 raise ValueError("Invalid job")
             clips = [pcm(engine, spoken(line, lexicon), args.speaker, args.speed) for line in lines]
             for j, clip in enumerate(clips):
