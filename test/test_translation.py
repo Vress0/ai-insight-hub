@@ -7,6 +7,25 @@ from scripts import translate
 
 
 class TranslationTest(unittest.TestCase):
+    def test_passages_keep_sources_and_skip_untranslated_comments(self):
+        item = dict(id='hn-123', title='Story', url='https://example.com', comments=3)
+        feed = dict(sources={'hn': dict(items=[item])})
+        text = 'We built a tool for managing multiple conversations.'
+        sample = dict(title=item['title'], url=item['url'], rows=[['用途', text]],
+                      comments=[dict(id='45', author='A', text='This works well for my team.'),
+                                dict(id='46', author='B', text='https://example.com')])
+        work = {}
+        pending = translate.queue_passages(feed, {'hn-123': sample}, work, str)
+        self.assertEqual(len(work), 2)
+        for source, fields in work.items():
+            for row, field in fields:
+                row[field] = '這套工具能管理多段對話。' if source == text else '很適合我們團隊。'
+        translate.save_passages(pending)
+        self.assertEqual(item['passages']['rows'][0][2], text)
+        self.assertEqual(item['passages']['comments'], [dict(sample['comments'][0], zh='很適合我們團隊。')])
+        sample['title'] = 'Another story'
+        self.assertEqual(translate.queue_passages(feed, {'hn-123': sample}, {}, str), [])
+
     def test_context_of_job_and_research_roundups(self):
         self.assertFalse(translate.usable('Jobs with salaries from every crawled listing',
                                           '從每個爬行的上市中分類，並帶有薪水。'))

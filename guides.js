@@ -1,0 +1,46 @@
+// A snapshot pairs every translation with its own source. Never zip a new
+// discussion with older translations by rank: HN reorders comments often.
+(() => {
+  'use strict';
+  const sources = new Set(['official','research','hn']);
+  const zh = text => typeof text==='string' && text.length<=1400 && /\p{Script=Han}/u.test(text);
+  const pair = r => Array.isArray(r) && r.length===3 && zh(r[0]) && r[0].length<=42 &&
+    zh(r[1]) && typeof r[2]==='string' && r[2].length>0 && r[2].length<=1500;
+  function match(x, catalog) {
+    if (!sources.has(x.source)) return;
+    const entry = catalog?.[x.id];
+    if (entry?.sourceTitle===x.title && entry.url===x.url && zh(entry.title)) return entry;
+  }
+  function localize(x, catalog) {
+    const entry = match(x,catalog);
+    if (!entry && !x.passages) return x;
+    const item=entry?{...x,zhTitle:entry.title,zhBrief:entry.brief||x.zhBrief,
+      zhSummary:undefined,passages:undefined}:{...x};
+    // Search translated passages without copying the index into bookmarks.
+    const rows=view(x,catalog)?.rows||[];
+    Object.defineProperty(item,'zhHighlights',{value:rows.map(([label,text])=>label+' '+text).join(' ')});
+    return item;
+  }
+  function view(x,catalog) {
+    if (!sources.has(x.source)) return;
+    const entry = match(x,catalog);
+    const sample = entry || x.passages;
+    const rows = Array.isArray(sample?.rows)?sample.rows.filter(pair).slice(0,5):[];
+    const comments = x.source==='hn' && Array.isArray(sample?.comments)?
+      sample.comments.filter(c=>c && /^[1-9]\d*$/.test(c.id) && typeof c.author==='string' &&
+        typeof c.text==='string' && c.text.length<=1000 && zh(c.zh)).slice(0,2):[];
+    const title = entry?.title || (zh(x.zhTitle)?x.zhTitle:'');
+    if (!rows.length && !entry && zh(x.zhSummary) && x.desc && x.desc!==x.zhSummary)
+      rows.push([x.source==='research'?'摘要摘錄':x.source==='official'?'公告摘錄':'貼文摘錄',x.zhSummary,x.desc]);
+    return {rows,comments,title,automatic:!entry};
+  }
+  function currentComments(pairs,live) {
+    if (!live) return pairs;
+    const norm = t => t.replace(/\s+/g,'').replace(/…$/,'');
+    return pairs.filter(p=>live.some(c=>c.id===p.id && c.author===p.author &&
+      norm(c.text).includes(norm(p.text))));
+  }
+  const api = {view,match,localize,currentComments};
+  if (typeof module!=='undefined' && module.exports) module.exports=api;
+  else globalThis.InsightGuides=api;
+})();

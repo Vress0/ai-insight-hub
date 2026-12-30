@@ -113,6 +113,7 @@
         if (previous.release && !item.release) item.release = previous.release;
         // A README excerpt and its translation are a snapshot of the same passage.
         if (previous.readme && !item.readme) item.readme = previous.readme;
+        if (previous.passages && !item.passages && item.desc===previous.desc) item.passages=previous.passages;
         if (previous.zhBrief && !item.zhBrief && item.desc === previous.desc) item.zhBrief = previous.zhBrief;
         // Fresh release notes can arrive before the next translation pass. Reuse
         // only the matching version and never overwrite a newer rendering.

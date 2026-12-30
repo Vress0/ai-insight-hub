@@ -68,6 +68,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      - name: Select short news, paper and discussion passages
+        timeout-minutes: 2
+        continue-on-error: true
+        run: node scripts/passages.js
+
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         continue-on-error: true
         with:
@@ -88,7 +93,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/translate"
           "$RUNNER_TEMP/translate/bin/python" -m pip install --only-binary=:all: -r scripts/requirements.txt
           "$RUNNER_TEMP/translate/bin/python" -B -m unittest discover -s test -p 'test_*.py'
-          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --readmes data/readmes.json --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
+          "$RUNNER_TEMP/translate/bin/python" scripts/translate.py --readmes data/readmes.json --passages data/passages.json --model-zip "$RUNNER_TEMP/ai-insight-model/en_zh.zip"
 
       - name: Validate final feed
         run: node -e "require('./feed.js').readFeed(require('./data/feed.json'))"

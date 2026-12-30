@@ -297,6 +297,44 @@ def save(path, feed):
     target.replace(path)
 
 
+def queue_pair(row, work, convert):
+    source = row['source']
+    text = excerpt(source)
+    if not text or text != source:
+        return
+    if HAN.search(text):
+        if len(HAN.findall(text)) >= max(8, len(text) / 4):
+            row['zh'] = convert(text)
+    elif text in work or len(work) < 650:
+        work.setdefault(text, []).append((row, 'zh'))
+
+
+def queue_passages(feed, candidates, work, convert):
+    pending = []
+    for key in ('research', 'official', 'hn'):
+        for item in feed['sources'].get(key, {}).get('items', []):
+            sample = candidates.get(item['id'])
+            if not sample or sample['url'] != item['url'] or sample['title'] != item['title']:
+                continue
+            rows = [dict(label=label, source=source) for label, source in sample['rows'][:3]]
+            comments = [dict(id=c['id'], author=c['author'], source=c['text'])
+                        for c in sample['comments'][:2]] if key == 'hn' else []
+            for row in rows + comments:
+                queue_pair(row, work, convert)
+            pending.append((item, rows, comments))
+    return pending
+
+
+def save_passages(pending):
+    for item, rows, comments in pending:
+        points = [[r['label'], r['zh'], r['source']] for r in rows if r.get('zh')]
+        quotes = [dict(id=c['id'], author=c['author'], text=c['source'], zh=c['zh'])
+                  for c in comments if c.get('zh')]
+        if quotes or points:
+            item['passages'] = {'rows': points, 'comments': quotes,
+                                'count': item['comments'] if quotes else 0}
+
+
 def queue_readmes(feed, candidates, work, convert):
     pending = []
     for item in feed['sources'].get('gh', {}).get('items', []):
@@ -305,17 +343,8 @@ def queue_readmes(feed, candidates, work, convert):
             continue
         rows = []
         for label, source in sample['rows'][:3]:
-            text = excerpt(source)
-            if not text or text != source:
-                continue
-            row = {'label': label, 'source': text}
-            if HAN.search(text):
-                # Do not mistake an English paragraph with one Chinese name for Chinese.
-                if len(HAN.findall(text)) < max(8, len(text) / 4):
-                    continue
-                row['zh'] = convert(text)
-            elif text in work or len(work) < 650:
-                work.setdefault(text, []).append((row, 'zh'))
+            row = {'label': label, 'source': source}
+            queue_pair(row, work, convert)
             rows.append(row)
         pending.append((item, rows))
     return pending
@@ -332,7 +361,7 @@ def save_readmes(pending):
     return count
 
 
-def enrich(path, model_zip=None, readmes=None):
+def enrich(path, model_zip=None, readmes=None, passages=None):
     from opencc import OpenCC
     convert = OpenCC('s2twp').convert
     feed = json.loads(path.read_text(encoding='utf-8'))
@@ -370,6 +399,9 @@ def enrich(path, model_zip=None, readmes=None):
     pending = []
     if readmes and readmes.is_file():
         pending = queue_readmes(feed, json.loads(readmes.read_text(encoding='utf-8')), work, convert)
+    stories = []
+    if passages and passages.is_file():
+        stories = queue_passages(feed, json.loads(passages.read_text(encoding='utf-8')), work, convert)
     # Authored briefs and Chinese conversions are useful even when model delivery fails.
     save(path, feed)
     if work:
@@ -383,6 +415,7 @@ def enrich(path, model_zip=None, readmes=None):
                     continue
                 for item, field in work[text]:
                     item[field] = result
+    save_passages(stories)
     if pending:
         print('新增繁中 README 重點', save_readmes(pending), '個專案')
     save(path, feed)
@@ -392,7 +425,8 @@ def enrich(path, model_zip=None, readmes=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=Path, default=Path('data/feed.json'), nargs='?')
+    parser.add_argument('--passages', type=Path)
     parser.add_argument('--readmes', type=Path)
     parser.add_argument('--model-zip', type=Path)
     args = parser.parse_args()
-    enrich(args.path, args.model_zip, args.readmes)
+    enrich(args.path, args.model_zip, args.readmes, args.passages)

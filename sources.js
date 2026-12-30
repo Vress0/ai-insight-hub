@@ -134,6 +134,15 @@
       (r.zhSummary === undefined || typeof r.zhSummary === 'string');
   }
 
+  function validPassages(p,key) {
+    return ['hn','research','official'].includes(key) && p && isCount(p.count) &&
+      Array.isArray(p.rows) && p.rows.length<=3 && p.rows.every(row=>
+        Array.isArray(row) && row.length===3 && row.every(nonempty)) &&
+      Array.isArray(p.comments) && p.comments.length<=(key==='hn'?2:0) &&
+      p.comments.every(c=>c && typeof c.id==='string' && /^[1-9]\d*$/.test(c.id) &&
+        nonempty(c.author) && nonempty(c.text) && nonempty(c.zh));
+  }
+
   // Also used to validate persisted snapshots. Recency is checked separately.
   function validItem(x, key) {
     if (!x || x.source !== key || !nonempty(x.id) || !nonempty(x.title) ||
@@ -142,6 +151,7 @@
         !isCount(x.metric) || !isCount(x.comments) || !webUrl(x.url)) return false;
     if ((x.tags !== undefined && (!Array.isArray(x.tags) || !x.tags.every(nonempty))) ||
         (x.hasBody !== undefined && x.hasBody !== !!x.desc) ||
+        (x.passages !== undefined && !validPassages(x.passages,key)) ||
         (x.zhTitle !== undefined && typeof x.zhTitle !== 'string') ||
         (x.zhBrief !== undefined && typeof x.zhBrief !== 'string') ||
         (x.zhSummary !== undefined && typeof x.zhSummary !== 'string') ||
