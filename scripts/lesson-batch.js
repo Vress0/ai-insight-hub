@@ -53,7 +53,7 @@ function plan(ledger,jobs,action,now){
     if(ledger.pilot.length<3||!ledger.pilot.every(id=>ledger.published[id]))throw Error('Validate three pilot articles first');
     ledger.enabled=true;
   }
-  const limit=action==='pilot'?Math.max(0,3-ledger.pilot.length):ledger.enabled?slots:0;
+  const limit=action==='pilot'?Math.max(0,3-ledger.pilot.length):action==='activate'?8:ledger.enabled?slots:0;
   const queue=jobs.slice(0,Math.min(limit,available(ledger,now)));
   const current=month(now);
   ledger.months[current]=(ledger.months[current]||0)+queue.length*reserve;
@@ -82,6 +82,13 @@ async function complete(store,work,token,create=compose){
     throw Error('Missing key or invalid reservation');
   const dir=path.join(store,'cards');
   fs.mkdirSync(dir,{recursive:true});
+  // Keep the public archive in sync with the reviewed pilot bundled on Pages.
+  for(const row of Object.values(require('../guides/pilot.json'))){
+    if(ledger.published[row.id]===row.key&&format.valid(row,row.id)){
+      const {revision,...data}=row;
+      write(path.join(dir,row.id+'.json'),data);
+    }
+  }
   let cursor=0,stop=false,count=0,spent=0,failures=0;
   const deadline=Date.now()+18*60000;
   async function worker(){
@@ -99,7 +106,7 @@ async function complete(store,work,token,create=compose){
       }else{
         console.warn('Skipped',job.x.id,result.error);
         ++failures;
-        if(result.stop||failures>=4)stop=true;
+        if(result.stop||(failures>=4&&failures>count))stop=true;
       }
     }
   }

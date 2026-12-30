@@ -32,7 +32,9 @@
     if(new Set(p.scenes.map(s=>s.text)).size!==roles.length||new Set(p.scenes.map(s=>s.board)).size<3)return 'repeated scene';
     if(!Array.isArray(p.brief)||p.brief.length!==3||p.brief.some(t=>!safe(t,40,6))||new Set(p.brief).size!==3)return 'brief';
     if(!Array.isArray(p.quizzes)||p.quizzes.length!==3||p.quizzes.some(q=>!q||!safe(q.question,45,5)||
-      !safe(q.right,18,1,false)||!safe(q.wrong,18,1,false)||!safe(q.why,60,6)||q.right===q.wrong))return 'quiz';
+      !safe(q.right,26,1,false)||!safe(q.wrong,26,1,false)||!safe(q.why,52,6)||q.right===q.wrong||
+      [q.right,q.wrong].some(s=>/([，、：；]|不能只|確定所有|以及|還要|因為|和|或|只要|一個|能否|就能|一定|就會|先把|而且|但是|只有|只看)$/.test(s))))return 'quiz';
+    if([...p.brief,...p.scenes.map(s=>s.text),...p.quizzes.map(q=>q.why)].some(t=>!/[。？！!?」』.]$/.test(t)))return 'unfinished sentence';
     if(new Set(p.quizzes.map(q=>q.question)).size<3)return 'repeated quiz';
     return '';
   }
