@@ -74,3 +74,23 @@ test('a complete sentence in the correct answer keeps one final stop',()=>{
   const story=lessons.build({id:row.id},base,'quick',row);
   assert.equal(story.points.at(-1).text,q.right+q.why);
 });
+test('each editorial case follows its exact source key and fits the narrated answer',()=>{
+  const {worked}=lessons;
+  const row=Object.values(presets)[0];
+  const seen=new Set();
+  for(const [key,q] of Object.entries(worked)){
+    assert.match(key,/^[a-f0-9]{64}$/);
+    assert(validate([row.challenges[0],q,row.challenges[2]]),key);
+    assert(!seen.has(q.question));
+    const snapshot={...row,key};
+    const story=lessons.build({id:row.id},base,'principle',snapshot);
+    assert.equal(story.challenge,q);
+    assert.equal(story.answers.length,3);
+    assert.equal(story.points.at(-2).text,q.question);
+    assert(story.points.at(-1).text.endsWith(q.why));
+    assert(checkScript(story));
+    seen.add(q.question);
+  }
+  const changed=lessons.build({id:row.id},base,'principle',{...row,key:'a'.repeat(64)});
+  assert.equal(changed.challenge,row.challenges[1]);
+});
