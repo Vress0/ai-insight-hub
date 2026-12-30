@@ -120,3 +120,16 @@ test('hard errors outrank concurrent temporary failures and only content rejecti
   assert.deepEqual(Object.keys(after.tries),['bad']);
   assert.equal(after.tries.bad.count,1);
 });
+test('a revised writing brief can retry a rejected scene but never exceed three attempts',async()=>{
+  const {promptVersion}=require('../scripts/lesson-openai');
+  const [id,entry]=Object.entries(require('../guides/lessons.json')).find(([id])=>id.startsWith('hn-'));
+  const feed={sources:{hn:{items:[{id,source:'hn',title:entry.sourceTitle,url:entry.sourceUrl}]}}};
+  const ledger=batch.fresh(),time=Date.now();
+  const [{key}]=await batch.candidates(feed,ledger,time);
+  ledger.tries[key]={count:1,time,promptVersion};
+  assert.equal((await batch.candidates(feed,ledger,time)).length,0);
+  ledger.tries[key].promptVersion--;
+  assert.equal((await batch.candidates(feed,ledger,time)).length,1);
+  ledger.tries[key].count=3;
+  assert.equal((await batch.candidates(feed,ledger,time)).length,0);
+});

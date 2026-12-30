@@ -7,7 +7,7 @@ const reader=require('../reader');
 const stories=require('../video-story');
 const format=require('../lesson-format');
 const {isId}=require('../video-voice');
-const {compose,reserve,requestBody}=require('./lesson-openai');
+const {compose,reserve,requestBody,promptVersion}=require('./lesson-openai');
 const translations=require('../guides/zh-TW.json'),readmes=require('../readme/zh-TW.json'),notes=require('../guides/lessons.json');
 const cap=20*4000000;
 const slots=192;
@@ -36,7 +36,9 @@ async function candidates(feed,ledger,now){
       const key=await format.sourceKey(x,base);
       if(ledger.published[x.id]===key)continue;
       const past=ledger.tries[key];
-      if(past&&(past.count>=3||now-past.time<10*60000))continue;
+      // A revised writing brief can resolve validation failures sooner.
+      // Keep the three-attempt ceiling across every revision.
+      if(past&&(past.count>=3||(past.promptVersion===promptVersion&&now-past.time<10*60000)))continue;
       const rank=featured.indexOf(x.id);
       const job={x,base,key,rank:rank<0?100:rank};
       requestBody(job); // Enforce the input bound before any reservation.
@@ -113,7 +115,7 @@ async function complete(store,work,token,create=compose){
           stop=true;
           if(!result.temporary)disable=true;
         }else{
-          ledger.tries[job.key]={count:(ledger.tries[job.key]?.count||0)+1,time:Date.now()};
+          ledger.tries[job.key]={promptVersion,count:(ledger.tries[job.key]?.count||0)+1,time:Date.now()};
           if(++rejected>=5&&rejected>count)stop=disable=true;
         }
       }
