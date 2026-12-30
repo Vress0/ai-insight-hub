@@ -55,3 +55,50 @@
   .lesson-modes button { transition:background .16s,color .16s }
   .lesson-feedback:not(:empty) { animation:paper-in .22s ease-out }
 }
+
+/* Keep the case, choices and targeted explanation in one reading area. */
+#page-shorts .reel-item:has(.reel-quiz) { grid-template-rows:minmax(0,1fr) 58px }
+#page-shorts .reel-item:has(.reel-quiz) .reel-meta { display:flex }
+#page-shorts .reel-item:has(.reel-quiz) .reel-copy { display:none }
+#page-shorts .reel-quiz { grid-auto-rows:max-content; align-content:safe center; padding:clamp(13px,4.5cqw,24px); scrollbar-width:thin; gap:13px }
+.question-level { display:block; font-weight:800; font-size:13px; color:var(--purple) }
+#page-shorts .question-level { color:#513895; letter-spacing:.06em }
+#page-shorts .reel-quiz h3 { font-size:clamp(17px,4.8cqw,22px); line-height:1.46; overflow-wrap:anywhere; text-wrap:pretty }
+#page-shorts .reel-quiz .lesson-choices,#lessonPanel .case-question .lesson-choices { display:grid; grid-template-columns:minmax(0,1fr); gap:10px }
+#page-shorts .reel-quiz button,#lessonPanel .case-question button {
+  text-align:left; display:grid; grid-template-columns:26px minmax(0,1fr); align-items:center;
+  gap:9px; padding:9px 11px; font-size:clamp(15px,4cqw,18px); font-weight:680; line-height:1.42;
+}
+#page-shorts .reel-quiz button { background:#fff; justify-items:start }
+#page-shorts .reel-quiz button:before,#lessonPanel .case-question button:before {
+  content:attr(data-letter); border-radius:8px; background:#21192f; color:#fff;
+  display:grid; place-items:center; width:26px; height:26px; font:bold 14px/1 system-ui;
+}
+#page-shorts .reel-quiz button.correct { background:#96edc3 }
+#page-shorts .reel-quiz button.incorrect { background:#ffc7d4 }
+.lesson-feedback>* { display:block }
+.lesson-feedback strong+span { margin-top:2px }
+.lesson-feedback span+strong { margin-top:9px }
+#page-shorts .reel-quiz .lesson-feedback { font-size:clamp(15px,4cqw,18px); line-height:1.48 }
+#page-shorts .reel-quiz .lesson-feedback strong { color:#473175 }
+@media (max-height:710px) {
+  #page-shorts .reel-quiz { padding:12px; gap:8px }
+  #page-shorts .reel-quiz button { padding:7px; font-size:15px }
+  #page-shorts .reel-quiz h3 { font-size:16px }
+  #page-shorts .reel-quiz .lesson-choices { gap:8px }
+}
+@media (max-height:625px) {
+  #page-shorts .reel-quiz { gap:6px; padding:9px; top:calc(58px + env(safe-area-inset-top)) }
+  #page-shorts .reel-quiz .question-level { display:none }
+  #page-shorts .reel-quiz .lesson-choices { gap:6px }
+  #page-shorts .reel-quiz button { grid-template-columns:23px minmax(0,1fr); gap:7px; padding:5px 7px; min-height:44px }
+  #page-shorts .reel-quiz button:before { width:23px; height:23px }
+  #page-shorts .reel-quiz .lesson-feedback:empty { display:none }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #page-shorts .reel-item:has(.reel-quiz) { grid-template-rows:100% }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-art { padding:0 }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-quiz { left:max(10px,env(safe-area-inset-left)); right:10px; bottom:10px }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-copy { display:block; max-height:calc(100dvh - 235px) }
+  #page-shorts .reel-item:has(.reel-quiz) .reel-copy p { font-size:15px }
+}

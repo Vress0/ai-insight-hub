@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const lessons=require('../lessons'),format=require('../lesson-format');
 const {storyboard}=require('../video-render'),{checkScript}=require('../video-api/limits');
 const voice=require('../video-voice'),presets=require('../guides/pilot.json');
+const {validate}=require('../scripts/challenge-openai');
 const recorded=new Set(require('../voices/index.json'));
 const base={source:'繁中導讀',title:'機器人怎麼處理新任務？',url:'https://example.org/',
   points:[{label:'觀察',text:'比較相同時間內的掃描結果。'}]};
@@ -10,7 +11,9 @@ test('published pilots have independent scenarios, illustration directions, quiz
   for(const row of Object.values(presets)){
     assert(format.valid(row,row.id));
     const x={id:row.id,title:base.title,source:row.id.split('-')[0]};
-    const quizzes=new Set(),tracks=new Set();
+    assert(validate(row.challenges));
+    assert(format.revision.test(row.revision));
+    const quizzes=new Set(),tracks=new Set(),exercises=[];
     for(const [mode,len,lo,hi] of [['quick',6,27,35],['principle',9,62,89],['practice',19,180,279]]){
       const s=lessons.build(x,{...base,id:x.id},mode,row),board=storyboard(s);
       assert(s.generated&&checkScript(s));
@@ -20,7 +23,14 @@ test('published pilots have independent scenarios, illustration directions, quiz
       assert(board.duration>=lo&&board.duration<=hi);
       assert.equal(board.scenes.at(-2).text,s.quiz[0]);
       assert(board.scenes.at(-1).text.includes(s.quiz[1]));
-      assert.deepEqual(new Set(s.answers),new Set(s.quiz.slice(1,3)));
+      const exercise=s.challenge;
+      exercises.push(exercise);
+      assert.deepEqual(s.quiz,[exercise.question,exercise.right,exercise.wrong,exercise.why]);
+      assert.deepEqual(new Set(s.answers),new Set([exercise.right,exercise.wrong,exercise.third]));
+      assert.equal(s.answers.length,3);
+      assert.deepEqual(board.scenes.map(t=>t.text),voice.lines(s));
+      assert.equal(voice.lines(s).at(-2),exercise.question);
+      assert(voice.lines(s).at(-1).endsWith(exercise.why));
       assert.equal(s.quizStart,len-2);
       if(mode==='practice'){
         assert(s.chart?.at<s.quizStart);
@@ -30,9 +40,12 @@ test('published pilots have independent scenarios, illustration directions, quiz
       if(mode!=='quick')assert.equal(board.scenes[3].text,row.plan.scenes[2].text);
       const key=await voice.key(s);
       assert(recorded.has(key));
-      assert.equal(require('../voices/'+key+'.json').length,len);
+      const clips=require('../voices/'+key+'.json');
+      assert.equal(clips.length,len);
+      assert(clips.every(clip=>Buffer.from(clip,'base64').length>400));
       quizzes.add(s.quiz[0]);tracks.add(key);
     }
+    assert(validate(exercises));
     assert.equal(quizzes.size,3);assert.equal(tracks.size,3);
   }
 });
@@ -56,7 +69,7 @@ test('articles default to principles and unverified or unavailable text cannot b
 });
 test('a complete sentence in the correct answer keeps one final stop',()=>{
   const row=structuredClone(Object.values(presets)[0]);
-  const q=row.plan.quizzes[0];
+  const q=row.challenges[0];
   q.right='不能直接推論。';
   const story=lessons.build({id:row.id},base,'quick',row);
   assert.equal(story.points.at(-1).text,q.right+q.why);

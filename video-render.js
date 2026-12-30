@@ -837,16 +837,17 @@
       if(diagram)chart(ctx,story.chart,age);
       else if(index===story.quizStart&&story.answers){
         ctx.fillStyle=accent;ctx.fillRect(0,0,624,524);
-        ctx.fillStyle=ink;ctx.font=font(46,850);ctx.textAlign='center';
-        ctx.fillText('你會選哪一個？',312,94);
+        const three=story.answers.length===3;
+        ctx.fillStyle=ink;ctx.font=font(three?39:46,850);ctx.textAlign='center';
+        ctx.fillText('你會選哪一個？',312,three?56:94);
         story.answers.forEach((option,i)=>{
-          const y=157+i*149;
-          ctx.beginPath();ctx.roundRect(28,y,568,124,24);ctx.fillStyle=paper;ctx.fill();
+          const y=three?97+i*124:157+i*149,h=three?108:124;
+          ctx.beginPath();ctx.roundRect(28,y,568,h,24);ctx.fillStyle=paper;ctx.fill();
           ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.stroke();
           ctx.fillStyle=ink;ctx.font=font(39,800);
-          ctx.fillText((i?'B':'A'),78,y+62);
-          const lines=fit(ctx,option,432,104,38,750);
-          lines.lines.forEach((line,n)=>ctx.fillText(line,343,y+62+(n-(lines.lines.length-1)/2)*lines.step,432));
+          ctx.fillText('ABC'[i],78,y+h/2);
+          const lines=fit(ctx,option,432,h-12,three?33:38,750);
+          lines.lines.forEach((line,n)=>ctx.fillText(line,343,y+h/2+(n-(lines.lines.length-1)/2)*lines.step,432));
         });
         ctx.fillStyle=ink;ctx.fillRect(38,470,548*(1-clamp(age/(scene.end-scene.start))),10);
       }else illustrate(ctx,story,index,age);

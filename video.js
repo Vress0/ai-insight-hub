@@ -84,16 +84,17 @@ function setupVideo(load){
   }
   const speaker=$('filmSpeaker'),listen=$('voiceListen'),result=$('filmResult'),runLink=$('filmRun');
   const access=$('cloudAccess'),connect=$('cloudConnect'),password=$('cloudCredential');
-  let hash,prepared,base,previewAudio,login,cloudJob=false;
+  let hash,prepared,base,previewAudio,login,cloudJob=false,recording,loadingVoice;
   const marinSample='6382f0159aa084f87dbf785c4c028b86811e79e7557fbe4e8e7748736a0853c0';
   let library;
-  const catalogue=()=>library??=fetch('voices/index.json?v=20261230m1',{signal:AbortSignal.timeout(5500)})
+  const catalogue=()=>library??=fetch('voices/index.json?v=20261230v8',{signal:AbortSignal.timeout(5500)})
     .then(r=>r.json()).then(rows=>{if(!Array.isArray(rows))throw Error();return rows})
     .catch(()=>{library=null;return []});
   async function sampleFor(article){
     const key=await InsightVoice.key(article);
     if(key===marinSample)return {key,voice:'marin'};
-    return (await catalogue()).includes(key)?{key,voice:'studio'}:null;
+    if((await catalogue()).includes(key))return {key,voice:'studio'};
+    return article.mode==='principle'?{key,voice:'library'}:null;
   }
   const voices={marin:'Marin',cedar:'Cedar',coral:'Coral'};
   function preferred(){
@@ -116,6 +117,7 @@ function setupVideo(load){
   const local=()=>speaker.value==='silent'||(cached()&&InsightVideoExport.supported(true));
   function stopSound(){
     previewAudio?.pause();
+    if(previewAudio?.src?.startsWith('blob:'))URL.revokeObjectURL(previewAudio.src);
     previewAudio=null;
     listen.textContent='試聽';
   }
@@ -159,7 +161,7 @@ function setupVideo(load){
       const signed=InsightCloud.authorized();
       make.textContent=!signed?'連接 GitHub 以製作影片':task?'取回雲端影片':paid?'使用 OpenAI 生成有聲影片':'雲端生成有聲影片';
       mode.textContent=task?'已有雲端工作，取回影片不會重新計費。':paid?
-        'OpenAI 合成旁白，生成時會使用 API 額度。':'雲端合成中文旁白，免 OpenAI 費用。';
+        '付費配音與教材共用每月 US$20 額度。':'雲端合成中文旁白，免 OpenAI 費用。';
       status.textContent=signed?'一次製作一篇，GitHub 保留成片一天。':'新配音限站主製作，訪客可選無聲動畫。';
       if(task){
         runLink.href='https://github.com/Vress0/ai-insight-hub/actions/runs/'+task.id;
@@ -221,12 +223,24 @@ function setupVideo(load){
     const cleared=await InsightCloud.logout();
     $('cloudMessage').textContent=cleared?'已登出。':'已登出，瀏覽器無法確認刪除紀錄，請清除網站資料。';
   };
-  async function clipsFor(key,voice){
-    const res=await fetch('voices/'+(voice==='marin'?'marin-':'')+key+'.json',{cache:'force-cache',signal:AbortSignal.timeout(9000)});
-    if(!res.ok)throw Error('旁白載入失敗。請檢查連線再試。');
-    return res.json();
+  async function clipsFor(key,voice,cancel){
+    const controller=new AbortController(),abort=()=>controller.abort();
+    const timeout=setTimeout(abort,10000);
+    cancel?.addEventListener('abort',abort,{once:true});
+    try{
+      if(cancel?.aborted)abort();
+      const remote=voice==='library';
+      const url=remote?InsightArchive.root+InsightArchive.name(key):
+        'voices/'+(voice==='marin'?'marin-':'')+key+'.json';
+      const response=await fetch(url,{signal:controller.signal,credentials:'omit',cache:remote?'default':'force-cache'});
+      if(!response.ok||+response.headers.get('content-length')>InsightArchive.limit)throw Error('旁白載入失敗，請稍後重試。');
+      return remote?InsightArchive.tracks(await response.arrayBuffer()):await response.json();
+    }finally{
+      clearTimeout(timeout);cancel?.removeEventListener('abort',abort);
+    }
   }
   function unpack(text){
+    if(text instanceof ArrayBuffer)return text.slice(0);
     return Uint8Array.from(atob(text),x=>x.charCodeAt(0)).buffer;
   }
   listen.onclick=async()=>{
@@ -237,9 +251,9 @@ function setupVideo(load){
     sample.onended=()=>{if(previewAudio===sample)stopSound()};
     try{
       const id=cached()?hash:marinSample;
-      const source='data:audio/mpeg;base64,'+(await clipsFor(id,speaker.value))[0];
+      const track=recording&&speaker.value==='studio'?recording[0]:(await clipsFor(id,speaker.value))[0];
       if(previewAudio!==sample)return;
-      sample.src=source;
+      sample.src=URL.createObjectURL(new Blob([unpack(track)],{type:'audio/mpeg'}));
       await sample.play();
     }catch{
       if(previewAudio===sample){stopSound();status.textContent='目前無法試聽，請再試一次。'}
@@ -291,7 +305,7 @@ function setupVideo(load){
           report('正在載入中文旁白…');
           context=new AudioContext();
           await context.resume();
-          const tracks=await clipsFor(hash,speaker.value);
+          const tracks=recording&&speaker.value==='studio'?recording:await clipsFor(hash,speaker.value,signal);
           signal.throwIfAborted();
           const clips=await Promise.all(tracks.map(track=>context.decodeAudioData(unpack(track))));
           signal.throwIfAborted();
@@ -377,6 +391,7 @@ function setupVideo(load){
     $('cloudMessage').textContent='';
     access.open=false;
     access.hidden=false;
+    loadingVoice?.abort();loadingVoice=null;recording=null;
     base=null;hash=null;prepared=false;
     resetResult();
     if(json.hasAttribute('href'))URL.revokeObjectURL(json.href);
@@ -424,8 +439,15 @@ function setupVideo(load){
       const script=InsightVideoRender.storyboard(story);
       const [digest,index]=await Promise.all([InsightVoice.key(current),catalogue()]);
       if(current!==story||!dialog.open)return;
+      let audio;
+      if(current.mode==='principle'&&!index.includes(digest)){
+        loadingVoice=new AbortController();
+        audio=await clipsFor(digest,'library',loadingVoice.signal).catch(()=>null);
+        if(current!==story||!dialog.open)return;
+      }
       hash=digest;
-      prepared=index.includes(hash);
+      recording=audio?.length===current.points.length+1?audio:null;
+      prepared=!!recording||index.includes(hash);
       base=story;
       speaker.value=choice||(hash===marinSample&&InsightVideoExport.supported(true)?'marin':'studio');
       json.href=URL.createObjectURL(new Blob([JSON.stringify(script,null,2)],{type:'application/json'}));

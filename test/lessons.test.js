@@ -47,28 +47,26 @@ test('each lesson keeps its own provenance, displayable chapters, and matching a
 });
 
 function browser(overrides={}){
-  const env={navigator:{userActivation:{hasBeenActive:true}},localStorage:{getItem(){},setItem(){}},
+  const env={AbortController,setTimeout,navigator:{userActivation:{hasBeenActive:true}},localStorage:{getItem(){},setItem(){}},
     InsightStudio:{sampleFor:async()=>null},...overrides};
   return vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../reel-audio.js'),'utf8')+'\ncreateReelAudio()',env);
 }
 
-test('changing stories cancels the last utterance and ignores its late callbacks',async()=>{
-  const calls=[],voice={lang:'zh-TW',localService:true};
-  let utterance;
+test('missing narration keeps captions silent, even on a phone with a local Chinese voice',async()=>{
+  let calls=0;
   const player=browser({
     SpeechSynthesisUtterance:class {},
-    speechSynthesis:{getVoices:()=>[{lang:'zh-CN'},voice],speak:u=>{utterance=u},cancel:()=>calls.push('cancel')}
+    speechSynthesis:{getVoices:()=>[{lang:'zh-TW',localService:true}],speak:()=>calls++},
+    AudioContext:class {state='running';async close(){}}
   });
-  player.prepare('A');
-  const plan=await player.plan('A');
-  assert.equal(plan.mode,'device');
-  player.play(plan,0,'晚到的語音',0,()=>calls.push('end'),()=>calls.push('error'));
-  assert.equal(utterance.voice,voice);
-  player.prepare('B');
-  utterance.onend();utterance.onerror();
-  assert.deepEqual(calls,['cancel']);
+  const article={points:[]};
+  player.unlock();player.prepare(article);
+  const plan=await player.plan(article);
+  assert.equal(plan.mode,'unavailable');
+  player.play(plan,0);
+  assert.equal(calls,0);
   player.mute(true);
-  assert.equal((await player.plan('B')).mode,'mute');
+  assert.equal((await player.plan(article)).mode,'mute');
   player.close();
 });
 
@@ -89,8 +87,105 @@ test('retrying narration can recover from a slow catalogue, and mute stops the s
   assert.equal((await player.plan(article)).mode,'unavailable');
   const plan=await player.plan(article);
   assert.equal(plan.mode,'audio');
-  player.play(plan,0,'',0);
-  player.mute(true);player.play(plan,1,'',0);
+  player.play(plan,0,0);
+  player.mute(true);player.play(plan,1,0);
   player.close();
   assert.equal(started,1);assert.equal(stopped,1);
+});
+
+function recordings({load=async key=>[key],state='running',saveData=false}={}){
+  const downloads=[],events=[],signals=[];
+  let contexts=0,allowed=false;
+  const player=browser({
+    navigator:{connection:{saveData}},
+    AudioContext:class {
+      currentTime=0;
+      constructor(){this.state=state;contexts++}
+      async resume(){if(allowed)this.state='running'}
+      async decodeAudioData(key){
+        events.push('decode '+key);
+        return {duration:3,key};
+      }
+      createBufferSource(){return {
+        connect(){},disconnect(){},
+        start(){events.push('play '+this.buffer.key)},stop(){events.push('stop '+this.buffer.key)}
+      }}
+      async close(){events.push('close')}
+    },
+    InsightStudio:{
+      sampleFor:async s=>({key:s.key,voice:'library'}),
+      clipsFor:async(key,voice,signal)=>{
+        assert.equal(voice,'library');
+        downloads.push(key);signals.push(signal);
+        return load(key,signal);
+      },
+      unpack:t=>t
+    }
+  });
+  return {player,downloads,events,signals,allow(){allowed=true},get contexts(){return contexts}};
+}
+const script=key=>({key,mode:'principle',points:[]});
+
+test('the preloaded next story plays on the same unlocked context and shuts down immediately on departure',async()=>{
+  const {player,downloads,events}=recordings();
+  const a=script('A'),b=script('B');
+  player.unlock();player.prepare(a);
+  const plan=await player.plan(a);
+  player.play(plan,0);
+  await player.prefetch(a,b);
+  assert.deepEqual(events,['decode A','play A','decode B']);
+  player.prepare(b);
+  assert.equal(events.at(-1),'stop A');
+  player.play(await player.plan(b),0);
+  player.play(plan,0); // A late reveal must not interrupt B.
+  assert.deepEqual(downloads,['A','B']);
+  assert.equal(events.at(-1),'play B');
+  player.close();
+  assert.deepEqual(events.slice(-2),['stop B','close']);
+});
+
+test('rapid swipes abort abandoned recording requests and cannot start stale audio',async()=>{
+  let finish;
+  const {player,events,signals}=recordings({load:key=>key==='A'?new Promise(resolve=>{finish=resolve}):[key]});
+  const a=script('A'),b=script('B');
+  player.unlock();player.prepare(a);
+  const earlier=player.plan(a);
+  await new Promise(resolve=>setImmediate(resolve));
+  player.prepare(b);
+  assert.equal(signals[0].aborted,true);
+  player.play(await player.plan(b),0);
+  finish(['A']);
+  player.play(await earlier,0);
+  assert.deepEqual(events,['decode B','play B']);
+  player.close();
+});
+
+test('one tap unlocks subsequent stories after autoplay is denied',async()=>{
+  const rec=recordings({state:'suspended'});
+  const {player,events}=rec;
+  const a=script('A'),b=script('B');
+  player.unlock();player.prepare(a);
+  assert.equal((await player.plan(a)).mode,'locked');
+  rec.allow();player.unlock();
+  player.play(await player.plan(a),0);
+  player.prepare(b);
+  player.play(await player.plan(b),0);
+  assert.deepEqual(events,['decode A','play A','stop A','decode B','play B']);
+  assert.equal(rec.contexts,1);
+  player.close();
+});
+
+test('data saver skips the neighboring download and a failed match can retry on tap',async()=>{
+  let attempts=0;
+  const {player,downloads}=recordings({saveData:true,load:async key=>{
+    if(++attempts===1)throw Error('Not ready');
+    return [key];
+  }});
+  const a=script('A'),b=script('B');
+  player.unlock();player.prepare(a);
+  assert.equal((await player.plan(a)).mode,'unavailable');
+  await player.prefetch(a,b);
+  assert.deepEqual(downloads,['A']);
+  assert.equal((await player.plan(a)).mode,'audio');
+  player.close();
 });

@@ -97,14 +97,15 @@ function setupShorts(){
     }
     if(question){
       label.textContent='換你試試';
-      body.textContent='選一個答案，看看你的判斷有沒有漏掉什麼。';
+      body.textContent='依照題目的條件做出選擇，再核對你的推理。';
     }
     const test=el.querySelector('.quiz-entry');
     test.textContent=question?'看解答':'小測驗';
+    test.disabled=!items[i].hydrated;
     test.onclick=()=>{
       if(i!==index||!story)return;
       pause();
-      jump(story.quizStart+(question?1:0));
+      jump(story.quizStart+(question?1:0),question);
     };
     let canvas=art.querySelector('canvas');
     if(!canvas){
@@ -142,22 +143,22 @@ function setupShorts(){
     box.scrollTop=0;
   }
   const narration=createReelAudio();
-  let version=0,plan,ready=false,waiting=false,graphic,copyLine;
+  let version=0,plan,ready=false,graphic,copyLine;
   function mode(value){
-    const audible=value==='audio'||value==='device'||(value==='loading'&&!narration.muted);
+    const audible=value==='audio'||(value==='loading'&&!narration.muted);
     sound.setAttribute('aria-pressed',String(audible));
-    icon(sound,audible?'sound':'mute',audible?'靜音':'開啟連續旁白');
+    icon(sound,audible?'sound':'mute',audible?'靜音':value==='unavailable'?'重新載入旁白':'開啟連續旁白');
     $('reelHint').textContent=({
       loading:'準備旁白…',mute:'靜音中 · 上下滑換篇',locked:'點喇叭開啟連續旁白',
-      audio:'AI 旁白 · 上下滑換篇',device:'裝置朗讀 · 上下滑換篇',
-      unavailable:'缺少中文語音 · 點喇叭重試',paused:'暫停中'
+      audio:'AI 旁白 · 上下滑換篇',lesson:'載入教學中…',
+      unavailable:'暫無旁白 · 點喇叭重試',paused:'暫停中'
     })[value]||'上下滑換篇';
     sound.classList.toggle('needs-tap',value==='locked');
   }
   function pause(){
     version++;narration.stop();
     cancelAnimationFrame(frame);
-    playing=waiting=false;
+    playing=false;
     list.classList.add('is-paused');
     icon(play,'play','播放重點');
     if(!ready)mode(narration.muted?'mute':'paused');
@@ -173,23 +174,20 @@ function setupShorts(){
     if(copyLine)copyLine.style.setProperty('--read',Math.min(100,ratio*110)+'%');
   }
   function speak(){
-    waiting=plan.mode==='device';
-    if(waiting)elapsed=0; // Device speech cannot seek into an utterance.
     started=performance.now()-elapsed*1000;
-    narration.play(plan,segment,shots[segment].text,elapsed,()=>{
-      waiting=false;
-      elapsed=shots[segment].end-shots[segment].start;
-      started=performance.now()-elapsed*1000;
-    },()=>{
-      waiting=false;
-      plan={mode:'unavailable'};
-      mode('unavailable');
-    });
+    const failure=narration.play(plan,segment,elapsed);
+    if(failure){plan={mode:failure};mode(failure)}
   }
-  function jump(n){
+  function answered(){
+    return !!list.children[index]?.querySelector('.reel-quiz .lesson-feedback')?.textContent;
+  }
+  function jump(n,reveal=false){
     if(!story)return;
+    // Scrubbing, muting and resuming must not accidentally narrate the answer.
+    let nextSegment=(shots.length+n)%shots.length;
+    if(nextSegment>story.quizStart&&!reveal&&!answered())nextSegment=story.quizStart;
     list.children[index].querySelector('.reel-quiz')?.remove();
-    segment=(shots.length+n)%shots.length;
+    segment=nextSegment;
     elapsed=0;
     copy(index,segment);
     for(const [j,button] of [...track.children].entries()){
@@ -208,12 +206,8 @@ function setupShorts(){
       last=time;
       elapsed=Math.max(0,(time-started)/1000);
       const shot=shots[segment],length=shot.end-shot.start;
-      // Some WebKit voices never send onerror when speech is unavailable.
-      if(waiting&&elapsed>length*2+5){
-        narration.stop();waiting=false;mode('unavailable');plan={mode:'unavailable'};
-      }
       progress();
-      if(!waiting&&elapsed>=length){
+      if(elapsed>=length){
         if(segment===story.quizStart||segment+1===shots.length){pause();return}
         jump(segment+1);
       }
@@ -221,19 +215,30 @@ function setupShorts(){
     frame=requestAnimationFrame(tick);
   }
   async function start(){
-    if(playing||!story||document.hidden||$('videoStudio').open)return;
+    if(playing||!story||!items[index]?.hydrated||document.hidden||$('videoStudio').open)return;
     const ticket=++version;
-    if(segment===story.quizStart)jump(segment+1);
+    if(segment===story.quizStart){
+      if(answered())jump(segment+1,true);
+      else if(elapsed>=shots[segment].end-shots[segment].start)elapsed=0;
+    }
     else if(elapsed>=shots[segment].end-shots[segment].start)jump(0);
     playing=true;ready=false;
     list.classList.remove('is-paused');
     icon(play,'pause','暫停');
     mode(narration.muted?'mute':'loading');
-    const nextPlan=await narration.plan(story).catch(()=>({mode:'unavailable'}));
+    const pending=narration.plan(story).catch(()=>({mode:'unavailable'}));
+    const neighbor=items[index+1],current=story;
+    if(neighbor&&!navigator.connection?.saveData)hydrate(neighbor).then(()=>{
+      if(story===current&&playing)narration.prefetch(current,lesson(index+1));
+    });
+    const nextPlan=await pending;
     if(version!==ticket||!playing)return;
     plan=nextPlan;
     if(plan.mode==='audio'){
-      shots=InsightVideoRender.timeline(InsightVideoExport.withAudio(story,plan.clips));
+      // Follow the recorded cadence rather than leaving a silent gap where
+      // the estimated caption reading time was longer than the narration.
+      const sceneSeconds=plan.clips.map(clip=>Math.max(2.5,clip.duration+.65));
+      shots=InsightVideoRender.timeline({...story,sceneSeconds});
     }else shots=InsightVideoRender.timeline(story);
     ready=true;
     mode(plan.mode);speak();
@@ -241,6 +246,7 @@ function setupShorts(){
   }
   play.onclick=()=>{
     narration.unlock();
+    if(ready&&plan?.mode==='locked'){pause();jump(0)}
     if(playing)pause();else start();
   };
   sound.onclick=()=>{
@@ -272,7 +278,9 @@ function setupShorts(){
     prev.disabled=!i;next.disabled=i===items.length-1;
     $('reelMake').textContent=InsightStudio.quickLabel();
     bookmark();
-    if(entry.hydrated)narration.prepare(story,lesson(i+1));
+    ready=false;plan=null;
+    play.disabled=sound.disabled=!entry.hydrated;
+    narration.prepare(entry.hydrated?story:null);
     mode(narration.muted?'mute':'paused');
     track.replaceChildren(...shots.map((s,n)=>{
       const b=document.createElement('button');
@@ -283,13 +291,11 @@ function setupShorts(){
     }));
     jump(0);
     if(!entry.hydrated){
-      const versionAtOpen=version;
-      mode(narration.muted?'mute':'loading');
+      mode('lesson');
       hydrate(entry).then(()=>{
-        if(items[index]===entry&&versionAtOpen===version)select(i,true);
+        if(items[index]===entry&&story!==entry.story)select(i,true);
       });
     }else if(!reduced.matches)start();
-    if(!navigator.connection?.saveData&&items[i+1])hydrate(items[i+1]);
     viewID=story.id;
     try{
       const options={};
@@ -325,6 +331,8 @@ function setupShorts(){
     list.scrollTop=index*pageHeight();
     for(const j of live)copy(j,j===index?segment:0);
     if(story)progress();
+    const quiz=list.children[index]?.querySelector('.reel-quiz');
+    if(quiz&&answered())quiz.scrollTop=quiz.scrollHeight;
   });
   resize.observe(list);
   function leave(){

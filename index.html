@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<link rel="preload" href="guides/lessons.json?v=20261230m2" as="fetch" crossorigin>
+<link rel="preload" href="guides/lessons.json?v=20261230v8" as="fetch" crossorigin>
 <link rel="preload" href="guides/zh-TW.json?v=20261230sl2" as="fetch" crossorigin>
 <link rel="icon" type="image/svg+xml" href="art/mark.svg">
 <link rel="preload" as="image" href="art/saturn.svg">
@@ -172,7 +172,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 <link rel="stylesheet" href="reader.css?v=20261230x">
 <link rel="stylesheet" href="video.css?v=20261230sl1">
 <link rel="stylesheet" href="shorts.css?v=20261230m1">
-<link rel="stylesheet" href="lesson.css?v=20261230m1">
+<link rel="stylesheet" href="lesson.css?v=20261230v6">
 </head>
 <body>
 <header class="top">
@@ -389,7 +389,7 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
         <div class="voice-picker">
           <label for="filmSpeaker">旁白</label>
           <select id="filmSpeaker" disabled>
-            <option value="studio">中文旁白 · 標準</option>
+            <option value="studio">中文旁白 · 自然</option>
             <option value="marin">Marin · 溫暖自然</option>
             <option value="cedar">Cedar · 沉穩清晰</option>
             <option value="coral">Coral · 明亮輕快</option>
@@ -439,9 +439,9 @@ footer.footer{font-size:12px;color:var(--quiet);opacity:1}
 // Fetch scripts in parallel, then run them in dependency order. A failed download
 // retries only that file once. Never reload a page while someone may be editing.
 (async () => {
-  const url = name => name + '.js?v=20261230m4';
+  const url = name => name + '.js?v=20261230v8';
   const groups = [
-    ['sources', 'discovery', 'reader', 'guides', 'release', 'video-voice', 'lesson-format', 'lesson-fallback', 'article', 'navigation', 'report', 'video-story', 'video', 'reel-audio', 'shorts'],
+    ['sources', 'discovery', 'reader', 'guides', 'release', 'video-voice', 'voice-archive', 'lesson-format', 'lesson-fallback', 'article', 'navigation', 'report', 'video-story', 'video', 'reel-audio', 'shorts'],
     ['feed', 'storage', 'explore', 'lessons'],
     ['updates','lesson-ui'],
     ['app']

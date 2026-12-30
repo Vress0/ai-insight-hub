@@ -7,8 +7,8 @@
 ## 閱讀與整理
 
 - [插畫滑讀](https://vress0.github.io/ai-insight-hub/#shorts)沿用探索頁的搜尋與篩選。上下滑動換文章，輕點畫面中間暫停，點左右兩側切換重點。電腦可用方向鍵及空白鍵。點書籤收藏，點「讀全文」查看文章，返回時保留原篇。開啟系統的減少動態效果後，預設暫停。
-- 上下滑換篇會停止前一篇，直接播放下一篇的即時動畫與旁白。若瀏覽器要求互動，請點一次喇叭。靜音設定會保留。優先播放跟當前字幕版本相符的錄音，缺少錄音時使用瀏覽器的中文朗讀，裝置未提供中文語音仍可看字幕。滑讀不會呼叫 OpenAI 或啟動雲端匯出。
-- 每篇都有示範情境和二選一測驗。在滑讀點「小測驗」可以直接作答。播到題目後會暫停，選完顯示理由。閱讀頁也能展開分鏡與測驗。匯出影片保留題目、選項與解答。作答結果只留在當前畫面。
+- 換篇時會停止上一段旁白，接著自動播放新文章的動畫與錄音。首次播放若被瀏覽器擋住，點一下喇叭即可開啟連續旁白。靜音設定會保留。若看到「暫無旁白」，可點喇叭重試或先看字幕。滑讀只播放符合當前講稿的錄音，不會啟用手機內建朗讀、呼叫 OpenAI 或啟動影片匯出。
+- 滑讀播到題目時會暫停，也可以直接點「小測驗」。新版三選一情境題分別考關鍵線索、條件改變後的推論和實務判斷。選錯會指出該選項忽略的條件，再說明正解。閱讀頁可展開「看分鏡和練習」作答，答案只留在當前畫面。匯出影片保留題目、選項及解答。
 - [繁中講解資料](guides/lessons.json)以編號、原始網址及標題比對文章。首批補齊 81 筆快訊，其中 46 筆為原文導讀、23 筆依公開摘要或作者說明整理、12 筆原文未能核對，改用獨立標示的延伸閱讀，另有 94 筆案例教學。重複分享同網址的 HN 討論仍各有記錄。導讀有查閱來源的連結，短摘錄可展開查看。
 - 「今日精選」從最近 24 小時挑出最多 3 篇，優先顯示新版本、公告、近期成長與追蹤中的主題，並兼顧來源多樣性。沒有候選就不顯示。可展開或收合。
 - 「追蹤主題」支援主題與自訂關鍵字，例如 Claude、Gemini、Repomix。選擇「我的追蹤」可只看相符項目。搜尋與自訂追蹤詞共用中英同義詞和比對欄位，搜尋結果會標示命中欄位。UI、ML 這類縮寫會按完整單字比對。
@@ -31,12 +31,19 @@
 | 原理教學 | 60–90 秒 | 拆解運作方式、示範、判讀與適用限制 |
 | 實戰教學 | 3–5 分鐘 | 設計對照、操作步驟、檢查、排錯與變化練習 |
 
-[教學排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/lessons.yml)在蒐集成功後及每小時檢查待處理資料。每篇公開資料一次產生三種模式共用的教材、五組插畫構圖和三題測驗。網站以 Canvas 繪製並動畫呈現。生成流程只傳送公開標題與節錄，不含私人筆記、手動文章或討論留言。頁面以內容指紋比對分鏡，重新整理不會觸發生成。
+### 新文章如何更新
 
-- 「OpenAI 分鏡」表示講稿通過格式與內容長度檢查。示範數字、類比及練習可能由模型設計，請回原文核對實測數據。插畫依文章和段落變化，會共用角色與構圖。
-- 沒有可用分鏡時會先以文章重點搭配站內主題練習，同主題可能共用案例。未能取得正文時只做來源查證或延伸練習。補到內文或內容變更後會重新排入生成。
-- 使用 GPT-5.4 mini 與 GitHub Actions 的 `OPENAI_API_KEY`。教學文字與分鏡共用每個台灣曆月 US$20 上限。[用量檔](https://github.com/Vress0/ai-insight-hub/blob/insight-lessons/ledger.json)的 `months` 數字除以 4,000,000 為美元，含尚未結算的預留。以[模型公開標準費率](https://developers.openai.com/api/docs/models/gpt-5.4-mini)每百萬輸入／輸出詞元 US$0.75／4.50 計算，調價時請同步調整 `scripts/lesson-openai.js`。非全帳戶額度，不含手動付費配音、稅金或其他專案。
-- 每批上限 192 篇，先寫入最高費用預留，收到用量再結算。中斷或用量不明保留上限。預算不足的工作順延。格式未通過的相同內容最多嘗試三次，暫時連線錯誤自動退避。可在 Actions 選 `pause` 暫停，`activate` 啟用，`batch` 檢查待處理項目。首次啟用前先用 `pilot` 驗收三篇。
+1. [教學排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/lessons.yml)在蒐集成功後及每小時檢查新增或異動的公開文章。GPT-5.4 mini 依公開標題和節錄產出三種模式共用的教材與五組插畫構圖。網站以 Canvas 繪製動畫。私人筆記、手動文章與討論留言不會送入生成流程。
+2. [測驗排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/challenges.yml)在教學排程成功後，用公開講稿為每種模式另出一題，並為不同誤判撰寫解說。新題尚未通過檢查時，保留原有練習。
+3. [旁白排程](https://github.com/Vress0/ai-insight-hub/actions/workflows/voices.yml)在測驗排程結束後及每六小時檢查一次，補錄缺少旁白的原理教學。GitHub Actions 使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 分段合成中文旁白，存入 [insight-voice](https://github.com/Vress0/ai-insight-hub/tree/insight-voice)。講稿或題目改動時會依新內容重新配音。快速新知和實戰教學有現成錄音時也能自動播放。
+
+「OpenAI 分鏡」表示講稿已通過格式與長度檢查。案例、類比和試算可能由模型設計，實測數據請核對原文。分鏡尚未就緒時會先顯示文章重點與站內練習。缺少正文時僅提供來源查證或延伸練習。若預算用完或仍在等新教材，旁白排程會按網站目前可用的原理練習先錄音，完整教學發布後再配新稿。重新整理頁面不會要求重新生成。
+
+### 每月 OpenAI 預算
+
+- 本站依台灣曆月計算，教材、分鏡、情境測驗及站主手動選用的雲端 OpenAI 配音**合計上限 US$20**。Kokoro 預錄、試聽及播放現有錄音不消耗 OpenAI 額度。本機自行呼叫 API、其他專案與稅金另計。
+- 付費工作會先在[用量檔](https://github.com/Vress0/ai-insight-hub/blob/insight-lessons/ledger.json)預留最高費用，再按回報用量結算。將 `months` 的當月數字除以 4,000,000 即為含預留的美元金額。工作中斷或用量不明時保留上限。餘額不足時，自動工作順延，手動付費配音會停止送出，仍可選用「中文旁白 · 自然」。
+- 費率調整時請核對 [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) 與 [GPT-Realtime-2.1 mini](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini)，同步更新 `scripts/lesson-openai.js` 和 `video-api/realtime-budget.js`。教學排程首次啟用前先用 `pilot` 驗收三篇，再選 `activate` 啟用、`batch` 補齊或 `pause` 暫停教材和出題。
 
 ## 用文章製作短片
 
@@ -44,10 +51,10 @@
 
 ### 站主從手機製作新旁白
 
-1. 使用 OpenAI 之前，請在 [Actions Secrets](https://github.com/Vress0/ai-insight-hub/settings/secrets/actions) 設定 `OPENAI_API_KEY`。網站不接收這把金鑰。中文標準旁白使用 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)，不需使用 OpenAI。
+1. 使用 OpenAI 之前，請在 [Actions Secrets](https://github.com/Vress0/ai-insight-hub/settings/secrets/actions) 設定 `OPENAI_API_KEY`。網站不接收這把金鑰。「中文旁白 · 自然」使用 Kokoro，無須 OpenAI 金鑰。
 2. 在短片工具展開「站主專用」，用站主帳號建立 [GitHub 細部權杖](https://github.com/settings/personal-access-tokens/new?name=AI+Insight+Video&target_name=Vress0&actions=write&expires_in=30)。Repository access 只選這一個專案，Repository permissions 只開 Actions 讀寫，其他保留必要的 Metadata 讀取。請設定短效期。這項權限可操作本專案的其他工作流程，請妥善保管。
 3. 用私人手機的常用瀏覽器開啟正式站，勾選「在這台私人裝置上記住授權」，按「連接 GitHub」。權杖只傳給 GitHub。網站透過 Web Crypto 加密，再把密文與不可匯出的金鑰存進瀏覽器的 IndexedDB。相同來源（含 vress0.github.io 下其他專案）的程式仍可能使用授權。只在信任這些網頁及裝置時勾選。共用裝置請取消勾選，僅限本分頁。若瀏覽器禁止儲存，會提示本次無法記住。登出可刪除本機授權，若手機遺失請直接到 GitHub 撤銷權杖。權杖逾期或撤銷、清除網站資料、私密瀏覽結束、更換瀏覽器時需要重新授權。不想在網站授權時，也可直接到 [GitHub Actions](https://github.com/Vress0/ai-insight-hub/actions/workflows/video.yml) 點 Run workflow，選 main、填入文章編號並選擇聲線。
-4. 授權後，在文章或滑讀按一次生成鍵即可製作單篇影片。預設使用現成旁白或標準中文。選擇付費聲線後，生成鍵會顯示名稱與「付費生成」，想切回免 OpenAI 費用的方式請改選「中文旁白 · 標準」。Marin、Cedar 和 Coral 使用 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，會產生 API 費用。腳本依所選教學模式和分鏡版本製作。腳本不包含筆記、手動文章和討論留言。雲端工作建立後可切換分頁，停止等候不會取消工作或撤回費用。請在重送前先查看工作紀錄。
+4. 授權後，在文章或滑讀按一次生成鍵即可製作單篇影片。預設使用現成錄音或 Kokoro 中文旁白。選擇付費聲線後，生成鍵會顯示名稱與「付費生成」，想切回免 OpenAI 費用的方式請改選「中文旁白 · 自然」。Marin、Cedar 和 Coral 使用 [OpenAI Realtime](https://developers.openai.com/api/docs/guides/text-to-speech#generate-speech-with-realtime)，會產生 API 費用。腳本依所選教學模式和分鏡版本製作。腳本不包含筆記、手動文章和討論留言。雲端工作建立後可切換分頁，停止等候不會取消工作或撤回費用。請在重送前先查看工作紀錄。
 5. GitHub 雲端合成 720 × 1280 的 MP4，一天後會清除工作成品。已記住授權的瀏覽器會保留工作編號，23 小時內重新點選同一篇、同一版講稿與聲線，可優先取回原本的工作。若瀏覽器擋住下載，請用工作紀錄連結登入 GitHub 下載 insight.mp4。這是公開專案，文章編號、聲線、工作紀錄與成品可能被其他有讀取權限的 GitHub 使用者看到。請在分享前核對 AI 旁白和字幕，尤其是數字、專名與縮寫。
 
 「下載分鏡與本機 API」保留選用的[離線製作工具和程式介面](video-api/README.md)。

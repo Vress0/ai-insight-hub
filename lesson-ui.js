@@ -16,7 +16,7 @@ const LessonUI=(()=>{
     return {ids:new Set(data.ids),revision:data.revision};
   }
   function ready(){
-    pilot??=asset('guides/pilot.json?v=20261230m1',true).catch(()=>{pilot=null;return {}});
+    pilot??=asset('guides/pilot.json?v=20261230v8',true).catch(()=>{pilot=null;return {}});
     if(Date.now()>=expires){index=recheck=null;expires=Date.now()+300000}
     index??=asset(fmt.root+'insight-lessons/index.json').then(manifest).catch(()=>{expires=Date.now()+15000;return {ids:new Set()}});
     return pilot;
@@ -38,22 +38,27 @@ const LessonUI=(()=>{
       try{
         const key=await fmt.sourceKey(x,base);
         let row=(await ready())[x.id];
-        if(!row||row.key!==key){
-          if(!InsightVoice.isId(x.id))return;
-          const load=async({revision})=>({...await asset(fmt.root+revision+'/cards/'+x.id+'.json',true),revision});
-          const archive=await index;
-          row=archive.ids.has(x.id)?await load(archive):undefined;
-          // A newer feed can reach the reader before GitHub Raw expires its
-          // index. Recheck missing or outdated articles once per cache window.
-          if(row?.key!==key){
-            recheck??=asset('https://api.github.com/repos/Vress0/ai-insight-hub/contents/index.json?ref=insight-lessons',
-              false,{Accept:'application/vnd.github.raw+json'}).then(manifest).catch(()=>null);
-            const latest=await recheck;
-            if(!latest||latest.revision===archive.revision)return;
-            index=Promise.resolve(latest);
-            if(!latest.ids.has(x.id))return;
-            row=await load(latest);
-          }
+        if(!row||row.key!==key||!row.challenges){
+          const fallback=row?.key===key?row:undefined;
+          try{
+            if(!InsightVoice.isId(x.id))return;
+            const load=async({revision})=>({...await asset(fmt.root+revision+'/cards/'+x.id+'.json',true),revision});
+            const archive=await index;
+            row=archive.ids.has(x.id)?await load(archive):undefined;
+            // A newer feed can reach the reader before GitHub Raw expires its
+            // index. Recheck missing or outdated articles once per cache window.
+            if(row?.key!==key||!row.challenges){
+              recheck??=asset('https://api.github.com/repos/Vress0/ai-insight-hub/contents/index.json?ref=insight-lessons',
+                false,{Accept:'application/vnd.github.raw+json'}).then(manifest).catch(()=>null);
+              const latest=await recheck;
+              if(latest&&latest.revision!==archive.revision&&latest.ids.has(x.id)){
+                index=Promise.resolve(latest);
+                const replacement=await load(latest);
+                if(replacement.key===key)row=replacement;
+              }
+            }
+          }catch{ /* A cached pilot is still playable without the public branch. */ }
+          if(row?.key!==key)row=fallback;
         }
         if(!fmt.valid(row,x.id)||!fmt.revision.test(row.revision)||row.key!==key)return;
         records.set(x.id,{basis,record:row});
@@ -97,17 +102,34 @@ const LessonUI=(()=>{
   }
   function quizCard(story){
     const [prompt,correct,wrong,why]=story.quiz;
+    const exercise=story.challenge;
     const box=make('section','lesson-question');
     const choices=make('div','lesson-choices'),feedback=make('p','lesson-feedback');
     feedback.setAttribute('role','status');
+    if(exercise){
+      box.classList.add('case-question');
+      box.append(make('small','question-level',{quick:'辨認關鍵線索',principle:'換個條件想一想',practice:'實戰判斷'}[story.mode]));
+    }
     box.append(make('h3','',prompt),choices,feedback);
     for(const answer of story.answers){
       const b=make('button','',answer);
       b.type='button';
+      b.dataset.letter='ABC'[choices.childElementCount];
       b.onclick=()=>{
-        for(const child of choices.children)child.className=child.textContent===correct?'correct':'';
-        if(answer===wrong)b.className='incorrect';
-        feedback.textContent=(answer===correct?'答對了！':'再想一下。')+why;
+        for(const child of choices.children){
+          child.className=child.textContent===correct?'correct':'';
+          child.setAttribute('aria-pressed',String(child===b));
+        }
+        const hit=answer===correct;
+        if(!hit)b.className='incorrect';
+        const tip=answer===wrong?exercise?.whyWrong:exercise?.whyThird;
+        const summary=make('strong','',hit?'答對了！':tip?'這裡容易看錯':'再想一下');
+        feedback.replaceChildren(summary);
+        if(!hit&&tip)feedback.append(make('span','',tip));
+        if(!hit)feedback.append(make('strong','','正解是「'+correct+'」'));
+        feedback.append(make('span','',why));
+        const reel=box.closest('.reel-quiz');
+        if(reel&&reel.scrollHeight>reel.clientHeight)reel.scrollTop=reel.scrollHeight;
       };
       choices.append(b);
     }
