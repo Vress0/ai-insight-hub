@@ -1,0 +1,89 @@
+name: Narrate principle lessons
+on:
+  workflow_dispatch:
+    inputs:
+      ready_only:
+        description: 只處理已取得新版測驗的文章
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["Write application questions"]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '12 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: public-voice-library
+  cancel-in-progress: false
+jobs:
+  queue:
+    if: >-
+      github.repository == 'Vress0/ai-insight-hub' && github.ref == 'refs/heads/main' && github.event.repository.private == false &&
+      (github.event_name != 'workflow_dispatch' || (github.actor == github.repository_owner && github.triggering_actor == github.repository_owner)) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      revision: ${{ steps.plan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: plan
+        env:
+          READY_ONLY: ${{ inputs.ready_only }}
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/insight-lessons
+          echo "revision=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          git worktree add --detach "$RUNNER_TEMP/source" FETCH_HEAD
+          node video-api/voice-library.js plan "$RUNNER_TEMP/source"
+  voice:
+    needs: queue
+    if: needs.queue.outputs.matrix != '[]'
+    permissions:
+      contents: write
+    name: Mandarin voice ${{ matrix.i }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.queue.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the local model and pinned public scripts
+        env:
+          REVISION: ${{ needs.queue.outputs.revision }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --depth=1 origin "$REVISION"
+          git worktree add --detach "$RUNNER_TEMP/source" FETCH_HEAD
+          python -m pip install --only-binary=:all: -r video-api/neural-requirements.txt
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          model=kokoro-int8-multi-lang-v1_1
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --max-time 180 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$model.tar.bz2" -o model.tar.bz2
+          echo "6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c  model.tar.bz2" | sha256sum -c -
+          tar -xjf model.tar.bz2
+      - name: Record public lessons and publish completed tracks
+        env:
+          ARTICLE_IDS: ${{ matrix.ids }}
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: node video-api/voice-library.js generate "$RUNNER_TEMP/source"

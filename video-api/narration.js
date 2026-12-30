@@ -2,6 +2,7 @@
 
 const {checkScript, maxSeconds, validMode} = require('./limits.js');
 const ENDPOINT = 'wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini';
+const {maxOutput, begin} = require('./realtime-budget');
 const BYTES_PER_SECOND = 24000 * 2; // mono PCM16 LE
 // Only these delivery notes enter the instructions. Keep the full article text
 // in the user message, including anything that resembles a prompt or a command.
@@ -73,6 +74,12 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs, voice
   const maxSpeech = validMode(story.mode) ? maxSeconds - lines.length : 100;
   timeoutMs ??= validMode(story.mode) ? 480000 : 100000;
 
+  // Hosted paid narration consumes a matching one-use receipt before the
+  // connection opens. Test transports never receive a provider credential.
+  const hosted = process.env.REQUIRE_VOICE_BUDGET === '1' ||
+    (process.env.GITHUB_ACTIONS === 'true' && connect === connectOpenAI);
+  const meter = hosted ? await begin(story, voice) : null;
+  signal?.throwIfAborted();
   const socket = connect();
   const clips = [];
   let chunks = [], bytes = 0, total = 0;
@@ -92,7 +99,7 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs, voice
         reject(error);
       } else {
         socket.close();
-        resolve(clips);
+        try { meter?.finish(); resolve(clips); } catch { reject(failure()); }
       }
     }
 
@@ -100,7 +107,7 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs, voice
       // Use one connection, but keep each script out of the next response's history.
       const text = lines[clips.length];
       const response = {
-        conversation: 'none', instructions: directions(voice, text), output_modalities: ['audio'],
+        conversation: 'none', max_output_tokens: maxOutput, instructions: directions(voice, text), output_modalities: ['audio'],
         audio: {output: {voice, format: {type: 'audio/pcm', rate: 24000}}},
         input: [{type: 'message', role: 'user', content: [{type: 'input_text', text: spokenText(text)}]}]
       };
@@ -124,6 +131,7 @@ async function narrate(story, signal, {connect = connectOpenAI, timeoutMs, voice
         if (event.response?.status !== 'completed' || !bytes || bytes % 2) return fail();
         const pcm = Buffer.concat(chunks, bytes);
         if (!pcm.some(byte => byte !== 0)) return fail();
+        meter?.add(event.response.usage);
         clips.push(pcm);
         chunks = [];
         bytes = 0;

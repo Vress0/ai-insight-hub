@@ -8,7 +8,7 @@ on:
         type: string
         required: true
       voice:
-        description: "studio 免 OpenAI 費用。其餘聲音會使用 OpenAI API 額度。"
+        description: "studio 免 OpenAI 費用。其餘聲音與教材共用每月 20 美元額度。"
         type: choice
         options: [studio, marin, cedar, coral]
         default: studio
@@ -32,13 +32,13 @@ on:
         type: string
         required: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: article-video
   cancel-in-progress: false
 jobs:
   video:
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.repository == 'Vress0/ai-insight-hub' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 32
     env:
@@ -84,11 +84,23 @@ jobs:
           echo "6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c  $WORK/model.tar.bz2" | sha256sum -c -
           tar -xjf "$WORK/model.tar.bz2" -C "$WORK"
           python video-api/neural.py --model "$WORK/$model" --jobs "$WORK/jobs.json" --out "$WORK"
+      - name: Reserve hosted narration in the shared monthly allowance
+        if: inputs.voice != 'studio'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node video-api/realtime-budget.js reserve
       - name: OpenAI Realtime narration
         if: inputs.voice != 'studio'
         env:
+          REQUIRE_VOICE_BUDGET: '1'
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: node video-api/cloud.js openai "$WORK"
+      - name: Settle narration usage or retain the maximum reservation
+        if: inputs.voice != 'studio'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node video-api/realtime-budget.js settle
       - name: Render and verify H.264 and AAC
         run: |
           node video-api/cloud.js render "$WORK"

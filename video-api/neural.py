@@ -18,13 +18,17 @@ words = {"github": "git hub", "openai": "open AI", "chatgpt": "chat G P T",
          "javascript": "java script", "typescript": "type script", "pytorch": "pie torch",
          "youtube": "you tube", "llama": "llama", "nvidia": "nvidia",
          "macos": "mac O S", "ios": "I O S", "arxiv": "archive",
-         "huggingface": "hugging face", "readme": "read me", "cuda": "cuda"}
+         "huggingface": "hugging face", "readme": "read me", "cuda": "coo da",
+         "onnx": "on nix", "iphone": "I phone", "ipad": "I pad", "py": "pie",
+         "deepseek": "deep seek", "openclaw": "open claw", "vulkan": "vulcan",
+         "kubernetes": "coo burr net ease", "json": "jason", "figma": "fig ma",
+         "reddit": "red dit", "polymarket": "poly market", "tiktok": "tick talk",
+         "scikit": "sigh kit", "agents": "agent S", "keras": "care ras"}
 digits = str.maketrans("0123456789", "零一二三四五六七八九")
 
 
 def spoken(text, lexicon):
-    def english(match):
-        name = match.group()
+    def token(name):
         lower = name.lower()
         if lower in words:
             return words[lower]
@@ -35,14 +39,47 @@ def spoken(text, lexicon):
         # Without a lexicon entry, the engine can silently drop a project name.
         return " ".join(name.upper())
 
+    def english(match):
+        name = match.group()
+        if name.lower() in words:
+            return words[name.lower()]
+        # Split mixed names only after checking pronunciations such as PyTorch.
+        parts = re.split(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", name)
+        return " ".join(token(part) for part in parts)
+
+    def number(match):
+        whole, fraction, percent = match.groups()
+        # Kokoro's number FST handles cardinal numbers well, but digits after
+        # the decimal point and in years and version numbers are read singly.
+        if (len(whole) == 4 and match.string[match.end():].lstrip().startswith("年")
+                or whole.startswith("0") or len(whole) > 8):
+            whole = whole.translate(digits)
+        return (("百分之" if percent else "") + whole
+                + ("点" + fraction.translate(digits) if fraction else ""))
+
     line = to_simplified(unicodedata.normalize("NFKC", text))
+    line = re.sub(r'[「」『』《》“”"]', "", line).replace("〇", "零")
+    # Spoken technical names and units. Do not let punctuation end the sentence
+    # in the middle of a model version, package name, or decimal amount.
+    line = line.replace("C++", "C plus plus").replace("C#", "C sharp")
+    line = re.sub(r"(?<=\d)\s*(ms|Hz|kg|kW|km)(?![A-Za-z])",
+                  lambda m: {"ms": "毫秒", "Hz": "赫兹", "kg": "公斤",
+                             "kW": "千瓦", "km": "公里"}[m[1]], line)
     line = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", line)
-    line = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"百分之\1", line)
-    line = re.sub(r"\d{4}(?=年)", lambda m: m.group().translate(digits), line)
-    line = re.sub(r"(?<=\d)\.(?=\d)", "点", line)
-    line = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", line)
+    line = re.sub(r"(?<=\d)\s+-\s+(?=\d)", "减", line)
+    line = re.sub(r"(?<![A-Za-z0-9])[-−](?=\d)", "负", line)
+    line = re.sub(r"(?<=\d)\s*[–~至]\s*(?=\d)", "到", line)
+    line = re.sub(r"(\d+)(?:\.(\d+))?(\s*%)?", number, line)
+    line = re.sub(r"(?<=[0-9零一二三四五六七八九])\.(?=\d)", "点", line)
+    line = re.sub(r"(?<=[A-Za-z])\.(?=[A-Za-z])", " ", line)
+    line = line.replace("×", "乘以").replace("÷", "除以").replace("=", "等于")
+    line = re.sub(r"(?<=\d)\s*\+\s*(?=\d)", "加", line)
+    line = re.sub(r"(?<=[A-Za-z])[-‑](?=[a-zA-Z\d])", " ", line)
+    line = re.sub(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", " ", line)
     line = re.sub("[A-Za-z]+", english, line)
     line = re.sub(r"[_/|]+", " ", line)
+    line = re.sub(r"[、;:]", "，", line)
+    line = re.sub(r"\s+", " ", line)
     line = re.sub(r"(?<=[\u4e00-\u9fff\d])\s+(?=[\u4e00-\u9fff\d])", "", line)
     return line.strip()
 
@@ -86,8 +123,8 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--jobs", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--speaker", type=int, default=17)  # zf_024
-    parser.add_argument("--speed", type=float, default=1.06)
+    parser.add_argument("--speaker", type=int, default=22)
+    parser.add_argument("--speed", type=float, default=1.12)
     parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
     jobs = json.loads(args.jobs.read_text(encoding="utf-8"))
