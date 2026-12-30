@@ -1,0 +1,85 @@
+name: Article video
+run-name: "Article video · ${{ inputs.article_id }} · ${{ inputs.voice }}"
+on:
+  workflow_dispatch:
+    inputs:
+      article_id:
+        description: "公開文章編號，例如 hn-51112857"
+        type: string
+        required: true
+      voice:
+        description: "studio 免 OpenAI 費用。其餘聲音會使用 OpenAI API 額度。"
+        type: choice
+        options: [studio, marin, cedar, coral]
+        default: studio
+        required: true
+      script_key:
+        description: "網站自動填入講稿版本。手動執行可留空。"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: article-video
+  cancel-in-progress: false
+jobs:
+  video:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ARTICLE_ID: ${{ inputs.article_id }}
+      VOICE: ${{ inputs.voice }}
+      SCRIPT_KEY: ${{ inputs.script_key }}
+      WORK: ${{ runner.temp }}/article-video
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the public script
+        run: |
+          mkdir -p "$WORK"
+          curl -fsS --max-time 30 --retry 2 https://raw.githubusercontent.com/Vress0/ai-insight-hub/insight-data/feed.json -o "$WORK/feed.json"
+          node video-api/cloud.js prepare "$WORK"
+      - name: Prepare the encoder before spending API credit
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          npm --prefix video-api ci --ignore-scripts --no-audit --no-fund
+          video-api/node_modules/.bin/playwright install --only-shell chromium
+          ffmpeg -hide_banner -encoders | grep libx264
+          fc-match "Noto Sans CJK TC"
+          (cd video-api && node -e "require('playwright').chromium.launch().then(b=>b.close())")
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        if: inputs.voice == 'studio'
+        with:
+          python-version: '3.14'
+      - name: Mandarin narration without an API key
+        if: inputs.voice == 'studio'
+        run: |
+          python -m pip install --only-binary=:all: -r video-api/neural-requirements.txt
+          model=kokoro-int8-multi-lang-v1_1
+          curl -fsSL --retry 2 --max-time 120 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$model.tar.bz2" -o "$WORK/model.tar.bz2"
+          echo "6ea79a9e7384721688b715d0fd4075a057559ca98e82b17760ead993918c777c  $WORK/model.tar.bz2" | sha256sum -c -
+          tar -xjf "$WORK/model.tar.bz2" -C "$WORK"
+          python video-api/neural.py --model "$WORK/$model" --jobs "$WORK/jobs.json" --out "$WORK"
+      - name: OpenAI Realtime narration
+        if: inputs.voice != 'studio'
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node video-api/cloud.js openai "$WORK"
+      - name: Render and verify H.264 and AAC
+        run: |
+          node video-api/cloud.js render "$WORK"
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$WORK/insight.mp4" | grep -x h264
+          ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$WORK/insight.mp4" | grep -x aac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ runner.temp }}/article-video/insight.mp4
+          archive: false
+          if-no-files-found: error
+          retention-days: 1
