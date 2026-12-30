@@ -76,6 +76,11 @@ function readerCover(x,release){
       ${release?readerLink(release.url,'版本說明','primary'):''}
       ${readerLink(x.url,origin,release?'':'primary')}
       ${hn&&!onHN?readerLink(x.discussion,'看 HN 討論'):''}
+      <button id="makeClip" class="btn" aria-haspopup="dialog" aria-controls="videoStudio" ${videoStoryFor(x)?'':'hidden'}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h13a3 3 0 0 0 3-3v-6"/><path fill="currentColor" stroke="none" d="M9 9v8l7-4zM18 0l1.6 4.4L24 6l-4.4 1.6L18 12l-1.6-4.4L12 6l4.4-1.6z"/>
+        </svg>生成影片
+      </button>
     </div>
   </header>`;
 }

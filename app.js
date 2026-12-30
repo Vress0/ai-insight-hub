@@ -531,7 +531,11 @@ function renderReading(x){
   updateGlossary(x,focus);
 }
 
-let readmeCatalog;
+let readmeCatalog, videoReadmes;
+function videoStoryFor(x){
+  if(!x||x.source==='manual')return null;
+  return InsightVideoStory.build(x,storyGuide(x),InsightReader.translatedReadme(x,videoReadmes));
+}
 async function loadReadmeOutline(x){
   const outline=$('readerFive');
   // Keep the catalog off the home page. A slow README API must not block
@@ -541,6 +545,8 @@ async function loadReadmeOutline(x){
     .catch(()=>{readmeCatalog=undefined;return null});
   const catalog=await readmeCatalog;
   if(!outline.isConnected||state.itemId!==x.id)return;
+  videoReadmes=catalog;
+  $('makeClip').hidden=!videoStoryFor(openArticle||x);
   const pair=InsightReader.translatedReadme(x,catalog);
   if(pair){
     const intro=catalog?.[x.id]?.brief;

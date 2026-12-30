@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>製作有聲短片 · AI Insight Hub</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top left,#312267,#131326 65%);color:#fafaff;min-height:100dvh;margin:0;padding:5vh 16px;font:16px/1.8 system-ui,sans-serif}
+main{max-width:640px;margin:auto}header{color:#c6bdff;font-weight:700}h1{font-size:clamp(24px,5vw,34px);line-height:1.4}
+ol{background:#ffffff0b;padding:20px 26px 20px 48px;border-radius:20px;border:1px solid #ffffff21;overflow-wrap:anywhere}
+li+li{margin-top:14px}li::marker{color:#baaaff}p{color:#d0cfea}label{font-size:15px;font-weight:600}
+input,button,a{display:block;font:inherit;border-radius:12px;padding:12px 16px;border:1px solid #615797;width:100%;margin:10px 0 18px;color:white;background:#171333}
+button,a{text-align:center;cursor:pointer;font-weight:700;background:#633adb;text-decoration:none}
+button:disabled{opacity:.6;cursor:wait}video{display:block;max-height:62dvh;max-width:100%;margin:auto;border-radius:14px}
+[hidden]{display:none!important}#message{color:#d7ceff}
+</style>
+<main>
+<header>✦ AI Insight Hub　／　本機影片工作室</header>
+<h1>OpenAI 繁中旁白</h1>
+<p id="message" role="status">請在電腦啟動本機服務，再從文章的「生成影片」開啟。</p>
+<div id="review" hidden>
+<ol id="lines"></ol>
+<p>按下生成後，以上文字會逐段送到 OpenAI Realtime 合成旁白，會產生 API 費用。影片由這台電腦合成，請先核對文字並在分享前試聽。</p>
+<label for="code">本機配音碼（終端機顯示的代碼，請勿輸入 OpenAI 金鑰）</label>
+<input id="code" type="password" autocomplete="off" spellcheck="false" minlength="24" maxlength="256">
+<button id="make" type="button">使用 OpenAI 生成有聲 MP4</button>
+</div>
+<video controls playsinline id="player" aria-label="AI 合成旁白短片" hidden></video>
+<a id="download" hidden download>下載有聲影片</a>
+</main>
+<script src="studio.js"></script>
+</html>
